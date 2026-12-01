@@ -1,5 +1,5 @@
 import { useT } from "../../i18n";
-import { formatarMinutos, type TempoOcupado } from "../../lib/domain";
+import { AJUSTE_MAXIMO_IMPRESSAO_MINUTOS, formatarMinutos, type TempoOcupado } from "../../lib/domain";
 
 export type OccupiedField = "preparo" | "folga" | "resfriamento";
 
@@ -29,11 +29,17 @@ export function OccupiedTimeFields({ adjusted, onChange, onReset, printInvalid, 
 
   return (
     <section className="grid gap-3 rounded-lg border border-border bg-column p-3" aria-label={t("occupied.title")}>
-      {tempo && total ? (
+      {tempo ? (
         <>
           <div>
-            <p className="text-base font-bold text-text">{t("occupied.total", { time: formatarMinutos(total) })}</p>
-            {sum !== total ? <p className="text-sm text-muted">{t("occupied.roundedFrom", { sum: formatarMinutos(sum) })}</p> : null}
+            {total === null ? (
+              <p role="alert" className="text-sm font-semibold text-danger">{t("occupied.invalidTotal")}</p>
+            ) : (
+              <>
+                <p className="text-base font-bold text-text">{t("occupied.total", { time: formatarMinutos(total) })}</p>
+                {sum !== total ? <p className="text-sm text-muted">{t("occupied.roundedFrom", { sum: formatarMinutos(sum) })}</p> : null}
+              </>
+            )}
           </div>
 
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3">
@@ -55,7 +61,7 @@ export function OccupiedTimeFields({ adjusted, onChange, onReset, printInvalid, 
                     className="min-h-11 w-20 rounded-lg border border-border bg-background px-2 text-right text-base font-normal text-text outline-none transition focus:border-primary"
                     inputMode="numeric"
                     min={0}
-                    max={1440}
+                    max={AJUSTE_MAXIMO_IMPRESSAO_MINUTOS}
                     step={5}
                     type="number"
                     value={values[field]}

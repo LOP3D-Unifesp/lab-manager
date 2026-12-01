@@ -20,11 +20,12 @@ describe("tempo de máquina ocupada", () => {
 
   it("recusa o que o banco recusaria", () => {
     expect(calcularTempoOcupado({ print: 0, setup: 30, buffer: 0, cooldown: 0 })).toBeNull();
-    expect(calcularTempoOcupado({ print: 1500, setup: 0, buffer: 0, cooldown: 0 })).toBeNull();
+    expect(calcularTempoOcupado({ print: 1500, setup: 30, buffer: 150, cooldown: 0 })).toBe(1680);
     expect(calcularTempoOcupado({ print: 60, setup: -5, buffer: 0, cooldown: 0 })).toBeNull();
     expect(calcularTempoOcupado({ print: 60.5, setup: 0, buffer: 0, cooldown: 0 })).toBeNull();
-    // 24h de impressão + 2h30 de resto passam de 48h só quando o resto é enorme.
-    expect(calcularTempoOcupado({ print: 1440, setup: 1440, buffer: 1440, cooldown: 0 })).toBeNull();
+    expect(calcularTempoOcupado({ print: 43200, setup: 0, buffer: 0, cooldown: 0 })).toBe(43200);
+    expect(calcularTempoOcupado({ print: 43200, setup: 1, buffer: 0, cooldown: 0 })).toBeNull();
+    expect(calcularTempoOcupado({ print: 1440, setup: 1441, buffer: 0, cooldown: 0 })).toBeNull();
     expect(calcularTempoOcupado({ print: 1440, setup: 30, buffer: 150, cooldown: 60 })).toBe(1680);
   });
 
@@ -32,6 +33,7 @@ describe("tempo de máquina ocupada", () => {
     expect(sugerirFolga(45)).toBe(5);
     expect(sugerirFolga(190)).toBe(20);
     expect(sugerirFolga(600)).toBe(60);
+    expect(sugerirFolga(43200)).toBe(1440);
     expect(sugerirFolga(0)).toBe(0);
   });
 
@@ -41,7 +43,8 @@ describe("tempo de máquina ocupada", () => {
     expect(parseTempoDeImpressao("2", "")).toBe(120);
     expect(parseTempoDeImpressao("", "")).toBeNull();
     expect(parseTempoDeImpressao("0", "60")).toBeNull();
-    expect(parseTempoDeImpressao("25", "0")).toBeNull();
+    expect(parseTempoDeImpressao("25", "0")).toBe(1500);
+    expect(parseTempoDeImpressao("720", "1")).toBeNull();
     expect(parseTempoDeImpressao("1,5", "0")).toBeNull();
     expect(parseTempoDeImpressao("-1", "10")).toBeNull();
   });

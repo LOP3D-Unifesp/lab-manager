@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { getOpcoesDeAtraso, getReservasEsperandoMaquina, getResultadosPorInformar, type EquipmentBooking } from "./domain";
+import { getOpcoesDeAtraso, getOpcoesDeExtensao, getReservasEsperandoMaquina, getResultadosPorInformar, type EquipmentBooking } from "./domain";
 import { describeNotification } from "./notifications";
 
 function reserva(id: string, overrides: Partial<EquipmentBooking>): EquipmentBooking {
@@ -49,6 +49,11 @@ describe("fila da máquina", () => {
     const opcoes = getOpcoesDeAtraso(new Date("2030-01-01T10:02:00Z"));
     expect(opcoes.map((opcao) => opcao.minutes)).toEqual([30, 60, 120, 240, 480, 1440]);
     expect(opcoes.every((opcao) => new Date(opcao.expectedFreeAt).getMinutes() % 5 === 0)).toBe(true);
+  });
+
+  it("oferece extensão para uma impressão que já passou de 24 horas", () => {
+    const booking = reserva("a", { status: "in_progress", estimated_duration_minutes: 1500 });
+    expect(getOpcoesDeExtensao(booking, [], [], agora).opcoes.map((opcao) => opcao.extraMinutes)).toEqual([30, 60, 120, 240]);
   });
 });
 
