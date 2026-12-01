@@ -41,8 +41,11 @@ export function TaskTimer({ onToggle, task, trailing }: TaskTimerProps) {
   const emRevisao = task.status === "review";
   const outroTempo = emRevisao ? times.work : times.review;
 
+  // O meu próprio timer já aparece pela sessão e pelo anel na foto: o aviso é só para quem mais está trabalhando.
+  const outros = times.count - (mine ? 1 : 0);
+
   return (
-    <div className={["grid gap-1 text-sm", emCurso ? "border-t border-border pt-2" : ""].join(" ")}>
+    <div className="grid gap-1 text-sm">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className={["flex items-center gap-1.5 font-semibold", times.running ? "text-primary" : "text-muted"].join(" ")}>
           <Timer className="h-4 w-4" aria-hidden="true" />
@@ -58,17 +61,6 @@ export function TaskTimer({ onToggle, task, trailing }: TaskTimerProps) {
           )}
         </span>
         {!emCurso && trailing ? <span className="text-muted">· {trailing}</span> : null}
-        {emCurso && times.count > 0 ? (
-          <span className="flex items-center gap-1.5 font-semibold text-success-dark">
-            <span aria-hidden="true" className="h-2 w-2 animate-pulse rounded-full bg-success" />
-            {t("tasks.workingCount", { count: times.count })}
-          </span>
-        ) : null}
-        {emCurso && outroTempo > 0 ? (
-          <span className="text-muted">
-            {emRevisao ? t("tasks.timeWork") : t("tasks.timeReview")}: {formatDuration(outroTempo)}
-          </span>
-        ) : null}
         {emCurso && onToggle && currentProfile ? (
           <button
             type="button"
@@ -82,10 +74,27 @@ export function TaskTimer({ onToggle, task, trailing }: TaskTimerProps) {
           </button>
         ) : null}
       </div>
-      {/* Quanto estou contando sem parar (continuar depois do aviso não zera); o número de cima soma todas as vezes. */}
-      {emCurso && mine ? (
-        <p className="font-semibold text-primary">
-          {t("tasks.timerSession")} <span className="tabular-nums">{formatClock(getSessionSeconds(mine, now))}</span>
+      {/* Sessão: quanto estou contando sem parar (continuar depois do aviso não zera); o número de cima soma todas as
+          vezes. Ao lado, o tempo da outra fase. */}
+      {emCurso && (mine || outroTempo > 0) ? (
+        <p className="flex flex-wrap gap-x-1.5 text-muted">
+          {mine ? (
+            <span>
+              {t("tasks.timerSession")} <span className="tabular-nums">{formatClock(getSessionSeconds(mine, now))}</span>
+            </span>
+          ) : null}
+          {mine && outroTempo > 0 ? <span aria-hidden="true">·</span> : null}
+          {outroTempo > 0 ? (
+            <span>
+              {emRevisao ? t("tasks.timeWork") : t("tasks.timeReview")}: {formatDuration(outroTempo)}
+            </span>
+          ) : null}
+        </p>
+      ) : null}
+      {emCurso && outros > 0 ? (
+        <p className="flex items-center gap-1.5 text-success-dark">
+          <span aria-hidden="true" className="h-2 w-2 animate-pulse rounded-full bg-success" />
+          {t(mine ? "tasks.workingOthers" : "tasks.workingCount", { count: outros })}
         </p>
       ) : null}
     </div>

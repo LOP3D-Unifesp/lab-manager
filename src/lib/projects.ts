@@ -429,7 +429,7 @@ export function getTaskErrorMessage(error: unknown) {
 // Quadro geral de tarefas
 // ---------------------------------------------------------------------------
 
-// Cor estável por projeto (derivada do id) para o ponto ao lado do nome nos cartões.
+// Cor estável por projeto (derivada do id) para o ponto no cabeçalho dos cartões.
 export function getProjectColor(projectId: string) {
   let hash = 0;
   for (let i = 0; i < projectId.length; i += 1) hash = (hash * 31 + projectId.charCodeAt(i)) >>> 0;

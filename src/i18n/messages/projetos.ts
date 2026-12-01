@@ -94,6 +94,7 @@ export const projetos = {
   "tasks.timerResume": { pt: "Cronometrar \"{title}\"", en: "Track time on \"{title}\"", es: "Cronometrar \"{title}\"" },
   "tasks.timerStartShort": { pt: "Cronometrar", en: "Track time", es: "Cronometrar" },
   "tasks.workingCount": { pt: "{count} trabalhando agora", en: "{count} working now", es: "{count} trabajando ahora" },
+  "tasks.workingOthers": { pt: "mais {count} trabalhando", en: "{count} more working", es: "{count} más trabajando" },
   "tasks.workingNow": { pt: "{name} — trabalhando agora", en: "{name} — working now", es: "{name} — trabajando ahora" },
   "tasks.entriesTitle": { pt: "Sessões de tempo ({count})", en: "Time sessions ({count})", es: "Sesiones de tiempo ({count})" },
   "tasks.entryRunning": { pt: "em andamento", en: "running", es: "en curso" },
