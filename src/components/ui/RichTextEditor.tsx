@@ -38,13 +38,8 @@ function inlineToDom(nodes: InlineNode[], parent: Node) {
 // Desenha o texto com marcas dentro do editor (só com nós do DOM, nunca HTML em texto).
 function fillEditor(root: HTMLElement, text: string) {
   root.replaceChildren();
-  parseRichText(text).forEach((block, index) => {
-    if (index > 0 && block.type === "paragraph") {
-      // Parágrafos separados por uma linha em branco.
-      const blank = document.createElement("div");
-      blank.appendChild(document.createElement("br"));
-      root.appendChild(blank);
-    }
+  if (!text) return;
+  for (const block of parseRichText(text)) {
     if (block.type === "list") {
       const list = document.createElement(block.ordered ? "ol" : "ul");
       for (const item of block.items) {
@@ -56,11 +51,12 @@ function fillEditor(root: HTMLElement, text: string) {
     } else {
       for (const line of block.lines) {
         const div = document.createElement("div");
-        inlineToDom(line, div);
+        if (line.length) inlineToDom(line, div);
+        else div.appendChild(document.createElement("br"));
         root.appendChild(div);
       }
     }
-  });
+  }
 }
 
 const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
