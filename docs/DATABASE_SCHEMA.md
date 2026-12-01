@@ -104,6 +104,7 @@ Status do MVP implementado:
 | `20261020_project_join_open` | `request_project_join` passa a aceitar projetos concluidos e arquivados, e o coordenador entra direto, sem pedido (secao 3.21). |
 | `20261021_task_timer_checkin` | Pausa automática com resposta: `lab_settings.timer_checkin_minutes` (60) e `timer_checkin_since` substituem o aviso e o limite em horas (colunas antigas sem uso); `project_task_time_entries.ack_at`; a rotina roda a cada minuto, encerra no limite e avisa; RPCs `close_my_expired_timers`, `answer_timer_check` e `update_timer_checkin`. O limite novo vale a partir de quando é salvo, sem corte retroativo. `project_task_time_entries.carried_seconds` guarda o que a pessoa já tinha contado sem parar (sessão atual, só para exibição): segue ao continuar em até 10 minutos e ao trocar entre andamento e revisão. |
 | `20261022_personal_task_order` | `task_board_orders`: a ordem manual dos cartoes passa a ser de cada pessoa (secao 3.22). |
+| `20261023_booking_failures` | `equipment_bookings.failure_reason`, `failure_notes` e `retry_of`; quem reservou passa a iniciar e encerrar a propria reserva (`set_booking_status`); RPCs `report_booking_failure`, `link_booking_retry` e `extend_booking`; aviso `booking_failed` (secao 3.23). |
 
 Resumo dos objetos que mais mudam o entendimento do schema:
 
@@ -1206,7 +1207,7 @@ Finalidade: historico e "lido" no banco (valem em qualquer aparelho), aviso com 
 O texto nao e guardado: so o tipo e os dados do evento (`params`), e o cliente monta a frase na lingua de quem le.
 
 - `notifications`: `recipient_id` (`ON DELETE CASCADE`), `type` (`booking_pending`, `booking_approved`,
-  `booking_rejected`, `booking_cancelled`, `request_new`, `request_resolved`, `request_status`, `feedback_new`,
+  `booking_rejected`, `booking_cancelled`, `booking_failed`, `request_new`, `request_resolved`, `request_status`, `feedback_new`,
   `purchase_new`, `purchase_status`, `project_join_request`, `project_join_decision`, `task_assigned`,
   `task_timer_reminder`, `task_status`, `task_comment`, `task_mention`), `params` (jsonb), `link`
   (caminho do app), `entity_id`, `created_at` e `read_at`. Cada pessoa le e apaga as proprias e so altera `read_at`
@@ -1272,6 +1273,20 @@ projeto decidem. `projects` e `project_members` continuam legiveis so por membro
 - Cada pessoa le, cria e altera so as proprias linhas (so `task_ids` pode ser alterado); nem a coordenacao ve as dos
   outros. As linhas saem junto com o perfil (`ON DELETE CASCADE`).
 - O app usa `move_project_task` so para trocar de coluna; reordenar dentro dela grava apenas aqui.
+
+### 3.23 Falhas de impressao e mais tempo
+
+- `equipment_bookings.failure_reason` (`print`, `machine`, `unknown`), `failure_notes` (ate 1000) e `retry_of` (a reserva
+  que falhou; `ON DELETE SET NULL`). Falhas anteriores ou marcadas pelo site antigo ficam sem motivo.
+- `set_booking_status`: a coordenacao conduz qualquer reserva; quem reservou inicia, conclui, marca falha e cancela a
+  propria. Aprovar e rejeitar seguem exclusivos da coordenacao.
+- `report_booking_failure(p_booking_id, p_reason, p_notes)`: grava o motivo e marca a falha com as mesmas permissoes;
+  serve tambem para completar o motivo de uma reserva que ja falhou.
+- `link_booking_retry(p_booking_id, p_failed_booking_id)`: liga a nova tentativa a uma reserva que falhou.
+- `extend_booking(p_booking_id, p_extra_minutes)`: so `in_progress`, em meias horas, ate 1440 minutos no total, com o novo
+  fim depois de agora e sem conflito com reservas ou manutencao. Perfis com `requires_booking_approval` dependem da
+  coordenacao.
+- A falha gera `booking_failed` para a coordenacao e para o dono (quem fez a acao nao recebe).
 
 ## 4. Relacionamentos principais
 

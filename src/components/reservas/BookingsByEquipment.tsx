@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 
 import { formatDateTime, localizedName, useT } from "../../i18n";
 import {
+  describeFailure,
   getDataNoFuso,
   groupBookingsByEquipmentAndDay,
   type EquipmentBooking,
@@ -93,6 +94,7 @@ export function BookingsByEquipment({ bookings, timezone }: { bookings: Equipmen
                       {" · "}
                       {booking.profile?.full_name ?? t("bookings.removedUser")}
                       {booking.material ? ` · ${booking.material.name}` : ""}
+                      {describeFailure(booking) ? <span className="block text-sm text-danger-dark">{describeFailure(booking)}</span> : null}
                     </span>
                     <span>
                       <StatusBadge {...getBookingBadge(booking)} />

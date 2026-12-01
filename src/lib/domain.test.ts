@@ -7,6 +7,9 @@ import {
   criarDataNoFuso,
   getDataNoFuso,
   somarDias,
+  describeFailure,
+  getAcoesDaReserva,
+  getOpcoesDeExtensao,
   getHorarioNoFuso,
   findConflictingBooking,
   getAwaitingSpan,
@@ -70,6 +73,9 @@ function booking(status: EquipmentBooking["status"], overrides: Partial<Equipmen
     consumed_amount: null,
     project_id: null,
     project_name: "Projeto",
+    failure_reason: null,
+    failure_notes: null,
+    retry_of: null,
     starts_at: "2030-01-01T10:00:00Z",
     ends_at: "2030-01-01T11:00:00Z",
     estimated_duration_minutes: 60,
@@ -330,6 +336,40 @@ describe("conflitos de reserva e manutencao", () => {
     expect(somarDias("2026-11-30", 1)).toBe("2026-12-01");
     expect(somarDias("2027-01-01", -1)).toBe("2026-12-31");
     expect(somarDias("2028-02-28", 1)).toBe("2028-02-29");
+  });
+
+  it("deixa quem reservou conduzir só a própria reserva, e iniciar só perto da hora", () => {
+    const inicio = new Date("2030-01-01T12:00:00Z");
+    const base = { profile_id: "dono", starts_at: inicio.toISOString() };
+    const antes = new Date("2030-01-01T09:00:00Z");
+    expect(getAcoesDaReserva({ ...base, status: "approved" }, "dono", false, antes)).toEqual([]);
+    expect(getAcoesDaReserva({ ...base, status: "approved" }, "dono", false, new Date("2030-01-01T11:30:00Z"))).toEqual(["in_progress"]);
+    expect(getAcoesDaReserva({ ...base, status: "in_progress" }, "dono", false, inicio)).toEqual(["completed", "failed"]);
+    expect(getAcoesDaReserva({ ...base, status: "in_progress" }, "outra", false, inicio)).toEqual([]);
+    expect(getAcoesDaReserva({ ...base, status: "pending" }, "dono", false, inicio)).toEqual([]);
+    expect(getAcoesDaReserva({ ...base, status: "pending" }, "outra", true, antes)).toEqual(["approved", "rejected"]);
+  });
+
+  it("descreve o motivo da falha", () => {
+    expect(describeFailure({ status: "failed", failure_reason: "machine", failure_notes: "bico entupido" })).toBe("Problema no equipamento · bico entupido");
+    expect(describeFailure({ status: "failed", failure_reason: null, failure_notes: null })).toBeNull();
+    expect(describeFailure({ status: "completed", failure_reason: "print", failure_notes: null })).toBeNull();
+  });
+
+  it("oferece mais tempo até a próxima reserva, contando de agora quando o horário já passou", () => {
+    const atual = booking("in_progress", { id: "a", starts_at: "2030-01-01T10:00:00Z", ends_at: "2030-01-01T11:00:00Z", estimated_duration_minutes: 60 });
+    const seguinte = booking("approved", { id: "b", starts_at: "2030-01-01T13:00:00Z", ends_at: "2030-01-01T14:00:00Z" });
+
+    const noPrazo = getOpcoesDeExtensao(atual, [atual, seguinte], [], new Date("2030-01-01T10:30:00Z"));
+    expect(noPrazo.opcoes.map((o) => [o.extraMinutes, o.allowed])).toEqual([[30, true], [60, true], [120, true], [240, false]]);
+    expect(noPrazo.proximo?.id).toBe("b");
+
+    const atrasada = getOpcoesDeExtensao(atual, [atual, seguinte], [], new Date("2030-01-01T12:10:00Z"));
+    expect(atrasada.opcoes[0]).toEqual({ extraMinutes: 120, endsAt: "2030-01-01T13:00:00.000Z", allowed: true });
+    expect(atrasada.opcoes[1].allowed).toBe(false);
+
+    const quaseNoLimite = { ...atual, estimated_duration_minutes: 1380 };
+    expect(getOpcoesDeExtensao(quaseNoLimite, [], [], new Date("2030-01-01T10:30:00Z")).opcoes.map((o) => o.extraMinutes)).toEqual([30, 60]);
   });
 
   it("traduz erros conhecidos do backend em mensagens para o usuario", () => {

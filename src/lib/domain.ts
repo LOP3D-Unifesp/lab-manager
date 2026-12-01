@@ -400,6 +400,9 @@ export type EquipmentMaterial = {
   material_id: string;
 };
 
+export const failureReasons = ["print", "machine", "unknown"] as const;
+export type FailureReason = (typeof failureReasons)[number];
+
 export type EquipmentBooking = {
   id: string;
   equipment_id: string;
@@ -421,6 +424,10 @@ export type EquipmentBooking = {
   rejected_by: string | null;
   approved_at: string | null;
   approved_by: string | null;
+  failure_reason: FailureReason | null;
+  failure_notes: string | null;
+  /** A reserva que falhou e que esta tenta de novo. */
+  retry_of: string | null;
   equipment?: Equipment | null;
   profile?: PublicProfile | null;
   material?: Material | null;
@@ -847,6 +854,11 @@ export function getMensagemErroReserva(error: unknown) {
     "invalid_interval",
     "reason_required",
     "booking_not_found",
+    "booking_not_extendable",
+    "extension_too_short",
+    "retry_not_allowed",
+    "invalid_failure_reason",
+    "failure_notes_too_long",
   ] as const;
 
   const correspondente = codigos.find((codigo) => message.includes(codigo));
@@ -869,6 +881,62 @@ export function getProximosStatusReserva(status: BookingStatus): BookingStatus[]
   };
 
   return transitions[status];
+}
+
+// Rótulo do botão que registra o resultado: o que não imprime é devolvido ou "deu problema".
+export function getRotuloDaAcao(status: BookingStatus, imprime: boolean) {
+  if (!imprime && status === "completed") return t("bookings.action.returned");
+  if (!imprime && status === "failed") return t("bookings.action.problem");
+  return t(`bookings.action.${status as "approved" | "rejected" | "in_progress" | "completed" | "failed"}`);
+}
+
+export function getFailureReasonLabel(reason: FailureReason) {
+  return t(`failureReason.${reason}`);
+}
+
+// "Problema no equipamento · bico entupido"; null quando a falha ficou sem motivo.
+export function describeFailure(booking: Pick<EquipmentBooking, "status" | "failure_reason" | "failure_notes">) {
+  if (booking.status !== "failed" || !booking.failure_reason) return null;
+  return [getFailureReasonLabel(booking.failure_reason), booking.failure_notes].filter(Boolean).join(" · ");
+}
+
+// Quem reservou conduz a própria reserva (iniciar, concluir, falha); o resto é da coordenação.
+export function getAcoesDaReserva(booking: Pick<EquipmentBooking, "status" | "profile_id" | "starts_at">, profileId: string | undefined, isCoordinator: boolean, now: Date) {
+  const transicoes = getProximosStatusReserva(booking.status).filter((status) => status !== "cancelled");
+  if (isCoordinator) return transicoes;
+  if (booking.profile_id !== profileId) return [];
+  // O banco só aceita iniciar a partir de uma hora antes: antes disso o botão nem aparece.
+  const podeIniciar = now.getTime() >= new Date(booking.starts_at).getTime() - 60 * 60 * 1000;
+  return transicoes.filter((status) => status === "completed" || status === "failed" || (status === "in_progress" && podeIniciar));
+}
+
+const MEIA_HORA = 30 * 60 * 1000;
+
+// Opções de "Mais tempo": contam do fim previsto (ou de agora, se já passou) e param na próxima reserva ou manutenção.
+export function getOpcoesDeExtensao(
+  booking: EquipmentBooking,
+  bookings: EquipmentBooking[],
+  maintenance: MaintenanceBlock[],
+  now: Date,
+) {
+  const fim = new Date(booking.ends_at).getTime();
+  const proximo =
+    [
+      ...bookings.filter((item) => item.id !== booking.id && item.equipment_id === booking.equipment_id && reservaBloqueiaHorario(item)),
+      ...maintenance.filter((item) => item.equipment_id === booking.equipment_id),
+    ]
+      .filter((item) => new Date(item.ends_at).getTime() > fim)
+      .sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime())[0] ?? null;
+  // Meias horas que faltam só para o novo fim alcançar o momento atual.
+  const atraso = Math.max(0, Math.ceil((now.getTime() - fim) / MEIA_HORA)) * 30;
+  const opcoes = [30, 60, 120, 240]
+    .map((acrescimo) => {
+      const extraMinutes = atraso + acrescimo;
+      const termina = new Date(fim + extraMinutes * 60 * 1000);
+      return { extraMinutes, endsAt: termina.toISOString(), allowed: !proximo || termina.getTime() <= new Date(proximo.starts_at).getTime() };
+    })
+    .filter((opcao) => booking.estimated_duration_minutes + opcao.extraMinutes <= 1440);
+  return { opcoes, proximo };
 }
 
 export function getEquipmentStatusLabel(status: EquipmentStatus) {

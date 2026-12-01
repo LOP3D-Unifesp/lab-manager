@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { Pencil, Trash2, Wrench } from "lucide-react";
+import { Pencil, RotateCcw, Trash2, Wrench } from "lucide-react";
 
 import { useT } from "../../i18n";
 import {
-  getProximosStatusReserva,
+  describeFailure,
+  getAcoesDaReserva,
+  getRotuloDaAcao,
   reservaPodeSerCancelada,
   reservaPodeSerEditada,
   type BookingStatus,
@@ -25,11 +27,16 @@ type Props = {
   disabled: boolean;
   selectedId: string | null;
   equipmentName: (equipmentId: string) => string;
+  /** Impressora: "Concluir", "Falhou" e "Reimprimir"; os demais equipamentos são devolvidos. */
+  prints: (equipmentId: string) => boolean;
   personName: (profileId: string) => string;
   formatRange: (interval: { starts_at: string; ends_at: string }) => string;
   onEdit: (booking: EquipmentBooking) => void;
   onCancel: (booking: EquipmentBooking) => void;
   onChangeStatus: (booking: EquipmentBooking, status: BookingStatus) => void;
+  /** Reservas que já ganharam uma nova tentativa. */
+  retriedIds: Set<string>;
+  onRetry: (booking: EquipmentBooking) => void;
 };
 
 const iconButtonClassName = "inline-flex h-11 w-11 items-center justify-center rounded-md text-muted transition hover:bg-background hover:text-text";
@@ -63,11 +70,10 @@ export function DayBookingsList(props: Props) {
           const badge = getBookingBadge(booking, now);
           // Cancelar já tem o botão da lixeira, com confirmação.
           // A ação negativa vem antes, para a principal ficar sempre no mesmo canto.
-          const next = isCoordinator
-            ? getProximosStatusReserva(booking.status)
-                .filter((status) => status !== "cancelled")
-                .sort((a, b) => Number(isNegative(b)) - Number(isNegative(a)))
-            : [];
+          const next = getAcoesDaReserva(booking, currentProfileId, isCoordinator, now).sort((a, b) => Number(isNegative(b)) - Number(isNegative(a)));
+          const falha = describeFailure(booking);
+          const imprime = props.prints(booking.equipment_id);
+          const podeRefazer = imprime && booking.status === "failed" && booking.profile_id === currentProfileId && !props.retriedIds.has(booking.id);
           return (
             <li
               key={booking.id}
@@ -85,13 +91,21 @@ export function DayBookingsList(props: Props) {
                 {personName(booking.profile_id)}
                 {booking.material_id ? ` · ${booking.material?.name ?? t("bookings.removedMaterial")}` : ""}
               </p>
-              {next.length > 0 || (manages && (reservaPodeSerEditada(booking) || reservaPodeSerCancelada(booking))) ? (
+              {falha ? <p className="break-words text-sm font-semibold text-danger-dark">{falha}</p> : null}
+              {booking.retry_of ? <p className="text-sm text-muted">{t("failure.retryNote")}</p> : null}
+              {next.length > 0 || podeRefazer || (manages && (reservaPodeSerEditada(booking) || reservaPodeSerCancelada(booking))) ? (
                 <div className="flex flex-wrap items-center justify-end gap-2">
                   {next.map((status) => (
                     <Button key={status} className="min-h-11" variant={isNegative(status) ? "ghostDanger" : "secondary"} disabled={disabled} onClick={() => props.onChangeStatus(booking, status)}>
-                      {t(`bookings.action.${status as "approved" | "rejected" | "in_progress" | "completed" | "failed"}`)}
+                      {getRotuloDaAcao(status, imprime)}
                     </Button>
                   ))}
+                  {podeRefazer ? (
+                    <Button className="min-h-11" variant="secondary" disabled={disabled} aria-label={t("failure.retryNamed", { name: booking.project_name })} onClick={() => props.onRetry(booking)}>
+                      <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" />
+                      {t("failure.retry")}
+                    </Button>
+                  ) : null}
                   {manages && reservaPodeSerEditada(booking) ? (
                     <button type="button" title={t("bookings.edit")} aria-label={t("bookings.editNamed", { name: booking.project_name })} className={iconButtonClassName} onClick={() => props.onEdit(booking)}>
                       <Pencil className="h-4 w-4" aria-hidden="true" />

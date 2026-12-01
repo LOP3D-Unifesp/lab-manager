@@ -10,6 +10,7 @@ const ICONS: Record<NotificationType, LucideIcon> = {
   booking_approved: CheckCircle2,
   booking_rejected: XCircle,
   booking_cancelled: XCircle,
+  booking_failed: XCircle,
   request_new: Wrench,
   request_resolved: CheckCircle2,
   request_status: Wrench,

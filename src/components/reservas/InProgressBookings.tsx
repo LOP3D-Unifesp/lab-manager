@@ -1,7 +1,7 @@
-import { Check, X } from "lucide-react";
+import { Check, Clock, X } from "lucide-react";
 
 import { useT } from "../../i18n";
-import { isAwaitingCompletion, type BookingStatus, type EquipmentBooking } from "../../lib/domain";
+import { getRotuloDaAcao, isAwaitingCompletion, type BookingStatus, type EquipmentBooking } from "../../lib/domain";
 import { ProjectName } from "../projetos/ProjectName";
 import { Button } from "../ui/Button";
 import { StatusBadge } from "../ui/StatusBadge";
@@ -9,16 +9,24 @@ import { StatusBadge } from "../ui/StatusBadge";
 type Props = {
   bookings: EquipmentBooking[];
   now: Date;
-  canFinish: boolean;
+  /** Quem reservou e a coordenação registram o resultado. */
+  canManage: (booking: EquipmentBooking) => boolean;
+  canExtend: (booking: EquipmentBooking) => boolean;
+  onExtend: (booking: EquipmentBooking) => void;
   disabled: boolean;
+  /** Clicar na reserva a destaca na linha do tempo. */
+  selectedId: string | null;
+  onSelect: (booking: EquipmentBooking) => void;
   equipmentName: (equipmentId: string) => string;
+  /** Impressora: o resultado é "Concluir" ou "Falhou"; os demais equipamentos são devolvidos. */
+  prints: (equipmentId: string) => boolean;
   personName: (profileId: string) => string;
   formatDateTime: (value: string) => string;
   onChangeStatus: (booking: EquipmentBooking, status: BookingStatus) => void;
 };
 
 // Tudo que está em andamento, de qualquer data: o que passou do horário não pode sumir sem alguém marcar o resultado.
-export function InProgressBookings({ bookings, canFinish, disabled, equipmentName, formatDateTime, now, onChangeStatus, personName }: Props) {
+export function InProgressBookings({ bookings, canExtend, canManage, disabled, equipmentName, formatDateTime, now, onChangeStatus, onExtend, onSelect, personName, prints, selectedId }: Props) {
   const t = useT();
   const running = bookings
     .filter((booking) => booking.status === "in_progress")
@@ -32,13 +40,32 @@ export function InProgressBookings({ bookings, canFinish, disabled, equipmentNam
         <h3 className="text-xl font-bold text-text">{t("bookings.inProgressTitle", { count: running.length })}</h3>
         {waitingCount > 0 ? <StatusBadge label={t("bookings.awaitingCount", { count: waitingCount })} variant="warning" /> : null}
       </div>
-      {waitingCount > 0 && !canFinish ? <p className="mt-1 text-sm font-semibold text-muted">{t("bookings.askCoordinator")}</p> : null}
+      {waitingCount > 0 && !running.some((booking) => isAwaitingCompletion(booking, now) && canManage(booking)) ? (
+        <p className="mt-1 text-sm font-semibold text-muted">{t("bookings.askOwner")}</p>
+      ) : null}
       <ul className="mt-3 grid gap-2">
         {running.map((booking) => {
           const waiting = isAwaitingCompletion(booking, now);
           return (
-            <li key={booking.id} id={`andamento-${booking.id}`} className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0">
+            <li
+              key={booking.id}
+              id={`andamento-${booking.id}`}
+              className={["flex flex-col gap-2 rounded-lg border bg-surface p-3 sm:flex-row sm:items-center sm:justify-between", selectedId === booking.id ? "border-primary ring-1 ring-primary" : "border-border"].join(" ")}
+            >
+              {/* Não é um <button> porque o conteúdo tem blocos; o teclado entra com Enter ou Espaço. */}
+              <div
+                role="button"
+                tabIndex={0}
+                title={t("bookings.showOnTimeline")}
+                className="min-w-0 flex-1 cursor-pointer rounded-md outline-none transition focus-visible:ring-2 focus-visible:ring-primary"
+                onClick={() => onSelect(booking)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    onSelect(booking);
+                  }
+                }}
+              >
                 <ProjectName projectId={booking.project_id} name={booking.project_name} />
                 <p className="break-words text-base font-bold text-text">{equipmentName(booking.equipment_id)}</p>
                 <p className="text-sm text-muted">
@@ -48,15 +75,21 @@ export function InProgressBookings({ bookings, canFinish, disabled, equipmentNam
                   </span>
                 </p>
               </div>
-              {canFinish ? (
+              {canManage(booking) ? (
                 <div className="flex flex-wrap items-center justify-end gap-2">
+                  {canExtend(booking) ? (
+                    <Button className="min-h-11" variant="ghost" disabled={disabled} onClick={() => onExtend(booking)}>
+                      <Clock className="mr-2 h-4 w-4" aria-hidden="true" />
+                      {t("extend.action")}
+                    </Button>
+                  ) : null}
                   <Button className="min-h-11" variant="ghostDanger" disabled={disabled} onClick={() => onChangeStatus(booking, "failed")}>
                     <X className="mr-2 h-4 w-4" aria-hidden="true" />
-                    {t("bookings.action.failed")}
+                    {getRotuloDaAcao("failed", prints(booking.equipment_id))}
                   </Button>
                   <Button className="min-h-11" variant="secondary" disabled={disabled} onClick={() => onChangeStatus(booking, "completed")}>
                     <Check className="mr-2 h-4 w-4" aria-hidden="true" />
-                    {t("bookings.action.completed")}
+                    {getRotuloDaAcao("completed", prints(booking.equipment_id))}
                   </Button>
                 </div>
               ) : null}

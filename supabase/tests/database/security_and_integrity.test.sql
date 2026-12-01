@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(536);
+select plan(561);
 
 -- Keep the suite repeatable even after a developer has completed the local wizard.
 update public.lab_settings
@@ -658,8 +658,8 @@ select throws_ok(
     (select id from public.equipment_bookings where project_name = 'First booking updated'),
     'in_progress'
   ) $$,
-  'P0001', 'coordinator_required',
-  'researcher cannot manage the booking lifecycle'
+  'P0001', 'booking_forbidden',
+  'researcher cannot manage the lifecycle of another profile booking'
 );
 select throws_ok(
   $$ select public.create_maintenance_block(
@@ -2973,6 +2973,159 @@ select is(
   'not even the coordinator sees the order of other people'
 );
 set local role postgres;
+
+-- Falhas de impressão: quem reservou conduz a própria reserva, informa o motivo, pede mais tempo e liga a nova tentativa.
+set local role postgres;
+insert into public.equipment
+select (jsonb_populate_record(e, jsonb_build_object('id', '00000000-0000-0000-0000-00000000be01', 'name', 'pgtap falhas', 'status', 'active'))).*
+from public.equipment e where e.id = '20000000-0000-0000-0000-000000000001';
+insert into public.equipment_bookings (id, equipment_id, profile_id, project_name, starts_at, ends_at, estimated_duration_minutes, status)
+select v.id::uuid, '00000000-0000-0000-0000-00000000be01', ('00000000-0000-0000-0000-000000000' || v.owner)::uuid, v.name,
+  now() + v.starts, now() + v.starts + interval '1 hour', 60, v.status::public.booking_status
+from (values
+  ('00000000-0000-0000-0000-00000000bf01', '102', 'pgtap passou do horario', interval '-2 hours', 'in_progress'),
+  ('00000000-0000-0000-0000-00000000bf02', '103', 'pgtap proxima', interval '4 hours', 'approved'),
+  ('00000000-0000-0000-0000-00000000bf03', '102', 'pgtap logo depois', interval '-30 minutes', 'approved'),
+  ('00000000-0000-0000-0000-00000000bf04', '110', 'pgtap com aprovacao', interval '-10 hours', 'in_progress'),
+  ('00000000-0000-0000-0000-00000000bf05', '102', 'pgtap concluida', interval '-20 hours', 'completed'),
+  ('00000000-0000-0000-0000-00000000bf07', '102', 'pgtap pendente', interval '30 hours', 'pending'),
+  ('00000000-0000-0000-0000-00000000bf08', '102', 'pgtap nova tentativa', interval '40 hours', 'approved')
+) as v(id, owner, name, starts, status);
+set local role authenticated;
+
+select pg_temp.act_as('103');
+select throws_ok(
+  $$ select public.report_booking_failure('00000000-0000-0000-0000-00000000bf01', 'print') $$,
+  'P0001', 'booking_forbidden',
+  'nobody reports a failure on another profile booking'
+);
+select throws_ok(
+  $$ select public.extend_booking('00000000-0000-0000-0000-00000000bf01', 90) $$,
+  'P0001', 'booking_forbidden',
+  'nobody extends another profile booking'
+);
+select pg_temp.act_as('110');
+select throws_ok(
+  $$ select public.extend_booking('00000000-0000-0000-0000-00000000bf04', 660) $$,
+  'P0001', 'coordinator_required',
+  'a profile that needs approval also needs it to take more time'
+);
+select pg_temp.act_as('102');
+select throws_ok(
+  $$ select public.extend_booking('00000000-0000-0000-0000-00000000bf01', 30) $$,
+  'P0001', 'extension_too_short',
+  'an extension must end in the future'
+);
+select throws_ok(
+  $$ select public.extend_booking('00000000-0000-0000-0000-00000000bf01', 45) $$,
+  'P0001', 'invalid_duration',
+  'extensions come in half hours'
+);
+select throws_ok(
+  $$ select public.extend_booking('00000000-0000-0000-0000-00000000bf01', 90) $$,
+  'P0001', 'booking_conflict',
+  'an extension cannot run over the next booking'
+);
+select throws_ok(
+  $$ select public.extend_booking('00000000-0000-0000-0000-00000000bf08', 60) $$,
+  'P0001', 'booking_not_extendable',
+  'only a running booking gets more time'
+);
+select lives_ok(
+  $$ select public.set_booking_status('00000000-0000-0000-0000-00000000bf03', 'cancelled') $$,
+  'the owner cancels through the status function too'
+);
+select lives_ok(
+  $$ select public.extend_booking('00000000-0000-0000-0000-00000000bf01', 90) $$,
+  'the owner extends a running booking when the machine is free'
+);
+select is(
+  (select estimated_duration_minutes || '|' || (ends_at = starts_at + interval '150 minutes')::text from public.equipment_bookings where id = '00000000-0000-0000-0000-00000000bf01'),
+  '150|true',
+  'the extension moves the end and the duration together'
+);
+set local role postgres;
+insert into public.maintenance_blocks (equipment_id, starts_at, ends_at, reason, created_by)
+values ('00000000-0000-0000-0000-00000000be01', now() + interval '1 hour', now() + interval '90 minutes', 'pgtap bloqueio', '00000000-0000-0000-0000-000000000101');
+set local role authenticated;
+select pg_temp.act_as('102');
+select throws_ok(
+  $$ select public.extend_booking('00000000-0000-0000-0000-00000000bf01', 60) $$,
+  'P0001', 'maintenance_conflict',
+  'an extension cannot run over maintenance'
+);
+select throws_ok(
+  $$ select public.report_booking_failure('00000000-0000-0000-0000-00000000bf01', 'outro') $$,
+  'P0001', 'invalid_failure_reason',
+  'the failure reason is one of the known ones'
+);
+select throws_ok(
+  $$ select public.report_booking_failure('00000000-0000-0000-0000-00000000bf05', 'print') $$,
+  'P0001', 'invalid_booking_status_transition',
+  'a completed booking cannot become a failure'
+);
+select is(
+  (select failure_reason from public.equipment_bookings where id = '00000000-0000-0000-0000-00000000bf05'),
+  null,
+  'a refused failure leaves no reason behind'
+);
+select throws_ok(
+  $$ select public.set_booking_status('00000000-0000-0000-0000-00000000bf07', 'approved') $$,
+  'P0001', 'coordinator_required',
+  'the owner cannot approve the booking'
+);
+select lives_ok(
+  $$ select public.report_booking_failure('00000000-0000-0000-0000-00000000bf01', 'machine', '  bico entupido  ') $$,
+  'the owner reports why the print failed'
+);
+select is(
+  (select status::text || '|' || failure_reason || '|' || failure_notes from public.equipment_bookings where id = '00000000-0000-0000-0000-00000000bf01'),
+  'failed|machine|bico entupido',
+  'the failure keeps status, reason and notes'
+);
+select throws_ok(
+  $$ select public.link_booking_retry('00000000-0000-0000-0000-00000000bf08', '00000000-0000-0000-0000-00000000bf05') $$,
+  'P0001', 'retry_not_allowed',
+  'a retry points to a failed booking'
+);
+select lives_ok(
+  $$ select public.link_booking_retry('00000000-0000-0000-0000-00000000bf08', '00000000-0000-0000-0000-00000000bf01') $$,
+  'the owner links the new attempt to the failed one'
+);
+select is(
+  (select retry_of from public.equipment_bookings where id = '00000000-0000-0000-0000-00000000bf08'),
+  '00000000-0000-0000-0000-00000000bf01'::uuid,
+  'the new attempt remembers the failed one'
+);
+select pg_temp.act_as('103');
+select throws_ok(
+  $$ select public.link_booking_retry('00000000-0000-0000-0000-00000000bf02', '00000000-0000-0000-0000-00000000bf01') $$,
+  'P0001', 'booking_forbidden',
+  'nobody links a retry to another profile failure'
+);
+select pg_temp.act_as('101');
+select lives_ok(
+  $$ select public.set_booking_status('00000000-0000-0000-0000-00000000bf04', 'failed') $$,
+  'the coordinator still marks a failure without a reason'
+);
+set local role postgres;
+select is(
+  (select params->>'failure' from public.notifications where entity_id = '00000000-0000-0000-0000-00000000bf01' and type = 'booking_failed' and recipient_id = '00000000-0000-0000-0000-000000000101'),
+  'machine',
+  'the coordinator is told about the failure and its reason'
+);
+select is(
+  (select count(*)::int from public.notifications where entity_id = '00000000-0000-0000-0000-00000000bf04' and type = 'booking_failed' and recipient_id = '00000000-0000-0000-0000-000000000110'),
+  1,
+  'the owner is told when somebody else marks the failure'
+);
+select is(
+  (select bool_or(has_function_privilege('anon', f, 'execute')) from unnest(array[
+    'public.report_booking_failure(uuid,text,text)', 'public.link_booking_retry(uuid,uuid)', 'public.extend_booking(uuid,integer)'
+  ]) as f),
+  false,
+  'visitors cannot call the failure functions'
+);
 
 select * from finish();
 rollback;

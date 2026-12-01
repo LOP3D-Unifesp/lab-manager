@@ -11,9 +11,12 @@ import {
 } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 
+import { ReportProblemModal } from "../components/equipamentos/ReportProblemModal";
 import { BookingEquipmentPicker, type EquipmentOption } from "../components/reservas/BookingEquipmentPicker";
 import { DayBookingsList } from "../components/reservas/DayBookingsList";
 import { DayTimeline } from "../components/reservas/DayTimeline";
+import { ExtendBookingModal } from "../components/reservas/ExtendBookingModal";
+import { FailureModal } from "../components/reservas/FailureModal";
 import { InProgressBookings } from "../components/reservas/InProgressBookings";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
@@ -35,6 +38,7 @@ import {
   parseAmount,
   type MaterialSpool,
 } from "../lib/inventory";
+import { countOpenRequests, type MaintenanceRequest } from "../lib/maintenanceRequests";
 import { isProjectOpen, type Project } from "../lib/projects";
 import {
   calcularDuracaoMinutos,
@@ -62,13 +66,16 @@ import {
   type Equipment,
   type EquipmentBooking,
   type EquipmentMaterial,
+  type FailureReason,
   type PublicProfile,
   somarDias,
 } from "../lib/domain";
 import {
   cancelBooking,
   createBooking,
+  linkBookingRetry,
   listBookings,
+  listMaintenanceRequests,
   listLabSchedulePeriods,
   listMaintenanceBlocks,
   listMaterials,
@@ -132,6 +139,15 @@ export function Reservas() {
   const [spools, setSpools] = useState<MaterialSpool[]>([]);
   const [usoPendente, setUsoPendente] = useState<{ reserva: EquipmentBooking; status: BookingStatus } | null>(null);
   const [quantidadeUso, setQuantidadeUso] = useState("");
+  // Falha em andamento: primeiro o motivo, depois o que fazer (reimprimir, abrir chamado).
+  const [falha, setFalha] = useState<{ reserva: EquipmentBooking; motivo: FailureReason | null; observacao: string; chamadoAberto: boolean } | null>(null);
+  // Chamados existentes, carregados só quando a pessoa vai abrir um a partir da falha.
+  const [chamadosParaFalha, setChamadosParaFalha] = useState<MaintenanceRequest[] | null>(null);
+  const [reservaParaEstender, setReservaParaEstender] = useState<EquipmentBooking | null>(null);
+  // Reserva que falhou e está sendo refeita pelo formulário.
+  const [refazendo, setRefazendo] = useState<string | null>(null);
+  // Remarcando por problema na máquina: ela não pode ser escolhida de novo neste formulário.
+  const [maquinaComFalha, setMaquinaComFalha] = useState<string | null>(null);
   const [equipmentMaterials, setEquipmentMaterials] = useState<EquipmentMaterial[]>(
     [],
   );
@@ -286,6 +302,11 @@ export function Reservas() {
     return equipmentList.find((item) => item.id === equipmentId);
   }
 
+  // Só impressora (tipo que usa material) tem impressão que falha, reimpressão e abatimento de material.
+  function equipamentoImprime(equipmentId: string) {
+    return equipmentUsesMaterial(getEquipamento(equipmentId));
+  }
+
   // Equipamento cujo tipo não usa material (scanner, cortadora...) aceita a reserva sem material.
   function impressoraAceitaMaterial(equipmentId: string, materialId: string) {
     if (!equipmentUsesMaterial(getEquipamento(equipmentId))) return true;
@@ -348,6 +369,24 @@ export function Reservas() {
     alvo?.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
+  // Clique numa reserva em andamento: mostra o dia dela na linha do tempo, destaca o bloco e rola até ele.
+  function destacarNaLinhaDoTempo(reserva: EquipmentBooking) {
+    limparReservaDestacada();
+    // Quem aguarda finalização também aparece hoje, mesmo tendo começado antes.
+    const aparece = caiNoDia(reserva) || (isAwaitingCompletion(reserva, new Date()) && dataAgenda === getHojeNoFuso(timezone));
+    if (!aparece) setDataAgenda(getDataNoFuso(new Date(reserva.starts_at), timezone));
+    setReservaSelecionadaId(reserva.id);
+    window.setTimeout(
+      () =>
+        (document.getElementById(`linha-${reserva.id}`) ?? document.getElementById(`linha-espera-${reserva.id}`))?.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+          inline: "center",
+        }),
+      100,
+    );
+  }
+
   function abrirModal() {
     if (!currentProfile) {
       setErro(t("bookings.errSignIn"));
@@ -361,6 +400,8 @@ export function Reservas() {
 
     setErro("");
     setReservaEmEdicao(null);
+    setRefazendo(null);
+    setMaquinaComFalha(null);
     const hojeNoLab = getHojeNoFuso(timezone);
     setNovaReserva((reserva) => ({ ...reserva, reservation_date: dataAgenda > hojeNoLab ? dataAgenda : hojeNoLab }));
     setModalAberto(true);
@@ -387,9 +428,44 @@ export function Reservas() {
     setModalAberto(true);
   }
 
+  // Nova tentativa de uma impressão que falhou: o formulário abre preenchido, começando agora.
+  function refazerReserva(reserva: EquipmentBooking, trocarMaquina: boolean) {
+    setFalha(null);
+    abrirModal();
+    if (!currentProfile) return;
+    const projeto = projects.find((item) => item.id === reserva.project_id && isProjectOpen(item.status));
+    const rolo =
+      projeto && reserva.material_id
+        ? getSpoolsForBooking(spools, reserva.material_id, projeto.id, null).find((item) => item.id === reserva.spool_id)
+        : undefined;
+    setRefazendo(reserva.id);
+    setMaquinaComFalha(trocarMaquina ? reserva.equipment_id : null);
+    setNovaReserva({
+      project_id: projeto?.id ?? "",
+      material_id: reserva.material_id ?? "",
+      spool_id: rolo?.id ?? "",
+      duration_hours: String(reserva.estimated_duration_minutes / 60),
+      reservation_date: getHojeNoFuso(timezone),
+      starts_at: INICIO_AGORA,
+      equipment_id: trocarMaquina ? "" : reserva.equipment_id,
+      notes: reserva.notes ?? "",
+    });
+  }
+
+  async function abrirChamadoDaFalha() {
+    try {
+      setChamadosParaFalha(await listMaintenanceRequests());
+    } catch {
+      // A lista só serve para avisar de chamados repetidos: sem ela o chamado ainda pode ser aberto.
+      setChamadosParaFalha([]);
+    }
+  }
+
   function fecharModal() {
     setModalAberto(false);
     setReservaEmEdicao(null);
+    setRefazendo(null);
+    setMaquinaComFalha(null);
     setErro("");
     setNovaReserva({
       project_id: "",
@@ -422,6 +498,8 @@ export function Reservas() {
   function getOpcaoDeEquipamento(equipment: Equipment): EquipmentOption {
     const indisponivel = (label: string): EquipmentOption => ({ equipment, selectable: false, state: { label, variant: "danger" } });
     const livre = (label: string): EquipmentOption => ({ equipment, selectable: true, state: { label, variant: "success" } });
+
+    if (equipment.id === maquinaComFalha) return indisponivel(t("failure.brokenMachine"));
 
     if (equipmentUsesMaterial(equipment) && novaReserva.material_id && !impressoraAceitaMaterial(equipment.id, novaReserva.material_id)) {
       const material = materials.find((item) => item.id === novaReserva.material_id)?.name ?? "";
@@ -492,14 +570,22 @@ export function Reservas() {
         durationMinutes: duracaoMinutos,
         notes: novaReserva.notes.trim() || null,
       };
+      let semLigacao = false;
       if (reservaEmEdicao) {
         await updateBooking(reservaEmEdicao.id, bookingParams);
       } else {
-        await createBooking(bookingParams);
+        const criada = await createBooking(bookingParams);
+        if (refazendo) {
+          // A reserva já existe: se a ligação falhar, não dá para pedir que a pessoa salve de novo.
+          await linkBookingRetry(criada.id, refazendo).catch(() => {
+            semLigacao = true;
+          });
+        }
       }
       setDataAgenda(novaReserva.reservation_date);
       await carregarDados();
       fecharModal();
+      if (semLigacao) setErro(t("failure.retryNotLinked"));
     } catch (error) {
       setErro(getMensagemErroReserva(error));
     } finally {
@@ -523,7 +609,11 @@ export function Reservas() {
       setReservaParaRejeitar(reserva);
       return;
     }
-    if ((status === "completed" || status === "failed") && reserva.spool_id) {
+    if (status === "failed") {
+      setFalha({ reserva, motivo: null, observacao: "", chamadoAberto: false });
+      return;
+    }
+    if (status === "completed" && reserva.spool_id) {
       setQuantidadeUso(reserva.consumed_amount ? String(reserva.consumed_amount) : "");
       setUsoPendente({ reserva, status });
       return;
@@ -540,7 +630,7 @@ export function Reservas() {
     }
   }
 
-  // Conclui (ou marca como falha) e, se informado, abate do rolo o que a impressão usou.
+  // Conclui e, se informado, abate do rolo o que a impressão usou.
   async function confirmarUso(informar: boolean) {
     if (!usoPendente) return;
     const { reserva, status } = usoPendente;
@@ -610,6 +700,11 @@ export function Reservas() {
     Boolean(duracaoMinutos) &&
     horarioSelecionadoValido();
 
+  const podeConduzir = (reserva: EquipmentBooking) => isCoordinator || currentProfile?.id === reserva.profile_id;
+  // Quem depende de aprovação para reservar também depende da coordenação para ocupar mais tempo.
+  const podeEstender = (reserva: EquipmentBooking) => isCoordinator || (podeConduzir(reserva) && !currentProfile?.requires_booking_approval);
+  const reservasRefeitas = new Set(bookings.filter((reserva) => reserva.retry_of && reservaApareceNaAgenda(reserva)).map((reserva) => reserva.retry_of!));
+
   const agora = new Date();
   const reservasAguardando = bookings.filter((reserva) => isAwaitingCompletion(reserva, agora));
   const inicioDia = criarDataNoFuso(dataAgenda, "00:00", timezone);
@@ -664,9 +759,14 @@ export function Reservas() {
       <InProgressBookings
         bookings={bookings}
         now={agora}
-        canFinish={isCoordinator}
+        canManage={podeConduzir}
+        canExtend={podeEstender}
+        onExtend={setReservaParaEstender}
         disabled={salvando}
         equipmentName={getNomeImpressora}
+        prints={equipamentoImprime}
+        selectedId={reservaSelecionadaId}
+        onSelect={destacarNaLinhaDoTempo}
         personName={getNomeResponsavel}
         formatDateTime={(valor) => formatarDataHora(valor, timezone)}
         onChangeStatus={alterarStatus}
@@ -778,11 +878,14 @@ export function Reservas() {
             disabled={salvando}
             selectedId={reservaSelecionadaId ?? reservaDestacadaId}
             equipmentName={getNomeImpressora}
+            prints={equipamentoImprime}
             personName={getNomeResponsavel}
             formatRange={formatarIntervalo}
             onEdit={abrirEdicao}
             onCancel={setReservaParaCancelar}
             onChangeStatus={alterarStatus}
+            retriedIds={reservasRefeitas}
+            onRetry={(reserva) => refazerReserva(reserva, false)}
           />
         </div>
       ) : (
@@ -1063,9 +1166,61 @@ export function Reservas() {
         </Modal>
       ) : null}
 
+      {falha && !chamadosParaFalha ? (
+        <FailureModal
+          booking={falha.reserva}
+          spool={spools.find((item) => item.id === falha.reserva.spool_id) ?? null}
+          registered={falha.motivo}
+          ticketOpened={falha.chamadoAberto}
+          prints={equipamentoImprime(falha.reserva.equipment_id)}
+          canRetry={falha.reserva.profile_id === currentProfile?.id}
+          onRegistered={async (motivo, observacao) => {
+            await carregarDados();
+            setFalha({ ...falha, motivo, observacao });
+          }}
+          onRetry={(trocarMaquina) => refazerReserva(falha.reserva, trocarMaquina)}
+          onOpenTicket={abrirChamadoDaFalha}
+          onClose={() => {
+            setFalha(null);
+            // A falha pode ter sido gravada sem o abatimento do material.
+            carregarDados().catch((error) => setErro(getMensagemErroReserva(error)));
+          }}
+        />
+      ) : null}
+
+      {falha && chamadosParaFalha ? (
+        <ReportProblemModal
+          equipment={getEquipamento(falha.reserva.equipment_id) ?? null}
+          equipmentList={equipmentList}
+          countOpen={(equipmentId) => countOpenRequests(chamadosParaFalha, equipmentId)}
+          initialDescription={[t(equipamentoImprime(falha.reserva.equipment_id) ? "failure.ticketDescription" : "failure.ticketDescriptionOther", { project: falha.reserva.project_name }), falha.observacao].filter(Boolean).join(" ")}
+          onClose={() => setChamadosParaFalha(null)}
+          onDone={async () => {
+            await carregarDados();
+            setChamadosParaFalha(null);
+            setFalha({ ...falha, chamadoAberto: true });
+          }}
+        />
+      ) : null}
+
+      {reservaParaEstender ? (
+        <ExtendBookingModal
+          booking={reservaParaEstender}
+          bookings={bookings}
+          maintenance={maintenanceBlocks}
+          equipmentName={getNomeImpressora(reservaParaEstender.equipment_id)}
+          formatDateTime={(valor) => formatarDataHora(valor, timezone)}
+          onDone={async () => {
+            await carregarDados();
+            setReservaParaEstender(null);
+          }}
+          onClose={() => setReservaParaEstender(null)}
+        />
+      ) : null}
+
       {usoPendente ? (
         <Modal
-          title={usoPendente.status === "completed" ? t("bookings.completePrint") : t("bookings.registerFailure")}
+          title={t("bookings.completePrint")}
           description={t("bookings.usageHint", { project: usoPendente.reserva.project_name })}
           onClose={() => setUsoPendente(null)}
         >
