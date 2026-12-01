@@ -5,6 +5,7 @@ import { FolderKanban, Plus } from "lucide-react";
 
 import { GeneralTasksBoard } from "../components/projetos/GeneralTasksBoard";
 import { ProjectFormModal } from "../components/projetos/ProjectFormModal";
+import { ProjectStats } from "../components/projetos/ProjectStats";
 import { Avatar } from "../components/ui/Avatar";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
@@ -39,7 +40,8 @@ export function Projetos() {
   const isCoordinator = profile?.role === "coordinator";
   const vistaParam = searchParams.get("vista");
   // "todos" (resumo de todos os projetos, para pedir entrada) só existe para quem não é coordenador: eles já veem tudo.
-  const vista = vistaParam === "quadro" ? "quadro" : vistaParam === "todos" && !isCoordinator ? "todos" : "lista";
+  // O quadro de tarefas é a entrada de Projetos; "lista" e "todos" ficam nas outras abas.
+  const vista = vistaParam === "lista" ? "lista" : vistaParam === "todos" && !isCoordinator ? "todos" : "quadro";
   const [diretorio, setDiretorio] = useState<ProjectDirectoryEntry[] | null>(null);
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [erro, setErro] = useState("");
@@ -105,10 +107,10 @@ export function Projetos() {
       <div role="tablist" aria-label={t("projects.view")} className="mb-5 inline-flex rounded-lg border border-border bg-surface p-1">
         {(
           [
-            { id: "lista", label: t("projects.tabList") },
             { id: "quadro", label: t("projects.tabBoard") },
+            { id: "lista", label: t("projects.tabList") },
             ...(isCoordinator ? [] : [{ id: "todos", label: t("projects.tabAll") }]),
-          ] as ReadonlyArray<{ id: "lista" | "quadro" | "todos"; label: string }>
+          ] as ReadonlyArray<{ id: "quadro" | "lista" | "todos"; label: string }>
         ).map((item) => (
           <button
             key={item.id}
@@ -118,12 +120,24 @@ export function Projetos() {
               "rounded-md px-4 py-2 text-base font-semibold transition",
               vista === item.id ? "bg-primary-dark text-white dark:bg-primary" : "text-muted hover:text-text",
             ].join(" ")}
-            onClick={() => setSearchParams(item.id === "lista" ? {} : { vista: item.id }, { replace: true })}
+            onClick={() => setSearchParams(item.id === "quadro" ? {} : { vista: item.id }, { replace: true })}
           >
             {item.label}
           </button>
         ))}
       </div>
+
+      {vista === "lista" && projects !== null && projects.length > 0 ? (
+        <ProjectStats
+          label={t(isCoordinator ? "projects.statsLab" : "projects.statsMine")}
+          projects={projects}
+          onSelect={(filter) => {
+            setBusca("");
+            setStatus(filter.status ?? "all");
+            setFunding(filter.funding ?? "all");
+          }}
+        />
+      ) : null}
 
       {vista === "todos" ? (
         <>

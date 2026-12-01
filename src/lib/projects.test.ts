@@ -7,6 +7,9 @@ import { countPendingTasks, toLocalDate,
   getTaskPriorityLabel,
   getTaskPriorityVariant,
   hasActiveTaskFilters,
+  hasExtraTaskFilters,
+  myTaskFilters,
+  summarizeProjects,
   taskPriorityOptions,
   getProjectColor,
   getTaskAssigneeOptions,
@@ -15,7 +18,10 @@ import { countPendingTasks, toLocalDate,
   getProjectErrorMessage,
   getProjectFundingTotal,
   getChecklistProgress,
-  reorderTasks,
+  getMovedColumnOrder,
+  getScreenColumnOrders,
+  mergeColumnOrder,
+  moveTaskToStatus,
   groupTasksByStatus,
   isTaskOverdue,
   isProjectOpen,
@@ -150,28 +156,11 @@ describe("tarefas do kanban", () => {
     expect(groups.review).toEqual([]);
   });
 
-  it("reordena dentro da coluna e renumera", () => {
-    const result = reorderTasks(tasks, "1", "todo", "2");
-    expect(groupTasksByStatus(result).todo.map((t) => t.id)).toEqual(["1", "2"]);
-    expect(groupTasksByStatus(result).todo.map((t) => t.position)).toEqual([1, 2]);
-  });
-
-  it("move para o fim de outra coluna e para antes de um cartão", () => {
-    const toDone = reorderTasks(tasks, "1", "done", null);
+  it("leva a tarefa para o fim de outra coluna", () => {
+    const toDone = moveTaskToStatus(tasks, "1", "done");
     expect(groupTasksByStatus(toDone).done.map((t) => t.id)).toEqual(["3", "1"]);
     expect(groupTasksByStatus(toDone).todo.map((t) => t.id)).toEqual(["2"]);
-    const beforeThree = reorderTasks(tasks, "1", "done", "3");
-    expect(groupTasksByStatus(beforeThree).done.map((t) => t.id)).toEqual(["1", "3"]);
-  });
-
-  it("ordena a coluna com cartões de projetos diferentes", () => {
-    const mixed = [
-      task({ id: "a", project_id: "p1", status: "todo", position: 1 }),
-      task({ id: "b", project_id: "p2", status: "todo", position: 2 }),
-      task({ id: "c", project_id: "p1", status: "todo", position: 3 }),
-    ];
-    const result = reorderTasks(mixed, "c", "todo", "a");
-    expect(groupTasksByStatus(result).todo.map((t) => t.id)).toEqual(["c", "a", "b"]);
+    expect(moveTaskToStatus(tasks, "1", "todo")).toBe(tasks);
   });
 
   it("calcula o progresso da checklist", () => {
@@ -245,7 +234,7 @@ describe("quadro geral de tarefas", () => {
 
   it("gera a mesma cor para o mesmo projeto e cores diferentes entre projetos", () => {
     expect(getProjectColor("abc")).toEqual(getProjectColor("abc"));
-    expect(getProjectColor("abc").background).not.toBe(getProjectColor("xyz").background);
+    expect(getProjectColor("abc")).not.toBe(getProjectColor("xyz"));
   });
 });
 
@@ -291,5 +280,72 @@ describe("ordem das tarefas nas colunas", () => {
 
   it("por urgência: da urgente à baixa, o prazo desempata", () => {
     expect(order("urgency")).toEqual(["perto-urgente", "sem-prazo-urgente", "longe-alta", "sem-prazo-normal", "perto-baixa"]);
+  });
+});
+
+describe("quadro geral: tarefas da própria pessoa", () => {
+  it("não trata como filtro extra o que já vem ligado nem o ver de todos", () => {
+    expect(hasExtraTaskFilters(myTaskFilters)).toBe(false);
+    expect(hasExtraTaskFilters({ ...myTaskFilters, assignee: "all" })).toBe(false);
+    expect(hasExtraTaskFilters({ ...myTaskFilters, assignee: "bia" })).toBe(true);
+    expect(hasExtraTaskFilters({ ...myTaskFilters, overdueOnly: true })).toBe(true);
+  });
+});
+
+describe("resumo dos projetos", () => {
+  const funding = { agency_acronym: "FAPESP", items: [] } as never;
+  const member = (profile_id: string) => ({ profile_id }) as never;
+
+  it("conta por situação, fomento e pessoas dos projetos em aberto", () => {
+    const summary = summarizeProjects([
+      { status: "completed", funding: [], members: [member("caio")] },
+      { status: "active", funding: [funding], members: [member("ana"), member("bia")] },
+      { status: "active", funding: [], members: [member("ana")] },
+    ]);
+    expect(summary.total).toBe(3);
+    expect(summary.byStatus).toEqual([
+      { status: "active", count: 2 },
+      { status: "completed", count: 1 },
+    ]);
+    expect(summary.funded).toBe(1);
+    expect(summary.people).toBe(2);
+  });
+});
+
+describe("ordem manual de cada pessoa", () => {
+  const board = [
+    task({ id: "a", position: 1, priority: "low" }),
+    task({ id: "b", position: 2, priority: "urgent" }),
+    task({ id: "c", position: 3, priority: "high" }),
+    task({ id: "d", position: 1, status: "done" }),
+  ];
+  const ids = (sort: "manual" | "urgency", personal = {}) => groupTasksByStatus(board, sort, personal).todo.map((t) => t.id);
+
+  it("segue a ordem da pessoa e deixa o resto no fim, na ordem de chegada", () => {
+    expect(ids("manual", { todo: ["c"] })).toEqual(["c", "a", "b"]);
+    expect(ids("manual", { todo: ["apagada", "b", "a"] })).toEqual(["b", "a", "c"]);
+    expect(ids("manual", { done: ["b", "a"] })).toEqual(["a", "b", "c"]);
+  });
+
+  it("não mexe no que a tela não mostra", () => {
+    expect(mergeColumnOrder(["x", "a", "y", "b"], ["b", "a", "c"])).toEqual(["x", "b", "y", "a", "c"]);
+    expect(mergeColumnOrder([], ["b", "a"])).toEqual(["b", "a"]);
+  });
+
+  it("guarda onde a tarefa foi solta, na coluna ou vinda de outra", () => {
+    expect(getMovedColumnOrder(board, {}, "c", "todo", "a")).toEqual(["c", "a", "b"]);
+    expect(getMovedColumnOrder(board, { todo: ["c", "a", "b"] }, "c", "todo", null)).toEqual(["a", "b", "c"]);
+    expect(getMovedColumnOrder(board, {}, "d", "todo", "b")).toEqual(["a", "d", "b", "c"]);
+  });
+
+  it("ao voltar para a manual, mantém o que estava na tela", () => {
+    const orders = getScreenColumnOrders(board, board, {}, "urgency");
+    expect(orders).toEqual({ todo: ["b", "c", "a"] });
+    expect(ids("manual", orders)).toEqual(["b", "c", "a"]);
+  });
+
+  it("com filtro ligado, reordena só entre os cartões visíveis", () => {
+    const visible = board.filter((t) => t.id !== "b");
+    expect(getScreenColumnOrders(board, visible, {}, "urgency").todo).toEqual(["c", "b", "a"]);
   });
 });

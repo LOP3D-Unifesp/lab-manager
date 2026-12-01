@@ -12,7 +12,7 @@ export function MyProjectsCard({ directory }: { directory: ProjectDirectoryEntry
   const waiting = directory.filter((entry) => !entry.is_member && entry.my_request_id);
 
   return (
-    <HomeCard title={t("home.myProjects")} to="/projetos">
+    <HomeCard title={t("home.myProjects")} to="/projetos?vista=lista">
       {mine.length === 0 && waiting.length === 0 ? (
         <HomeEmpty>{t("home.noProjects")}</HomeEmpty>
       ) : (

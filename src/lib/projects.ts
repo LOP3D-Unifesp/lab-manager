@@ -28,6 +28,32 @@ export function isProjectOpen(status: ProjectStatus) {
   return status === "planning" || status === "active" || status === "paused";
 }
 
+export type ProjectSummary = {
+  total: number;
+  /** Só as situações que têm algum projeto, na ordem de `projectStatusOptions`. */
+  byStatus: Array<{ status: ProjectStatus; count: number }>;
+  funded: number;
+  fundingTotal: number;
+  /** Pessoas diferentes que participam de algum projeto em aberto. */
+  people: number;
+};
+
+export function summarizeProjects(projects: Array<Pick<Project, "status" | "funding" | "members">>): ProjectSummary {
+  const people = new Set<string>();
+  for (const project of projects) {
+    if (isProjectOpen(project.status)) for (const member of project.members) people.add(member.profile_id);
+  }
+  return {
+    total: projects.length,
+    byStatus: projectStatusOptions
+      .map(({ value }) => ({ status: value, count: projects.filter((project) => project.status === value).length }))
+      .filter((item) => item.count > 0),
+    funded: projects.filter((project) => project.funding.length > 0).length,
+    fundingTotal: projects.reduce((total, project) => total + getProjectFundingTotal(project), 0),
+    people: people.size,
+  };
+}
+
 export type FundingCategory = "capital" | "custeio" | "bolsas" | "passagens" | "diarias" | "reserva_tecnica" | "outros";
 
 export const fundingCategoryOptions: Array<{ value: FundingCategory; label: string; hint: string }> = [
@@ -273,7 +299,7 @@ export function getChecklistProgress(items: Array<Pick<ChecklistItem, "done">>) 
   return { done, total: items.length, percent: items.length === 0 ? 0 : Math.round((done / items.length) * 100) };
 }
 
-// Ordem dos cartões nas colunas. "manual" é a ordem arrastada (vale para todos); as demais são só de quem está vendo.
+// Ordem dos cartões nas colunas, sempre de quem está vendo. "manual" é a que a pessoa arrumou.
 export type TaskSort = "manual" | "due" | "urgency";
 
 export const taskSortOptions: Array<{ value: TaskSort; label: string }> = [
@@ -288,8 +314,17 @@ export function isTaskSort(value: unknown): value is TaskSort {
 
 const TASK_PRIORITY_RANK: Record<TaskPriority, number> = { urgent: 0, high: 1, normal: 2, low: 3 };
 
-function compareManual(a: ProjectTask, b: ProjectTask) {
-  return a.position - b.position || a.title.localeCompare(b.title, getLocale());
+type TaskComparator = (a: ProjectTask, b: ProjectTask) => number;
+
+// A ordem manual que cada pessoa montou: por coluna, os ids na ordem dela.
+export type PersonalOrder = Partial<Record<TaskStatus, string[]>>;
+
+// Primeiro o que a pessoa arrumou; o que ela nunca moveu vem depois, na ordem de chegada na coluna.
+function manualComparator(personal: PersonalOrder): TaskComparator {
+  const ranks = new Map<string, number>();
+  for (const [status, ids] of Object.entries(personal)) ids.forEach((id, index) => ranks.set(`${status}:${id}`, index));
+  const rank = (task: ProjectTask) => ranks.get(`${task.status}:${task.id}`) ?? Number.MAX_SAFE_INTEGER;
+  return (a, b) => rank(a) - rank(b) || a.position - b.position || a.title.localeCompare(b.title, getLocale());
 }
 
 // Sem prazo vai para o fim.
@@ -303,33 +338,57 @@ function compareDue(a: ProjectTask, b: ProjectTask) {
 const compareUrgency = (a: ProjectTask, b: ProjectTask) => TASK_PRIORITY_RANK[a.priority] - TASK_PRIORITY_RANK[b.priority];
 
 // Por prazo, o mais próximo primeiro e a urgência desempata; por urgência, o contrário. A ordem manual é o último critério.
-const taskComparators: Record<TaskSort, (a: ProjectTask, b: ProjectTask) => number> = {
-  manual: compareManual,
-  due: (a, b) => compareDue(a, b) || compareUrgency(a, b) || compareManual(a, b),
-  urgency: (a, b) => compareUrgency(a, b) || compareDue(a, b) || compareManual(a, b),
-};
+function getTaskComparator(sort: TaskSort, personal: PersonalOrder): TaskComparator {
+  const manual = manualComparator(personal);
+  if (sort === "due") return (a, b) => compareDue(a, b) || compareUrgency(a, b) || manual(a, b);
+  if (sort === "urgency") return (a, b) => compareUrgency(a, b) || compareDue(a, b) || manual(a, b);
+  return manual;
+}
 
-export function groupTasksByStatus(tasks: ProjectTask[], sort: TaskSort = "manual") {
+export function groupTasksByStatus(tasks: ProjectTask[], sort: TaskSort = "manual", personal: PersonalOrder = {}) {
   const groups: Record<TaskStatus, ProjectTask[]> = { todo: [], in_progress: [], review: [], done: [] };
   for (const task of tasks) groups[task.status].push(task);
-  for (const status of Object.keys(groups) as TaskStatus[]) groups[status].sort(taskComparators[sort]);
+  const compare = getTaskComparator(sort, personal);
+  for (const status of Object.keys(groups) as TaskStatus[]) groups[status].sort(compare);
   return groups;
 }
 
-// Coloca a tarefa em `status` imediatamente antes de `beforeId` (null = fim) e renumera a coluna (1..n), como faz o
-// banco. A ordem da coluna vale para todos os projetos juntos, porque o quadro geral mistura projetos.
-export function reorderTasks(tasks: ProjectTask[], taskId: string, status: TaskStatus, beforeId: string | null) {
+// Uma tarefa que muda de coluna vai para o fim dela na ordem comum, como faz o banco.
+export function moveTaskToStatus(tasks: ProjectTask[], taskId: string, status: TaskStatus) {
   const moved = tasks.find((item) => item.id === taskId);
-  if (!moved) return tasks;
-  const column = groupTasksByStatus(tasks.filter((item) => item.status === status))[status].filter((item) => item.id !== taskId);
-  const index = beforeId === null ? -1 : column.findIndex((item) => item.id === beforeId);
-  const ordered = index === -1 ? [...column, moved] : [...column.slice(0, index), moved, ...column.slice(index)];
-  const positions = new Map(ordered.map((item, i) => [item.id, i + 1]));
-  return tasks.map((item) => {
-    const position = positions.get(item.id);
-    if (position === undefined) return item;
-    return item.id === taskId ? { ...item, status, position } : { ...item, position };
-  });
+  if (!moved || moved.status === status) return tasks;
+  const position = Math.max(0, ...tasks.filter((item) => item.status === status).map((item) => item.position)) + 1;
+  return tasks.map((item) => (item.id === taskId ? { ...item, status, position } : item));
+}
+
+// Aplica a sequência de `ordered` sobre a ordem salva sem tirar do lugar o que não está nela (tarefas de outro projeto,
+// no quadro de um projeto só, ou escondidas por um filtro).
+export function mergeColumnOrder(saved: string[], ordered: string[]) {
+  const moving = new Set(ordered);
+  const had = new Set(saved);
+  let next = 0;
+  return [...saved, ...ordered.filter((id) => !had.has(id))].map((id) => (moving.has(id) ? ordered[next++] : id));
+}
+
+// A coluna depois de a pessoa soltar a tarefa antes de `beforeId` (null = fim).
+export function getMovedColumnOrder(tasks: ProjectTask[], personal: PersonalOrder, taskId: string, status: TaskStatus, beforeId: string | null) {
+  const column = groupTasksByStatus(tasks, "manual", personal)[status].map((item) => item.id).filter((id) => id !== taskId);
+  const index = beforeId === null ? -1 : column.indexOf(beforeId);
+  const ordered = index === -1 ? [...column, taskId] : [...column.slice(0, index), taskId, ...column.slice(index)];
+  return mergeColumnOrder(personal[status] ?? [], ordered);
+}
+
+// Ao sair de uma ordem automática para a manual, o que está na tela vira a ordem da pessoa.
+export function getScreenColumnOrders(tasks: ProjectTask[], visible: ProjectTask[], personal: PersonalOrder, sort: TaskSort) {
+  const all = groupTasksByStatus(tasks, "manual", personal);
+  const screen = groupTasksByStatus(visible, sort, personal);
+  const orders: PersonalOrder = {};
+  for (const status of Object.keys(screen) as TaskStatus[]) {
+    if (screen[status].length < 2) continue;
+    const base = mergeColumnOrder(personal[status] ?? [], all[status].map((item) => item.id));
+    orders[status] = mergeColumnOrder(base, screen[status].map((item) => item.id));
+  }
+  return orders;
 }
 
 // `today` no formato AAAA-MM-DD; tarefa concluída nunca está atrasada.
@@ -370,16 +429,12 @@ export function getTaskErrorMessage(error: unknown) {
 // Quadro geral de tarefas
 // ---------------------------------------------------------------------------
 
-// Cor estável por projeto (derivada do id) para o chip nos cards do quadro geral.
+// Cor estável por projeto (derivada do id) para o ponto ao lado do nome nos cartões.
 export function getProjectColor(projectId: string) {
   let hash = 0;
   for (let i = 0; i < projectId.length; i += 1) hash = (hash * 31 + projectId.charCodeAt(i)) >>> 0;
   const hue = hash % 360;
-  return {
-    background: `hsl(${hue} 70% 92%)`,
-    color: `hsl(${hue} 60% 24%)`,
-    border: `hsl(${hue} 50% 70%)`,
-  };
+  return `hsl(${hue} 55% 50%)`;
 }
 
 export type TaskFilters = {
@@ -396,6 +451,14 @@ export const emptyTaskFilters: TaskFilters = { projectId: "all", assignee: "all"
 // Há algum filtro ligado (o "mostrar arquivadas" também conta, porque muda o que aparece).
 export function hasActiveTaskFilters(filters: TaskFilters) {
   return filters.projectId !== "all" || filters.assignee !== "all" || filters.priority !== "all" || filters.overdueOnly || filters.showArchived;
+}
+
+// O quadro geral abre nas tarefas da própria pessoa; as dos demais ficam a um toque.
+export const myTaskFilters: TaskFilters = { ...emptyTaskFilters, assignee: "me" };
+
+// Há filtro além do que o quadro geral já traz ligado e do "ver de todos".
+export function hasExtraTaskFilters(filters: TaskFilters) {
+  return hasActiveTaskFilters({ ...filters, assignee: filters.assignee === "me" ? "all" : filters.assignee });
 }
 
 // `today` no formato AAAA-MM-DD.

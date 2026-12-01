@@ -62,7 +62,7 @@ export function getDecisionItems(input: DecisionInput): DecisionItem[] {
   if (input.canMaintain) {
     items.push({ key: "requests", count: input.maintenanceRequests, urgent: input.urgentRequests, to: "/equipamentos?vista=chamados" });
   }
-  items.push({ key: "joinRequests", count: input.joinRequests, urgent: 0, to: "/projetos" });
+  items.push({ key: "joinRequests", count: input.joinRequests, urgent: 0, to: "/projetos?vista=lista" });
   if (input.isCoordinator) {
     items.push({ key: "feedback", count: input.feedback, urgent: 0, to: "/feedback" });
   }

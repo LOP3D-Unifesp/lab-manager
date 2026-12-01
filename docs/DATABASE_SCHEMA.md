@@ -103,6 +103,7 @@ Status do MVP implementado:
 | `20261019_task_comment_replies` | `project_task_comments.parent_id` (respostas em um nivel) e avisos de resposta so para a conversa (secao 3.20). |
 | `20261020_project_join_open` | `request_project_join` passa a aceitar projetos concluidos e arquivados, e o coordenador entra direto, sem pedido (secao 3.21). |
 | `20261021_task_timer_checkin` | Pausa automática com resposta: `lab_settings.timer_checkin_minutes` (60) e `timer_checkin_since` substituem o aviso e o limite em horas (colunas antigas sem uso); `project_task_time_entries.ack_at`; a rotina roda a cada minuto, encerra no limite e avisa; RPCs `close_my_expired_timers`, `answer_timer_check` e `update_timer_checkin`. O limite novo vale a partir de quando é salvo, sem corte retroativo. `project_task_time_entries.carried_seconds` guarda o que a pessoa já tinha contado sem parar (sessão atual, só para exibição): segue ao continuar em até 10 minutos e ao trocar entre andamento e revisão. |
+| `20261022_personal_task_order` | `task_board_orders`: a ordem manual dos cartoes passa a ser de cada pessoa (secao 3.22). |
 
 Resumo dos objetos que mais mudam o entendimento do schema:
 
@@ -1033,8 +1034,8 @@ Kanban de tarefas:
   comentario inicial da conversa, da mesma tarefa (o gatilho `flatten_task_comment_reply` leva a resposta de uma resposta para ele;
   apagar o inicial deixa as respostas com `parent_id` nulo).
 - Ordem: `move_project_task(p_task_id, p_status, p_before_task_id)` poe a tarefa na coluna antes de outra (ou no fim) e
-  renumera a coluna do projeto (1..n). Os quadros assinam o Realtime das tabelas de tarefas (inclusive comentarios) e
-  recarregam a lista.
+  renumera a coluna do projeto (1..n). Essa e a ordem comum; a que cada pessoa arruma fica em `task_board_orders`
+  (secao 3.22). Os quadros assinam o Realtime das tabelas de tarefas (inclusive comentarios) e recarregam a lista.
 - O Dashboard mostra "Minhas tarefas": so as atribuidas a quem esta logado, de todos os projetos.
 
 Impressoes: toda reserva nova pertence a um projeto. As RPCs `create_printer_booking` e
@@ -1262,6 +1263,15 @@ projeto decidem. `projects` e `project_members` continuam legiveis so por membro
 - `list_project_directory(p_project_id)`: resumo (nome, descricao, status, datas, participantes, se a pessoa e membro, o
   pedido pendente dela e a contagem de pedidos para quem pode decidir). **Nao** devolve financiamento, tarefas nem compras.
   Tambem alimenta a secao "Projetos" do perfil do pesquisador.
+
+### 3.22 Ordem pessoal dos quadros de tarefas
+
+- `task_board_orders`: `(profile_id, status)` com `task_ids uuid[]` (ate 5000), a ordem manual que a pessoa montou
+  naquela coluna. Tarefas fora da lista seguem `project_tasks.position` (chegada na coluna), depois das listadas.
+  E so preferencia de exibicao: sem chave estrangeira para as tarefas, e ids que nao existem mais sao ignorados.
+- Cada pessoa le, cria e altera so as proprias linhas (so `task_ids` pode ser alterado); nem a coordenacao ve as dos
+  outros. As linhas saem junto com o perfil (`ON DELETE CASCADE`).
+- O app usa `move_project_task` so para trocar de coluna; reordenar dentro dela grava apenas aqui.
 
 ## 4. Relacionamentos principais
 

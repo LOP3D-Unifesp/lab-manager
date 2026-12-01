@@ -545,8 +545,12 @@ A reserva própria é cancelada, permanece no histórico e deixa de bloquear o h
 
 ### Fluxo 13a - Ordenar as tarefas
 
-- Nos quadros de tarefas (Inicial, **Projetos** e dentro de um projeto) a pessoa escolhe a ordem dos cartões em cada coluna: **manual** (a arrastada), **prazo** (mais próximo primeiro; sem prazo no fim) ou **urgência** (urgente, alta, normal, baixa), misturando os projetos. Um critério desempata o outro.
+- Nos quadros de tarefas (Inicial, **Projetos** e dentro de um projeto) a pessoa escolhe a ordem dos cartões em cada coluna: **manual**, **prazo** (mais próximo primeiro; sem prazo no fim) ou **urgência** (urgente, alta, normal, baixa), misturando os projetos. Um critério desempata o outro. A ordem manual é **de cada pessoa** e vale em todos os aparelhos: o que ela nunca arrumou segue a ordem de chegada na coluna. Voltar de prazo ou urgência para manual mantém os cartões como estavam na tela e substitui a ordem anterior; só olhar em ordem automática não muda nada.
+- **Projetos** abre no **quadro de tarefas**, já filtrado nas tarefas da própria pessoa; "Ver de todos" (ou o filtro de responsável) mostra as demais. A lista de projetos fica na aba ao lado (`?vista=lista`).
+- A lista de projetos começa com um resumo dos que a pessoa enxerga (total, por situação, com fomento e valor, pessoas nos projetos em aberto); tocar num número filtra a lista.
+- O topo de cada cartão leva à coluna vizinha: **Iniciar** (A fazer), **Voltar** e **Revisão** (Em andamento), **Voltar** e **Concluir** (Em revisão) e **Reabrir** (Concluído, volta para a revisão). Não ligam o cronômetro. O timer tem botão próprio (**Cronometrar**). No cartão, a cor fica para o que pede atenção: a etiqueta de prioridade **urgente** ou **alta** e a data atrasada; o projeto aparece como um ponto de cor ao lado do nome.
 - A escolha vale só para quem escolheu e fica salva no navegador. Fora da ordem manual, arrastar muda só a coluna e os botões de subir e descer somem.
+- No celular, os filtros além do responsável ficam no botão **Filtros**.
 
 ### Fluxo 13b - Editar uma tarefa e fechar janelas
 
