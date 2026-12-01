@@ -10,6 +10,13 @@ export type NotificationType =
   | "booking_failed"
   | "booking_reminder"
   | "booking_return"
+  | "booking_machine_busy"
+  | "booking_machine_free"
+  | "booking_finish_due"
+  | "booking_released"
+  | "booking_delay"
+  | "booking_expired"
+  | "booking_pending_due"
   | "request_new"
   | "request_resolved"
   | "request_status"
@@ -72,6 +79,13 @@ const GROUP_BY_TYPE: Record<NotificationType, NotificationGroup> = {
   booking_failed: "bookings",
   booking_reminder: "bookings",
   booking_return: "bookings",
+  booking_machine_busy: "bookings",
+  booking_machine_free: "bookings",
+  booking_finish_due: "bookings",
+  booking_released: "bookings",
+  booking_delay: "bookings",
+  booking_expired: "bookings",
+  booking_pending_due: "bookings",
   request_new: "requests",
   request_resolved: "requests",
   request_status: "requests",
@@ -126,6 +140,30 @@ export function describeNotification(notification: Pick<AppNotification, "type" 
       return { title: t("notif.bookingReminder"), detail: where, reason: null };
     case "booking_return":
       return { title: t("notif.bookingReturn"), detail: where, reason: null };
+    case "booking_machine_busy": {
+      const previous = text(params, "previous");
+      return { title: t("notif.bookingMachineBusy"), detail: where, reason: previous ? t("notif.queueWith", { name: previous }) : null };
+    }
+    case "booking_machine_free":
+      return { title: t("notif.bookingMachineFree"), detail: where, reason: null };
+    case "booking_finish_due": {
+      const next = text(params, "next");
+      return { title: t("notif.bookingFinishDue"), detail: where, reason: next ? t("notif.queueWaiting", { name: next }) : null };
+    }
+    case "booking_released": {
+      const by = text(params, "by");
+      return {
+        title: params.kind === "picked_up" ? t("notif.bookingPickedUp") : t("notif.bookingReleased"),
+        detail: where,
+        reason: by ? t("notif.queueBy", { name: by }) : null,
+      };
+    }
+    case "booking_delay":
+      return { title: t("notif.bookingDelay"), detail: where, reason: null };
+    case "booking_expired":
+      return { title: t("notif.bookingExpired"), detail: where, reason: null };
+    case "booking_pending_due":
+      return { title: t("notif.bookingPendingDue"), detail: where, reason: null };
     case "request_new":
       return {
         title: params.urgency === "urgent" ? t("notif.requestUrgent") : t("notif.requestNew"),

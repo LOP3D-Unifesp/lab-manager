@@ -81,6 +81,12 @@ function booking(status: EquipmentBooking["status"], overrides: Partial<Equipmen
     buffer_minutes: null,
     cooldown_minutes: null,
     pickup_location: null,
+    release_kind: null,
+    released_by: null,
+    released_at: null,
+    result_confirmed_at: null,
+    expected_free_at: null,
+    cancel_reason: null,
     starts_at: "2030-01-01T10:00:00Z",
     ends_at: "2030-01-01T11:00:00Z",
     estimated_duration_minutes: 60,
@@ -343,12 +349,13 @@ describe("conflitos de reserva e manutencao", () => {
     expect(somarDias("2028-02-28", 1)).toBe("2028-02-29");
   });
 
-  it("deixa quem reservou conduzir só a própria reserva, e iniciar só perto da hora", () => {
+  it("deixa quem reservou conduzir só a própria reserva, sem botão de iniciar", () => {
     const inicio = new Date("2030-01-01T12:00:00Z");
     const base = { profile_id: "dono", starts_at: inicio.toISOString() };
     const antes = new Date("2030-01-01T09:00:00Z");
     expect(getAcoesDaReserva({ ...base, status: "approved" }, "dono", false, antes)).toEqual([]);
-    expect(getAcoesDaReserva({ ...base, status: "approved" }, "dono", false, new Date("2030-01-01T11:30:00Z"))).toEqual(["in_progress"]);
+    expect(getAcoesDaReserva({ ...base, status: "approved" }, "dono", false, new Date("2030-01-01T11:30:00Z"))).toEqual([]);
+    expect(getAcoesDaReserva({ ...base, status: "approved" }, "outra", true, inicio)).toEqual([]);
     expect(getAcoesDaReserva({ ...base, status: "in_progress" }, "dono", false, inicio)).toEqual(["completed", "failed"]);
     expect(getAcoesDaReserva({ ...base, status: "in_progress" }, "outra", false, inicio)).toEqual([]);
     expect(getAcoesDaReserva({ ...base, status: "pending" }, "dono", false, inicio)).toEqual([]);

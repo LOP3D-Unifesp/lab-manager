@@ -735,7 +735,7 @@ Registrar o andamento real de uma impressão.
 Quem reservou ou a coordenação.
 
 **Passos:**
-1. Com a reserva `Aprovada`, marca **Em andamento** (**Iniciar**).
+1. A reserva `Aprovada` vira **Em andamento** sozinha na hora marcada, se a anterior da máquina foi liberada. Não há botão de iniciar.
 2. Ao terminar, marca **Concluída** ou **Falhou**.
 
 **Regras de negócio:**
@@ -749,7 +749,13 @@ Quem reservou ou a coordenação.
 - O **Histórico** tem a visão em lista e a visão **Por equipamento**, com filtro por tipo e equipamento e as reservas separadas por dia.
 - Essas mudanças só são aceitas a partir de 1 hora antes do horário da reserva.
 - Reservas encerradas permanecem no **Histórico de reservas**.
-- Quem reservou só conduz a própria reserva (o botão **Iniciar** aparece a partir de 1 hora antes). Aprovar e negar são só da coordenação.
+- Quem reservou só conduz a própria reserva. Aprovar e negar são só da coordenação.
+- Reserva **pendente** (de quem depende de aprovação) nunca começa sozinha. A coordenação é avisada 30 minutos antes; se chega a hora sem decisão, a reserva é **cancelada sozinha** ("Cancelada: sem aprovação") e quem reservou é avisado.
+
+**Fila da máquina (hora chegou e a anterior não foi liberada):**
+- Quem espera vê "A máquina ainda não foi liberada" com **Está livre** (a anterior fecha como concluída, com resultado não informado), **Retirei a peça** (só impressoras; fica registrado quem retirou e quando) e **Ainda ocupada** (mudar a reserva ou **Não vou usar**). O dono da anterior é avisado e, em **Resultados por informar**, conta se deu certo ou falhou e onde deixou a peça.
+- Quem está usando a máquina pode **Avisar atraso**, informando quando ela fica livre; só a próxima pessoa da fila é avisada e escolhe o que fazer. Terminar antes do previsto também avisa a próxima.
+- A lista do dia mostra primeiro **Agora e a seguir**, uma linha por reserva; as encerradas ficam recolhidas, por equipamento, e os botões aparecem ao tocar na linha.
 
 **Quando falha:**
 - **Falhou** pergunta o que aconteceu (**Problema na impressão**, **Problema na máquina** ou **Não sei**), aceita observação e, se a reserva usa um item do estoque, o material gasto. O motivo aparece no cartão e no histórico, e a coordenação é avisada (a pessoa também, quando outra registra).

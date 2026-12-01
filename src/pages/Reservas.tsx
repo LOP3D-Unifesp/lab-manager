@@ -15,7 +15,10 @@ import { ReportProblemModal } from "../components/equipamentos/ReportProblemModa
 import { BookingEquipmentPicker, type EquipmentOption } from "../components/reservas/BookingEquipmentPicker";
 import { DayBookingsList } from "../components/reservas/DayBookingsList";
 import { DayTimeline } from "../components/reservas/DayTimeline";
+import { DelayModal } from "../components/reservas/DelayModal";
 import { ExtendBookingModal } from "../components/reservas/ExtendBookingModal";
+import { MachineQueue, ResultsToReport } from "../components/reservas/MachineQueue";
+import { ReleasedResultModal } from "../components/reservas/ReleasedResultModal";
 import { FailureModal } from "../components/reservas/FailureModal";
 import { InProgressBookings } from "../components/reservas/InProgressBookings";
 import { OccupiedTimeFields, type OccupiedField } from "../components/reservas/OccupiedTimeFields";
@@ -62,6 +65,8 @@ import {
   findConflictingBooking,
   findConflictingMaintenanceBlock,
   getHojeNoFuso,
+  getReservasEsperandoMaquina,
+  getResultadosPorInformar,
   getDataNoFuso,
   getHorarioNoFuso,
   getInicioAgora,
@@ -103,6 +108,7 @@ import {
   listSpools,
   recordBookingUsage,
   rejectBooking,
+  releaseMachine,
   setBookingStatus,
   updateBooking,
 } from "../lib/supabaseRepository";
@@ -226,6 +232,8 @@ export function Reservas() {
   // Chamados existentes, carregados só quando a pessoa vai abrir um a partir da falha.
   const [chamadosParaFalha, setChamadosParaFalha] = useState<MaintenanceRequest[] | null>(null);
   const [reservaParaEstender, setReservaParaEstender] = useState<EquipmentBooking | null>(null);
+  const [reservaComAtraso, setReservaComAtraso] = useState<EquipmentBooking | null>(null);
+  const [resultadoParaInformar, setResultadoParaInformar] = useState<EquipmentBooking | null>(null);
   // Tipo de equipamento mostrado na lista do formulário; vazio mostra todos.
   const [tipoDoFormulario, setTipoDoFormulario] = useState("");
   // Reserva que falhou e está sendo refeita pelo formulário.
@@ -748,6 +756,20 @@ export function Reservas() {
     }
   }
 
+  // "Está livre" / "Retirei a peça": a anterior fecha com o resultado por informar e esta reserva começa.
+  async function liberarMaquina(reserva: EquipmentBooking, tipo: "free" | "picked_up") {
+    try {
+      setSalvando(true);
+      setErro("");
+      await releaseMachine(reserva.id, tipo);
+      await carregarDados();
+    } catch (error) {
+      setErro(getMensagemErroReserva(error));
+    } finally {
+      setSalvando(false);
+    }
+  }
+
   // Conclui e, se informado, abate do rolo o que a impressão usou.
   async function confirmarUso(informar: boolean) {
     if (!usoPendente) return;
@@ -825,6 +847,8 @@ export function Reservas() {
 
   const agora = new Date();
   const reservasAguardando = bookings.filter((reserva) => isAwaitingCompletion(reserva, agora));
+  const reservasEsperandoMaquina = getReservasEsperandoMaquina(bookings, agora);
+  const resultadosPorInformar = getResultadosPorInformar(bookings, currentProfile?.id);
   const inicioDia = criarDataNoFuso(dataAgenda, "00:00", timezone);
   const fimDia = inicioDia ? new Date(inicioDia.getTime() + 24 * 60 * 60 * 1000) : null;
   const caiNoDia = (item: { starts_at: string; ends_at: string }) =>
@@ -896,12 +920,34 @@ export function Reservas() {
 
       <BookingFiltersBar types={opcoesFiltroTipo} equipment={opcoesFiltroEquipamento} projects={opcoesFiltroProjeto} value={filtros} onChange={mudarFiltros} />
 
+      <MachineQueue
+        waiting={reservasEsperandoMaquina}
+        canManage={podeConduzir}
+        disabled={salvando}
+        equipmentName={getNomeImpressora}
+        personName={getNomeResponsavel}
+        prints={equipamentoImprime}
+        formatDateTime={(valor) => formatarDataHora(valor, timezone)}
+        onRelease={liberarMaquina}
+        onChange={abrirEdicao}
+        onDontUse={setReservaParaCancelar}
+      />
+
+      <ResultsToReport
+        bookings={resultadosPorInformar}
+        disabled={salvando}
+        equipmentName={getNomeImpressora}
+        personName={getNomeResponsavel}
+        onReport={setResultadoParaInformar}
+      />
+
       <InProgressBookings
         bookings={bookings.filter(passaNosFiltros)}
         now={agora}
         canManage={podeConduzir}
         canExtend={podeEstender}
         onExtend={setReservaParaEstender}
+        onDelay={setReservaComAtraso}
         disabled={salvando}
         equipmentName={getNomeImpressora}
         prints={equipamentoImprime}
@@ -1494,6 +1540,31 @@ export function Reservas() {
             setReservaParaEstender(null);
           }}
           onClose={() => setReservaParaEstender(null)}
+        />
+      ) : null}
+
+      {reservaComAtraso ? (
+        <DelayModal
+          booking={reservaComAtraso}
+          equipmentName={getNomeImpressora(reservaComAtraso.equipment_id)}
+          formatDateTime={(valor) => formatarDataHora(valor, timezone)}
+          onDone={async () => {
+            await carregarDados();
+            setReservaComAtraso(null);
+          }}
+          onClose={() => setReservaComAtraso(null)}
+        />
+      ) : null}
+
+      {resultadoParaInformar ? (
+        <ReleasedResultModal
+          booking={resultadoParaInformar}
+          equipmentName={getNomeImpressora(resultadoParaInformar.equipment_id)}
+          onDone={async () => {
+            await carregarDados();
+            setResultadoParaInformar(null);
+          }}
+          onClose={() => setResultadoParaInformar(null)}
         />
       ) : null}
 

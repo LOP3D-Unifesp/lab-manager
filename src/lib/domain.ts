@@ -405,6 +405,8 @@ export type EquipmentMaterial = {
 export const failureReasons = ["print", "machine", "unknown"] as const;
 export type FailureReason = (typeof failureReasons)[number];
 
+export type ReleaseKind = "unreported" | "picked_up";
+
 export type EquipmentBooking = {
   id: string;
   equipment_id: string;
@@ -437,6 +439,16 @@ export type EquipmentBooking = {
   cooldown_minutes: number | null;
   /** Onde a peça pronta é deixada para a próxima pessoa. */
   pickup_location: string | null;
+  /** Quando outra pessoa liberou a máquina: "não informado" (disse que estava livre) ou "retirou a peça". */
+  release_kind: ReleaseKind | null;
+  released_by: string | null;
+  released_at: string | null;
+  /** Quando o dono completou o resultado de uma reserva liberada por outra pessoa. */
+  result_confirmed_at: string | null;
+  /** Nova previsão de quando a máquina fica livre, informada por quem a está usando. */
+  expected_free_at: string | null;
+  /** Pendente cancelada porque chegou a hora sem a coordenação decidir. */
+  cancel_reason: "not_approved" | null;
   equipment?: Equipment | null;
   profile?: PublicProfile | null;
   material?: Material | null;
@@ -921,6 +933,8 @@ export function getMensagemErroReserva(error: unknown) {
     "retry_not_allowed",
     "invalid_failure_reason",
     "failure_notes_too_long",
+    "invalid_release_kind",
+    "pickup_not_allowed",
   ] as const;
 
   const correspondente = codigos.find((codigo) => message.includes(codigo));
@@ -963,13 +977,44 @@ export function describeFailure(booking: Pick<EquipmentBooking, "status" | "fail
 }
 
 // Quem reservou conduz a própria reserva (iniciar, concluir, falha); o resto é da coordenação.
-export function getAcoesDaReserva(booking: Pick<EquipmentBooking, "status" | "profile_id" | "starts_at">, profileId: string | undefined, isCoordinator: boolean, now: Date) {
-  const transicoes = getProximosStatusReserva(booking.status).filter((status) => status !== "cancelled");
+// Não há botão de iniciar: a reserva aprovada começa sozinha na hora, ou a pessoa diz que a máquina está livre.
+export function getAcoesDaReserva(booking: Pick<EquipmentBooking, "status" | "profile_id" | "starts_at">, profileId: string | undefined, isCoordinator: boolean, _now: Date) {
+  const transicoes = getProximosStatusReserva(booking.status).filter((status) => status !== "cancelled" && status !== "in_progress");
   if (isCoordinator) return transicoes;
   if (booking.profile_id !== profileId) return [];
-  // O banco só aceita iniciar a partir de uma hora antes: antes disso o botão nem aparece.
-  const podeIniciar = now.getTime() >= new Date(booking.starts_at).getTime() - 60 * 60 * 1000;
-  return transicoes.filter((status) => status === "completed" || status === "failed" || (status === "in_progress" && podeIniciar));
+  return transicoes.filter((status) => status === "completed" || status === "failed");
+}
+
+export type ReservaEsperando = { booking: EquipmentBooking; blocker: EquipmentBooking };
+
+// Reservas aprovadas cuja hora chegou e cuja máquina ainda está com a reserva anterior, que ninguém liberou.
+export function getReservasEsperandoMaquina(bookings: EquipmentBooking[], now: Date): ReservaEsperando[] {
+  const agora = now.getTime();
+  return bookings
+    .filter((booking) => booking.status === "approved" && new Date(booking.starts_at).getTime() <= agora && new Date(booking.ends_at).getTime() > agora)
+    .flatMap((booking) => {
+      const blocker = bookings.find((item) => item.id !== booking.id && item.equipment_id === booking.equipment_id && item.status === "in_progress");
+      return blocker ? [{ booking, blocker }] : [];
+    })
+    .sort((a, b) => new Date(a.booking.starts_at).getTime() - new Date(b.booking.starts_at).getTime());
+}
+
+// Reservas de uma pessoa fechadas por outra (disse "está livre" ou retirou a peça) e ainda sem resultado confirmado.
+export function getResultadosPorInformar(bookings: EquipmentBooking[], profileId: string | undefined) {
+  if (!profileId) return [];
+  return bookings.filter(
+    (booking) => booking.profile_id === profileId && booking.release_kind !== null && booking.result_confirmed_at === null && ["completed", "failed"].includes(booking.status),
+  );
+}
+
+// Opções do aviso de atraso: contam de agora, em horários redondos.
+export function getOpcoesDeAtraso(now: Date) {
+  return [30, 60, 120, 240, 480, 1440].map((minutos) => {
+    const alvo = new Date(now.getTime() + minutos * 60 * 1000);
+    alvo.setSeconds(0, 0);
+    alvo.setMinutes(Math.ceil(alvo.getMinutes() / 5) * 5);
+    return { minutes: minutos, expectedFreeAt: alvo.toISOString() };
+  });
 }
 
 const MEIA_HORA = 30 * 60 * 1000;
