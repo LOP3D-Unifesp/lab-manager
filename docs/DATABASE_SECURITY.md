@@ -73,6 +73,9 @@ Comentarios de tarefa (`project_task_comments`): leitura e criacao por coordenad
 proprio (a coluna do autor nao e aceita do cliente); edicao so pelo autor e apenas do texto e das mencoes; exclusao pelo
 autor ou por coordenador. Mencionar alguem de fora do projeto nao gera aviso nem da acesso.
 
+Reservas: quem reservou inicia, conclui, marca falha, estende e cancela apenas a propria (por RPC); aprovar, rejeitar e
+agir na reserva de outra pessoa exigem coordenacao. Visitantes (`anon`) nao executam as RPCs de falha e de extensao.
+
 Ordem dos quadros (`task_board_orders`): cada pessoa ativa le e grava apenas as proprias linhas; nao ha exclusao pelo
 cliente e a lista de ids nao da acesso a tarefa nenhuma.
 

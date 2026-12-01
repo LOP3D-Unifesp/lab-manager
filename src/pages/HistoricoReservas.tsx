@@ -10,7 +10,7 @@ import { PageHeader } from "../components/ui/PageHeader";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { Tabs } from "../components/ui/Tabs";
 import { useAuth } from "../lib/auth";
-import { getTimezonePadrao, type BookingStatus, type EquipmentBooking } from "../lib/domain";
+import { describeFailure, getTimezonePadrao, type BookingStatus, type EquipmentBooking } from "../lib/domain";
 import { listBookings } from "../lib/supabaseRepository";
 
 const statusFilterOptions: Array<{ value: BookingStatus | "all"; label: string }> = [
@@ -197,6 +197,7 @@ export function HistoricoReservas() {
                     </td>
                     <td className="whitespace-nowrap px-4 py-3">
                       <StatusBadge {...getBookingBadge(reserva)} />
+                      {describeFailure(reserva) ? <p className="mt-1 max-w-xs whitespace-normal text-sm text-muted">{describeFailure(reserva)}</p> : null}
                     </td>
                   </tr>
                 ))}

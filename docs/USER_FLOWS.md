@@ -726,27 +726,37 @@ Coordenador.
 - `Rejeitada` não bloqueia o horário e não pode ser reaberta (o pesquisador cria uma nova reserva).
 - A decisão fica registrada no histórico da reserva.
 
-### Fluxo 17 - Coordenador conduz o ciclo operacional da reserva
+### Fluxo 17 - Ciclo operacional da reserva
 
 **Objetivo:**
 Registrar o andamento real de uma impressão.
 
 **Ator principal:**
-Coordenador.
+Quem reservou ou a coordenação.
 
 **Passos:**
-1. Com a reserva `Aprovada`, o coordenador marca **Em andamento**.
+1. Com a reserva `Aprovada`, marca **Em andamento** (**Iniciar**).
 2. Ao terminar, marca **Concluída** ou **Falhou**.
 
 **Regras de negócio:**
 - As transições permitidas são `Aprovada → Em andamento → Concluída` ou `Falhou`.
 - A tela **Reservas** mostra uma **linha do tempo** do dia (um equipamento por linha) e a lista das reservas da data. As setas ao lado da data voltam ou avançam um dia, e **Hoje** volta para a data atual. Clicar num horário livre abre a nova reserva já com equipamento, data e início; no horário em curso, a reserva começa **agora** (próximo múltiplo de 5 minutos). Equipamento fora de operação aparece ocupado de hoje em diante, e o que está aguardando finalização fica ocupado até agora.
 - Reservas **Concluídas** ou com **Falha** continuam na linha do tempo, apagadas, mas não impedem uma nova reserva no mesmo horário.
-- Tudo que está **Em andamento**, de qualquer data, aparece no topo de **Reservas**. Passado o horário, fica **Aguardando finalização** até a coordenação marcar **Concluída** ou **Falhou**; o sistema não encerra sozinho.
+- Tudo que está **Em andamento**, de qualquer data, aparece no topo de **Reservas**. Passado o horário, fica **Aguardando finalização** até quem reservou ou a coordenação marcar **Concluída** ou **Falhou**; o sistema não encerra sozinho.
 - Os cartões de reserva começam pelo projeto, com o ponto da cor dele (a mesma das tarefas), repetido na linha do tempo. Nos blocos, azul é reserva de pé, amarelo tracejado ainda espera aprovação ou finalização, cinza foi concluída, vermelho claro falhou e cinza listrado é equipamento indisponível. **Concluir** e **Aprovar** têm destaque; **Falhou** e **Negar** ficam discretos.
 - O **Histórico** tem a visão em lista e a visão **Por equipamento**, com filtro por tipo e equipamento e as reservas separadas por dia.
 - Essas mudanças só são aceitas a partir de 1 hora antes do horário da reserva.
 - Reservas encerradas permanecem no **Histórico de reservas**.
+- Quem reservou só conduz a própria reserva (o botão **Iniciar** aparece a partir de 1 hora antes). Aprovar e negar são só da coordenação.
+
+**Quando falha:**
+- **Falhou** pergunta o que aconteceu (**Problema na impressão**, **Problema na máquina** ou **Não sei**), aceita observação e, se a reserva usa um item do estoque, o material gasto. O motivo aparece no cartão e no histórico, e a coordenação é avisada (a pessoa também, quando outra registra).
+- Problema na impressão: quem reservou pode **Reimprimir** (reserva preenchida, começando agora; dá para trocar de máquina). Problema na máquina: **Abrir chamado** já com o equipamento e o texto, e **Remarcar em outra máquina**. O botão **Reimprimir** continua no cartão da falha até existir uma nova tentativa, que fica ligada à reserva que falhou.
+- Falha não estende reserva: a que falhou fica no histórico e a nova tentativa é outra reserva.
+- Equipamentos que não imprimem (scanner, computador, cortadora): os botões são **Devolver** e **Deu problema**, sem "Problema na impressão", material nem **Reimprimir**; o resto (motivo, chamado, remarcar) é igual.
+
+**Quando demora:**
+- **Mais tempo**, nas reservas em andamento, acrescenta meias horas a partir do fim previsto (ou de agora, se ele passou), sem passar por cima de outra reserva ou manutenção e até o limite de 24h. Quem precisa de aprovação para reservar também precisa da coordenação para estender.
 
 ### 5.6 Instalação e configuração do laboratório
 

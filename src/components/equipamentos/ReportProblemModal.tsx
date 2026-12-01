@@ -22,14 +22,16 @@ type ReportProblemModalProps = {
   countOpen: (equipmentId: string) => number;
   onClose: () => void;
   onDone: () => Promise<void> | void;
+  /** Texto já preenchido (por exemplo, quando o chamado nasce de uma impressão que falhou). */
+  initialDescription?: string;
 };
 
-export function ReportProblemModal({ countOpen, equipment: preset, equipmentList, onClose, onDone }: ReportProblemModalProps) {
+export function ReportProblemModal({ countOpen, equipment: preset, equipmentList, initialDescription = "", onClose, onDone }: ReportProblemModalProps) {
   const t = useT();
   const [equipmentId, setEquipmentId] = useState(preset?.id ?? "");
   const equipment = preset ?? equipmentList.find((item) => item.id === equipmentId) ?? null;
   const openCount = equipment ? countOpen(equipment.id) : 0;
-  const [description, setDescription] = useState("");
+  const [description, setDescription] = useState(initialDescription);
   const [urgency, setUrgency] = useState<MaintenanceUrgency>("normal");
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);

@@ -43,6 +43,7 @@ import {
   Material,
   Equipment,
   EquipmentBooking,
+  FailureReason,
   EquipmentMaterial,
   EquipmentType,
   EquipmentStatus,
@@ -923,7 +924,7 @@ export async function listBookings() {
     .select(`
       id, equipment_id, profile_id, material_id, spool_id, consumed_amount, project_id, project_name, starts_at, ends_at,
       estimated_duration_minutes, status, notes, cancelled_at, cancelled_by,
-      rejected_reason, rejected_at, rejected_by, approved_at, approved_by,
+      rejected_reason, rejected_at, rejected_by, approved_at, approved_by, failure_reason, failure_notes, retry_of,
       equipment:equipment!equipment_bookings_equipment_id_fkey(id, name, model, location, status, notes, type_id, asset_tag, created_at, updated_at, type:equipment_types(id, name, name_en, name_es, uses_material, is_active)),
       material:materials!equipment_bookings_material_id_fkey(id, name, description, is_active),
       approved_by_profile:profiles!equipment_bookings_approved_by_fkey(full_name),
@@ -1003,6 +1004,25 @@ export async function setBookingStatus(bookingId: string, status: EquipmentBooki
   });
   throwIfError(error);
   return data as EquipmentBooking;
+}
+
+export async function reportBookingFailure(bookingId: string, reason: FailureReason, notes: string | null) {
+  const { error } = await client().rpc("report_booking_failure", {
+    p_booking_id: bookingId,
+    p_reason: reason,
+    p_notes: notes ?? undefined,
+  });
+  throwIfError(error);
+}
+
+export async function extendBooking(bookingId: string, extraMinutes: number) {
+  const { error } = await client().rpc("extend_booking", { p_booking_id: bookingId, p_extra_minutes: extraMinutes });
+  throwIfError(error);
+}
+
+export async function linkBookingRetry(bookingId: string, failedBookingId: string) {
+  const { error } = await client().rpc("link_booking_retry", { p_booking_id: bookingId, p_failed_booking_id: failedBookingId });
+  throwIfError(error);
 }
 
 export async function cancelBooking(bookingId: string) {

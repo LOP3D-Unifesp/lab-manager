@@ -8,6 +8,7 @@ import { getBookingBadge } from "../components/reservas/bookingStatusVariants";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { useAuth } from "../lib/auth";
 import {
+  describeFailure,
   getTimezonePadrao,
   type BookingStatus,
   type EquipmentBooking,
@@ -98,10 +99,13 @@ export function MinhasReservas() {
           : reserva.status === "cancelled" && reserva.cancelled_by_profile
             ? t("bookingsList.cancelledBy", { name: reserva.cancelled_by_profile.full_name })
             : null;
+    const falha = describeFailure(reserva);
     const motivo =
       reserva.status === "rejected" && reserva.rejected_reason
         ? t("bookingsList.reason", { reason: reserva.rejected_reason })
-        : reserva.notes;
+        : falha
+          ? t("bookingsList.reason", { reason: falha })
+          : reserva.notes;
 
     return [decisao, motivo].filter(Boolean).join(" · ") || "-";
   }

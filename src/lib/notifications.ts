@@ -1,5 +1,5 @@
 import { t } from "../i18n";
-import type { ProfileRole } from "./domain";
+import { failureReasons, type ProfileRole } from "./domain";
 import { describePurchaseUpdate, isNotifiablePurchaseStatus } from "./purchases";
 
 export type NotificationType =
@@ -7,6 +7,7 @@ export type NotificationType =
   | "booking_approved"
   | "booking_rejected"
   | "booking_cancelled"
+  | "booking_failed"
   | "request_new"
   | "request_resolved"
   | "request_status"
@@ -66,6 +67,7 @@ const GROUP_BY_TYPE: Record<NotificationType, NotificationGroup> = {
   booking_approved: "bookings",
   booking_rejected: "bookings",
   booking_cancelled: "bookings",
+  booking_failed: "bookings",
   request_new: "requests",
   request_resolved: "requests",
   request_status: "requests",
@@ -108,6 +110,14 @@ export function describeNotification(notification: Pick<AppNotification, "type" 
       return { title: t("notif.bookingRejected"), detail: where, reason: text(params, "reason") };
     case "booking_cancelled":
       return { title: t("notif.bookingCancelled"), detail: where, reason: null };
+    case "booking_failed": {
+      const known = failureReasons.find((item) => item === params.failure);
+      return {
+        title: t("notif.bookingFailed"),
+        detail: where,
+        reason: [known ? t(`failureReason.${known}`) : null, text(params, "reason")].filter(Boolean).join(" · ") || null,
+      };
+    }
     case "request_new":
       return {
         title: params.urgency === "urgent" ? t("notif.requestUrgent") : t("notif.requestNew"),

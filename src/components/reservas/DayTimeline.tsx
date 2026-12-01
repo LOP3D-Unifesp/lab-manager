@@ -168,7 +168,11 @@ export function DayTimeline({ awaiting, bookings, dayStart, equipment, formatRan
                       type="button"
                       aria-label={label}
                       title={label}
-                      className="absolute inset-y-1 z-10 flex min-w-0 items-center gap-1 overflow-hidden rounded-md border border-dashed border-warning-dark bg-warning-soft px-1.5 text-left text-xs font-bold text-warning-dark"
+                      id={`linha-espera-${booking.id}`}
+                      className={[
+                        "absolute inset-y-1 z-10 flex min-w-0 items-center gap-1 overflow-hidden rounded-md border border-dashed border-warning-dark bg-warning-soft px-1.5 text-left text-xs font-bold text-warning-dark",
+                        selectedId === booking.id ? "ring-2 ring-primary" : "",
+                      ].join(" ")}
                       style={{ left: left(from), width: width(span.to - from) }}
                       onClick={() => onSelectBooking(booking.id)}
                     >
@@ -188,6 +192,7 @@ export function DayTimeline({ awaiting, bookings, dayStart, equipment, formatRan
                   return (
                     <button
                       key={booking.id}
+                      id={`linha-${booking.id}`}
                       type="button"
                       aria-label={label}
                       title={label}

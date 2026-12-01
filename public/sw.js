@@ -7,6 +7,7 @@ const TEXTS = {
   booking_approved: { pt: "Reserva aprovada", en: "Booking approved", es: "Reserva aprobada" },
   booking_rejected: { pt: "Reserva recusada", en: "Booking rejected", es: "Reserva rechazada" },
   booking_cancelled: { pt: "Reserva cancelada", en: "Booking cancelled", es: "Reserva cancelada" },
+  booking_failed: { pt: "Impressão falhou", en: "Print failed", es: "La impresión falló" },
   request_new: { pt: "Novo chamado de manutenção", en: "New maintenance request", es: "Nueva solicitud de mantenimiento" },
   request_urgent: { pt: "Chamado urgente", en: "Urgent maintenance request", es: "Solicitud urgente de mantenimiento" },
   request_resolved: { pt: "Chamado resolvido", en: "Maintenance request resolved", es: "Solicitud de mantenimiento resuelta" },
@@ -162,8 +163,8 @@ function bodyLines(type, params) {
     ];
   }
 
-  if (["booking_pending", "booking_approved", "booking_rejected", "booking_cancelled"].includes(type)) {
-    const showAuthor = type === "booking_pending" || type === "booking_cancelled";
+  if (["booking_pending", "booking_approved", "booking_rejected", "booking_cancelled", "booking_failed"].includes(type)) {
+    const showAuthor = type !== "booking_approved" && type !== "booking_rejected";
     return [
       text(params, "equipment"),
       join(formatPeriod(params), text(params, "project"), showAuthor ? text(params, "author") : null),

@@ -29,6 +29,7 @@ export const sistema = {
   "notif.bookingPending": { pt: "Reserva aguardando aprovação", en: "Booking awaiting approval", es: "Reserva pendiente de aprobación" },
   "notif.bookingApproved": { pt: "Reserva aprovada", en: "Booking approved", es: "Reserva aprobada" },
   "notif.bookingRejected": { pt: "Reserva recusada", en: "Booking rejected", es: "Reserva rechazada" },
+  "notif.bookingFailed": { pt: "Impressão falhou", en: "Print failed", es: "La impresión falló" },
   "notif.bookingCancelled": { pt: "Reserva cancelada", en: "Booking cancelled", es: "Reserva cancelada" },
   "notif.requestNew": { pt: "Novo chamado de manutenção", en: "New maintenance request", es: "Nueva solicitud de mantenimiento" },
   "notif.requestUrgent": { pt: "Chamado urgente", en: "Urgent maintenance request", es: "Solicitud urgente de mantenimiento" },

@@ -71,14 +71,14 @@ isOneToOne: false
                   ]
                 },"equipment_bookings": {
                   Row: {
-                    "approved_at": string | null,"approved_by": string | null,"cancelled_at": string | null,"cancelled_by": string | null,"consumed_amount": number | null,"created_at": string,"ends_at": string,"equipment_id": string,"estimated_duration_minutes": number,"id": string,"material_id": string | null,"notes": string | null,"profile_id": string,"project_id": string | null,"project_name": string,"rejected_at": string | null,"rejected_by": string | null,"rejected_reason": string | null,"spool_id": string | null,"starts_at": string,"status": Database["public"]['Enums']["booking_status"],"updated_at": string
+                    "approved_at": string | null,"approved_by": string | null,"cancelled_at": string | null,"cancelled_by": string | null,"consumed_amount": number | null,"created_at": string,"ends_at": string,"equipment_id": string,"estimated_duration_minutes": number,"failure_notes": string | null,"failure_reason": string | null,"id": string,"material_id": string | null,"notes": string | null,"profile_id": string,"project_id": string | null,"project_name": string,"rejected_at": string | null,"rejected_by": string | null,"rejected_reason": string | null,"retry_of": string | null,"spool_id": string | null,"starts_at": string,"status": Database["public"]['Enums']["booking_status"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "approved_at"?: string | null,"approved_by"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"consumed_amount"?: number | null,"created_at"?: string,"ends_at": string,"equipment_id": string,"estimated_duration_minutes": number,"id"?: string,"material_id"?: string | null,"notes"?: string | null,"profile_id": string,"project_id"?: string | null,"project_name": string,"rejected_at"?: string | null,"rejected_by"?: string | null,"rejected_reason"?: string | null,"spool_id"?: string | null,"starts_at": string,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string
+                    "approved_at"?: string | null,"approved_by"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"consumed_amount"?: number | null,"created_at"?: string,"ends_at": string,"equipment_id": string,"estimated_duration_minutes": number,"failure_notes"?: string | null,"failure_reason"?: string | null,"id"?: string,"material_id"?: string | null,"notes"?: string | null,"profile_id": string,"project_id"?: string | null,"project_name": string,"rejected_at"?: string | null,"rejected_by"?: string | null,"rejected_reason"?: string | null,"retry_of"?: string | null,"spool_id"?: string | null,"starts_at": string,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string
                   }
                   Update: {
-                    "approved_at"?: string | null,"approved_by"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"consumed_amount"?: number | null,"created_at"?: string,"ends_at"?: string,"equipment_id"?: string,"estimated_duration_minutes"?: number,"id"?: string,"material_id"?: string | null,"notes"?: string | null,"profile_id"?: string,"project_id"?: string | null,"project_name"?: string,"rejected_at"?: string | null,"rejected_by"?: string | null,"rejected_reason"?: string | null,"spool_id"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string
+                    "approved_at"?: string | null,"approved_by"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"consumed_amount"?: number | null,"created_at"?: string,"ends_at"?: string,"equipment_id"?: string,"estimated_duration_minutes"?: number,"failure_notes"?: string | null,"failure_reason"?: string | null,"id"?: string,"material_id"?: string | null,"notes"?: string | null,"profile_id"?: string,"project_id"?: string | null,"project_name"?: string,"rejected_at"?: string | null,"rejected_by"?: string | null,"rejected_reason"?: string | null,"retry_of"?: string | null,"spool_id"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -122,6 +122,12 @@ isOneToOne: false
       columns: ["rejected_by"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "equipment_bookings_retry_of_fkey"
+      columns: ["retry_of"]
+isOneToOne: false
+      referencedRelation: "equipment_bookings"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "equipment_bookings_spool_id_fkey"
@@ -929,6 +935,8 @@ isOneToOne: false
 "ends_at": string,
 "equipment_id": string,
 "estimated_duration_minutes": number,
+"failure_notes": string | null,
+"failure_reason": string | null,
 "id": string,
 "material_id": string | null,
 "notes": string | null,
@@ -938,6 +946,7 @@ isOneToOne: false
 "rejected_at": string | null,
 "rejected_by": string | null,
 "rejected_reason": string | null,
+"retry_of": string | null,
 "spool_id": string | null,
 "starts_at": string,
 "status": Database["public"]['Enums']["booking_status"],
@@ -1002,6 +1011,8 @@ isOneToOne: false
 "ends_at": string,
 "equipment_id": string,
 "estimated_duration_minutes": number,
+"failure_notes": string | null,
+"failure_reason": string | null,
 "id": string,
 "material_id": string | null,
 "notes": string | null,
@@ -1011,6 +1022,7 @@ isOneToOne: false
 "rejected_at": string | null,
 "rejected_by": string | null,
 "rejected_reason": string | null,
+"retry_of": string | null,
 "spool_id": string | null,
 "starts_at": string,
 "status": Database["public"]['Enums']["booking_status"],
@@ -1092,6 +1104,40 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"extend_booking":
+{ Args: { "p_booking_id": string,"p_extra_minutes": number }; Returns: {
+              "approved_at": string | null,
+"approved_by": string | null,
+"cancelled_at": string | null,
+"cancelled_by": string | null,
+"consumed_amount": number | null,
+"created_at": string,
+"ends_at": string,
+"equipment_id": string,
+"estimated_duration_minutes": number,
+"failure_notes": string | null,
+"failure_reason": string | null,
+"id": string,
+"material_id": string | null,
+"notes": string | null,
+"profile_id": string,
+"project_id": string | null,
+"project_name": string,
+"rejected_at": string | null,
+"rejected_by": string | null,
+"rejected_reason": string | null,
+"retry_of": string | null,
+"spool_id": string | null,
+"starts_at": string,
+"status": Database["public"]['Enums']["booking_status"],
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "equipment_bookings"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "get_grant_contracts":
 { Args: { "p_profile_id": string }; Returns: {
               "contract_path": string,"grant_id": string
@@ -1112,6 +1158,40 @@ isOneToOne: false
               "full_name": string,"phase": string,"profile_id": string,"project_id": string,"project_name": string,"seconds": number
             }[]
                            },
+"link_booking_retry":
+{ Args: { "p_booking_id": string,"p_failed_booking_id": string }; Returns: {
+              "approved_at": string | null,
+"approved_by": string | null,
+"cancelled_at": string | null,
+"cancelled_by": string | null,
+"consumed_amount": number | null,
+"created_at": string,
+"ends_at": string,
+"equipment_id": string,
+"estimated_duration_minutes": number,
+"failure_notes": string | null,
+"failure_reason": string | null,
+"id": string,
+"material_id": string | null,
+"notes": string | null,
+"profile_id": string,
+"project_id": string | null,
+"project_name": string,
+"rejected_at": string | null,
+"rejected_by": string | null,
+"rejected_reason": string | null,
+"retry_of": string | null,
+"spool_id": string | null,
+"starts_at": string,
+"status": Database["public"]['Enums']["booking_status"],
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "equipment_bookings"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "list_project_directory":
 { Args: { "p_project_id"?: string }; Returns: {
               "description": string,"ends_on": string,"id": string,"is_member": boolean,"members": Json,"my_request_id": string,"my_request_status": Database["public"]['Enums']["project_join_status"],"name": string,"pending_count": number,"starts_on": string,"status": Database["public"]['Enums']["project_status"]
@@ -1134,6 +1214,8 @@ isOneToOne: false
 "ends_at": string,
 "equipment_id": string,
 "estimated_duration_minutes": number,
+"failure_notes": string | null,
+"failure_reason": string | null,
 "id": string,
 "material_id": string | null,
 "notes": string | null,
@@ -1143,6 +1225,7 @@ isOneToOne: false
 "rejected_at": string | null,
 "rejected_by": string | null,
 "rejected_reason": string | null,
+"retry_of": string | null,
 "spool_id": string | null,
 "starts_at": string,
 "status": Database["public"]['Enums']["booking_status"],
@@ -1171,6 +1254,8 @@ isOneToOne: false
 "ends_at": string,
 "equipment_id": string,
 "estimated_duration_minutes": number,
+"failure_notes": string | null,
+"failure_reason": string | null,
 "id": string,
 "material_id": string | null,
 "notes": string | null,
@@ -1180,6 +1265,7 @@ isOneToOne: false
 "rejected_at": string | null,
 "rejected_by": string | null,
 "rejected_reason": string | null,
+"retry_of": string | null,
 "spool_id": string | null,
 "starts_at": string,
 "status": Database["public"]['Enums']["booking_status"],
@@ -1249,6 +1335,40 @@ isOneToOne: false
 "replace_project_members":
 { Args: { "p_profile_ids": (string)[],"p_project_id": string }; Returns: undefined
                            },
+"report_booking_failure":
+{ Args: { "p_booking_id": string,"p_notes"?: string,"p_reason": string }; Returns: {
+              "approved_at": string | null,
+"approved_by": string | null,
+"cancelled_at": string | null,
+"cancelled_by": string | null,
+"consumed_amount": number | null,
+"created_at": string,
+"ends_at": string,
+"equipment_id": string,
+"estimated_duration_minutes": number,
+"failure_notes": string | null,
+"failure_reason": string | null,
+"id": string,
+"material_id": string | null,
+"notes": string | null,
+"profile_id": string,
+"project_id": string | null,
+"project_name": string,
+"rejected_at": string | null,
+"rejected_by": string | null,
+"rejected_reason": string | null,
+"retry_of": string | null,
+"spool_id": string | null,
+"starts_at": string,
+"status": Database["public"]['Enums']["booking_status"],
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "equipment_bookings"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "request_project_join":
 { Args: { "p_message"?: string,"p_project_id": string }; Returns: string
                            },
@@ -1281,6 +1401,8 @@ isOneToOne: false
 "ends_at": string,
 "equipment_id": string,
 "estimated_duration_minutes": number,
+"failure_notes": string | null,
+"failure_reason": string | null,
 "id": string,
 "material_id": string | null,
 "notes": string | null,
@@ -1290,6 +1412,7 @@ isOneToOne: false
 "rejected_at": string | null,
 "rejected_by": string | null,
 "rejected_reason": string | null,
+"retry_of": string | null,
 "spool_id": string | null,
 "starts_at": string,
 "status": Database["public"]['Enums']["booking_status"],
@@ -1455,6 +1578,8 @@ isOneToOne: false
 "ends_at": string,
 "equipment_id": string,
 "estimated_duration_minutes": number,
+"failure_notes": string | null,
+"failure_reason": string | null,
 "id": string,
 "material_id": string | null,
 "notes": string | null,
@@ -1464,6 +1589,7 @@ isOneToOne: false
 "rejected_at": string | null,
 "rejected_by": string | null,
 "rejected_reason": string | null,
+"retry_of": string | null,
 "spool_id": string | null,
 "starts_at": string,
 "status": Database["public"]['Enums']["booking_status"],
