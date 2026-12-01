@@ -6,6 +6,8 @@ export type RunningTimer = {
   profile_id: string;
   phase: "work" | "review";
   started_at: string;
+  /** Segundos que a pessoa já tinha contado sem parar antes deste trecho (a sessão atual). */
+  carried_seconds: number;
   full_name: string;
   avatar_url: string | null;
 };
@@ -20,6 +22,11 @@ export type TaskTimerFields = {
 
 export function elapsedSeconds(startedAt: string, now: Date) {
   return Math.max(0, Math.floor((now.getTime() - new Date(startedAt).getTime()) / 1000));
+}
+
+// Sessão atual de um timer ligado: o trecho de agora mais o que veio antes sem a pessoa parar.
+export function getSessionSeconds(timer: Pick<RunningTimer, "started_at" | "carried_seconds">, now: Date) {
+  return timer.carried_seconds + elapsedSeconds(timer.started_at, now);
 }
 
 // Tempo da tarefa somando todas as pessoas (horas de trabalho, não relógio de parede).
@@ -81,7 +88,7 @@ export function toggleTaskTimer(task: TaskTimerFields, running: boolean, now: Da
   const mine = task.running.some((timer) => timer.profile_id === me.profile_id);
   if (running) {
     if (mine) return {};
-    return { running: [...task.running, { ...me, phase: task.status === "review" ? "review" : "work", started_at: now.toISOString() }] };
+    return { running: [...task.running, { ...me, phase: task.status === "review" ? "review" : "work", started_at: now.toISOString(), carried_seconds: 0 }] };
   }
   if (!mine) return {};
   return closeTimers(task, now, (timer) => timer.profile_id !== me.profile_id);
@@ -98,6 +105,7 @@ export function getTimerAfterStatusChange(task: TaskTimerFields, status: TaskTim
   return {
     work_seconds: closed.work_seconds,
     review_seconds: closed.review_seconds,
-    running: task.running.map((timer) => ({ ...timer, phase, started_at: now.toISOString() })),
+    // Trocar entre Em andamento e Em revisão não é parar: a sessão segue.
+    running: task.running.map((timer) => ({ ...timer, phase, started_at: now.toISOString(), carried_seconds: getSessionSeconds(timer, now) })),
   };
 }

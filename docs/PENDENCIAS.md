@@ -24,8 +24,9 @@ com duas contas (coordenadora e pesquisador):
   - Início/Minhas tarefas: filtros; aviso no sino e push ao ser atribuída por outra pessoa (nenhum ao se atribuir).
   - Cronômetro: cada pessoa liga/pausa o seu; mover Em andamento <-> Em revisão mantém quem trabalha; A fazer/Finalizado
     param todos; mover sem ser responsável não liga timer; "Tempo total" e "Concluída em X" ao finalizar.
-  - Timer esquecido: Administração > "Timers das tarefas" (aviso 4 h, pausa 8 h, tolerância 60 min); aviso no
-    sino/celular; parada no fim do turno da pessoa (Meu perfil > disponibilidade); remover/desativar a pessoa para os timers.
+  - Timer esquecido: Administração > "Timers das tarefas" (perguntar após 60 min, tolerância 60 min); pausa sozinho,
+    janela "Que tal uma pausa?" com sino (conferir no tablet) e aviso no sino/celular; parada no fim do turno da
+    pessoa (Meu perfil > disponibilidade); remover/desativar a pessoa para os timers.
   - Analytics: "Meu tempo nas tarefas", "Tempo médio até concluir" e, como coordenadora, tempo por pessoa e por projeto.
 - [ ] **Termo de outorga (PDF):** anexar, abrir, trocar e remover em bolsa já salva; só a dona e coordenadores abrem (testar com
   uma segunda conta de pesquisador, que não deve ver nem abrir); remover a bolsa apaga o arquivo.
@@ -82,8 +83,8 @@ com duas contas (coordenadora e pesquisador):
   fictícios. Antes de qualquer uso real, troque a senha ou crie um projeto separado.
 - **Deploy depois do CI.** O site só é publicado quando o CI da `main` passa (ver [DEPLOY.md](DEPLOY.md)); se o CI ficar
   vermelho, corrija antes de esperar o site atualizar (ou publique manualmente em *Actions → Deploy Pages*).
-- **Timers e `pg_cron`.** A pausa automática e os avisos de timer esquecido rodam por uma rotina agendada
-  (`pause-stale-task-timers`, a cada 15 min). Se o projeto do Supabase for pausado ou o `pg_cron` for desativado, eles
+- **Timers e `pg_cron`.** A pausa automática roda por uma rotina agendada (`pause-stale-task-timers`, a cada minuto);
+  o app aberto também encerra os próprios timers vencidos. Se o projeto do Supabase for pausado ou o `pg_cron` for desativado, eles
   param de rodar.
 - **Migrations manuais.** Aplicar migrations no Supabase hospedado é um passo manual. Automatizar isso no CI
   exigiria guardar um token de acesso como *Secret* do GitHub e é uma decisão em aberto.

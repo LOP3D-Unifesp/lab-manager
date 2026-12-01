@@ -275,7 +275,7 @@ export function TaskModal({
           status: task.status,
           work_seconds: totais.work,
           review_seconds: totais.review,
-          running: trechosAbertos.map((trecho) => ({ profile_id: trecho.profile_id, phase: trecho.phase, started_at: trecho.started_at, full_name: trecho.full_name, avatar_url: trecho.avatar_url })),
+          running: trechosAbertos.map((trecho) => ({ profile_id: trecho.profile_id, phase: trecho.phase, started_at: trecho.started_at, carried_seconds: trecho.carried_seconds, full_name: trecho.full_name, avatar_url: trecho.avatar_url })),
         },
         agora,
       )

@@ -556,7 +556,7 @@ A reserva própria é cancelada, permanece no histórico e deixa de bloquear o h
 
 ### Fluxo 13c - Comentar numa tarefa
 
-- A janela de uma tarefa já criada tem as abas **Detalhes**, **Comentários** e **Tempo** (total, por pessoa e registros). **Salvar** vale para a janela toda.
+- A janela de uma tarefa já criada tem as abas **Detalhes**, **Comentários** e **Tempo** (total, por pessoa e sessões). As sessões aparecem por dia, com o total do dia: cada linha junta o que a pessoa contou sem parar, e tocar nela mostra os trechos; "pausada no limite" marca a que terminou pelo limite; as de menos de um minuto ficam recolhidas, mas contam no total. **Salvar** vale para a janela toda.
 - Quem vê o projeto escreve na aba **Comentários** e envia com **Comentar** ou Ctrl+Enter. O autor edita (fica marcado como editado) e apaga o seu; o coordenador apaga qualquer um. O cartão do quadro mostra quantos comentários há.
 - Ao digitar **@** aparecem os membros do projeto e os coordenadores; a pessoa mencionada recebe um aviso próprio. Quem criou a tarefa, os responsáveis e quem já comentou recebem o aviso de comentário novo. Cada pessoa recebe um só por comentário e o autor nenhum; editar avisa apenas quem passou a ser mencionado.
 - **Responder** abre uma conversa abaixo do comentário (um nível só). A resposta avisa quem escreveu o comentário e quem já respondeu nele, além dos mencionados; não avisa o restante da tarefa. Apagar o comentário inicial mantém as respostas, soltas.
@@ -568,6 +568,16 @@ A reserva própria é cancelada, permanece no histórico e deixa de bloquear o h
 - Vale para projetos em qualquer status, inclusive **concluídos** e **arquivados**, para registrar quem trabalhou nos projetos antigos. Reservas e compras continuam só em projetos em aberto.
 - Quem não é coordenador usa **Pedir para entrar** (em **Projetos > Todos os projetos** ou nas bolsas de **Meu perfil**); um coordenador ou membro aprova ou recusa.
 - O coordenador usa **Entrar no projeto**, nas bolsas de **Meu perfil**, e passa a participar na hora.
+
+### Fluxo 13e - Timer pausado
+
+- Passado o limite definido em **Configurações > Timers das tarefas** (padrão 60 minutos), ou o fim do turno da pessoa mais a tolerância, o timer pausa sozinho. Conta só até esse ponto, mesmo que a pessoa pause depois.
+- Com o sistema aberto, em qualquer tela, na hora do limite aparece **Que tal uma pausa?** com um sino que repete por até 1 minuto (silenciado pelo ícone no canto). O navegador só toca som depois de um toque ou tecla na página.
+- Passados 10 minutos da pausa, ou para quem volta mais tarde, a janela vira **Que bom te ver de volta**, sem som.
+- **Continuar** ou **Voltar a contar** abre um trecho novo; o tempo entre a pausa e a resposta não conta. **Fazer uma pausa**, **Agora não** ou fechar a janela deixam o timer pausado; o tempo de pausa não é contado. Com várias tarefas pausadas, cada uma pode ser retomada. Ligar o timer pelo cartão também responde.
+- Com o sistema fechado, chega só o aviso no sino e a notificação do aparelho, se configurada.
+- O cartão mostra **Sua sessão** enquanto o seu timer está ligado. **Continuar** (em até 10 minutos da pausa) e a troca entre **Em andamento** e **Em revisão** mantêm a sessão; pausar, fazer uma pausa ou voltar mais tarde começa outra. O tempo total da tarefa não muda por isso.
+- Na coluna **Em revisão**, o número em destaque do cartão é o tempo de revisão, com o de trabalho ao lado.
 
 ### Fluxo 14a - Sino, pendências e preferências de aviso
 

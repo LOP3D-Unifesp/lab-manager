@@ -21,7 +21,7 @@ const samples: Array<{ type: NotificationType; params: Record<string, unknown>; 
     params: { task: "Calibrar", project: "Lab 3D", by: "Ana", status: "review", priority: "normal" },
     body: "Calibrar\nLab 3D · por Ana",
   },
-  { type: "task_timer_reminder", params: { task: "Ensaio", project: "Lab 3D", hours: 4 }, body: "Ensaio\nLab 3D" },
+  { type: "task_timer_reminder", params: { task: "Ensaio", project: "Lab 3D", minutes: 60 }, body: "Ensaio\nLab 3D" },
   {
     type: "task_comment",
     params: { task: "Calibrar", project: "Lab 3D", by: "Ana", description: "Já calibrei o eixo.", due_on: "2026-11-28", priority: "urgent" },

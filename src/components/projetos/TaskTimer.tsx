@@ -2,10 +2,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Pause, Play, Timer } from "lucide-react";
 
 import { useT } from "../../i18n";
-import { useAuth } from "../../lib/auth";
 import { useCurrentProfile } from "../../lib/currentUser";
 import type { ProjectTask } from "../../lib/projects";
-import { elapsedSeconds, formatClock, formatDuration, getMyTimer, getTaskTimes } from "../../lib/taskTimer";
+import { formatClock, formatDuration, getMyTimer, getSessionSeconds, getTaskTimes } from "../../lib/taskTimer";
 
 type TaskTimerProps = {
   task: ProjectTask;
@@ -32,16 +31,15 @@ export function useNow(ativo: boolean) {
 export function TaskTimer({ onToggle, task, trailing }: TaskTimerProps) {
   const t = useT();
   const { currentProfile } = useCurrentProfile();
-  const { labSettings } = useAuth();
   const now = useNow(task.running.length > 0);
   const times = getTaskTimes(task, now);
   const mine = getMyTimer(task, currentProfile?.id);
   const emCurso = (task.status === "in_progress" || task.status === "review") && task.archived_at === null;
   if (times.total === 0 && !emCurso) return null;
 
-  const minhaDuracao = mine ? elapsedSeconds(mine.started_at, now) : 0;
-  // Avisa a própria pessoa quando o timer dela passa do tempo de aviso do laboratório (o banco também notifica e pausa sozinho).
-  const longo = mine !== null && minhaDuracao >= (labSettings?.timer_reminder_hours ?? 4) * 3600;
+  // O número em destaque é o da fase em curso: na revisão, o tempo de revisão (é ele que está correndo).
+  const emRevisao = task.status === "review";
+  const outroTempo = emRevisao ? times.work : times.review;
 
   return (
     <div className={["grid gap-1 text-sm", emCurso ? "border-t border-border pt-2" : ""].join(" ")}>
@@ -49,8 +47,9 @@ export function TaskTimer({ onToggle, task, trailing }: TaskTimerProps) {
         <span className={["flex items-center gap-1.5 font-semibold", times.running ? "text-primary" : "text-muted"].join(" ")}>
           <Timer className="h-4 w-4" aria-hidden="true" />
           {emCurso ? (
-            <span title={t("tasks.timeWork")} className="tabular-nums">
-              {formatClock(times.work)}
+            <span title={emRevisao ? t("tasks.timeReview") : t("tasks.timeWork")} className="tabular-nums">
+              {emRevisao ? `${t("tasks.timeReview")} ` : mine ? `${t("tasks.timeTotal")} ` : ""}
+              {formatClock(emRevisao ? times.review : times.work)}
             </span>
           ) : (
             <span title={`${t("tasks.timeWork")}: ${formatDuration(times.work)} · ${t("tasks.timeReview")}: ${formatDuration(times.review)}`}>
@@ -65,9 +64,9 @@ export function TaskTimer({ onToggle, task, trailing }: TaskTimerProps) {
             {t("tasks.workingCount", { count: times.count })}
           </span>
         ) : null}
-        {emCurso && times.review > 0 ? (
+        {emCurso && outroTempo > 0 ? (
           <span className="text-muted">
-            {t("tasks.timeReview")}: {formatDuration(times.review)}
+            {emRevisao ? t("tasks.timeWork") : t("tasks.timeReview")}: {formatDuration(outroTempo)}
           </span>
         ) : null}
         {emCurso && onToggle && currentProfile ? (
@@ -83,7 +82,12 @@ export function TaskTimer({ onToggle, task, trailing }: TaskTimerProps) {
           </button>
         ) : null}
       </div>
-      {longo ? <p className="font-semibold text-warning-dark">{t("tasks.timerLong", { time: formatDuration(minhaDuracao), hours: labSettings?.timer_max_hours ?? 8 })}</p> : null}
+      {/* Quanto estou contando sem parar (continuar depois do aviso não zera); o número de cima soma todas as vezes. */}
+      {emCurso && mine ? (
+        <p className="font-semibold text-primary">
+          {t("tasks.timerSession")} <span className="tabular-nums">{formatClock(getSessionSeconds(mine, now))}</span>
+        </p>
+      ) : null}
     </div>
   );
 }
