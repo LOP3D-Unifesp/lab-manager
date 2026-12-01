@@ -48,7 +48,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    setProfileLoading(true);
+    // A tela de carregamento é só para a primeira carga. Ao recarregar o mesmo perfil, a página continua montada,
+    // sem perder o que está sendo preenchido nem as mensagens.
+    if (profile?.id !== session.user.id) setProfileLoading(true);
 
     const [publicResult, privateResult] = await Promise.all([
       supabase

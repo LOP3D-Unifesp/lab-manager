@@ -87,6 +87,9 @@ export const perfil = {
   "grants.notMember": { pt: "não sou membro", en: "not a member", es: "no soy miembro" },
   "grants.joinHint": { pt: "Você ainda não é membro deste projeto. Peça para entrar: o pedido vai para quem coordena o projeto.", en: "You are not a member of this project yet. Ask to join: the request goes to the project's coordinators.", es: "Aún no eres miembro de este proyecto. Pide entrar: la solicitud llega a quienes lo coordinan." },
   "grants.joinPending": { pt: "Pedido para entrar no projeto enviado. Aguarde a resposta.", en: "Request to join the project sent. Wait for the answer.", es: "Solicitud para entrar al proyecto enviada. Espera la respuesta." },
+  "grants.joinHintCoordinator": { pt: "Você ainda não participa deste projeto.", en: "You are not in this project yet.", es: "Aún no participas en este proyecto." },
+  "grants.joinNow": { pt: "Entrar no projeto", en: "Join the project", es: "Unirme al proyecto" },
+  "grants.joined": { pt: "Você agora participa deste projeto.", en: "You are now in this project.", es: "Ahora participas en este proyecto." },
   "grants.requestJoin": { pt: "Pedir para entrar", en: "Ask to join", es: "Pedir entrar" },
   "grants.agency": { pt: "Agência", en: "Agency", es: "Agencia" },
   "grants.whichAgency": { pt: "Qual agência?", en: "Which agency?", es: "¿Qué agencia?" },
@@ -130,6 +133,5 @@ export const perfil = {
   "grants.err.weeklyHours": { pt: "informe as horas semanais (de 1 a 60).", en: "enter the weekly hours (1 to 60).", es: "indica las horas semanales (de 1 a 60)." },
   "grants.errSave": { pt: "Não foi possível salvar as bolsas. Tente de novo.", en: "Could not save the grants. Try again.", es: "No se pudieron guardar las becas. Inténtalo de nuevo." },
   "grants.errProjects": { pt: "Não foi possível carregar os projetos.", en: "Could not load the projects.", es: "No se pudieron cargar los proyectos." },
-  "grants.errJoin": { pt: "Não foi possível enviar o pedido para entrar no projeto.", en: "Could not send the request to join the project.", es: "No se pudo enviar la solicitud para entrar al proyecto." },
   "grants.otherAgency": { pt: "Outra agência", en: "Other agency", es: "Otra agencia" },
 } satisfies Record<string, Entry>;

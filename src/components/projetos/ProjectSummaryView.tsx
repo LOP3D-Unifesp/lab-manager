@@ -8,7 +8,6 @@ import {
   getProjectErrorMessage,
   getProjectStatusLabel,
   getProjectStatusVariant,
-  isProjectOpen,
   type ProjectDirectoryEntry,
 } from "../../lib/projects";
 import { cancelProjectJoinRequest, requestProjectJoin } from "../../lib/supabaseRepository";
@@ -33,7 +32,6 @@ export function ProjectSummaryView({ entry, onChanged }: ProjectSummaryViewProps
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const period = formatProjectPeriod(entry.starts_on, entry.ends_on);
-  const open = isProjectOpen(entry.status);
 
   async function run(action: () => Promise<void>, success: string) {
     try {
@@ -116,8 +114,6 @@ export function ProjectSummaryView({ entry, onChanged }: ProjectSummaryViewProps
                 </Button>
               </div>
             </>
-          ) : !open ? (
-            <p className="text-base text-muted">{t("join.closed")}</p>
           ) : (
             <form
               className="grid gap-3"

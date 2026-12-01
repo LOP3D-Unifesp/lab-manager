@@ -151,6 +151,21 @@ export function MeuPerfil() {
     }
   }, [diasDaSemana, mobileAgendaWeekday, operatingWeekdays]);
 
+  // O formulário só é refeito quando os dados dele mudam: trocar a foto ou salvar as bolsas recarrega o perfil sem
+  // apagar o que ainda não foi salvo.
+  const formKey = profile
+    ? JSON.stringify([
+        profile.id, profile.full_name, profile.academic_affiliation, profile.birth_date, profile.lattes_url, profile.cpf,
+        profile.rg, profile.postal_code, profile.street, profile.address_number, profile.address_complement,
+        profile.neighborhood, profile.city, profile.state, profile.country, profile.nationality_country_code,
+        profile.phone, profile.bio,
+      ])
+    : "";
+
+  useEffect(() => {
+    setManualWorkload(profile?.weekly_workload_hours != null ? String(profile.weekly_workload_hours) : "");
+  }, [profile?.id, profile?.weekly_workload_hours]);
+
   useEffect(() => {
     if (!profile) {
       return;
@@ -159,7 +174,6 @@ export function MeuPerfil() {
     setFullName(profile.full_name);
     setAcademicAffiliation(profile.academic_affiliation ?? "");
     setBirthDate(profile.birth_date ?? "");
-    setManualWorkload(profile.weekly_workload_hours !== null ? String(profile.weekly_workload_hours) : "");
     setLattesUrl(profile.lattes_url ?? "");
     setCpf(profile.cpf ?? "");
     setRg(profile.rg ?? "");
@@ -174,7 +188,8 @@ export function MeuPerfil() {
     setNationalityCountryCode(profile.nationality_country_code ?? "");
     setPhone(profile.phone ?? "");
     setBio(profile.bio ?? "");
-  }, [profile]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formKey]);
 
   useEffect(() => {
     let ativo = true;
@@ -207,7 +222,8 @@ export function MeuPerfil() {
     return () => {
       ativo = false;
     };
-  }, [profile]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile?.id]);
 
   function cycleSlot(weekday: number, periodoId: PeriodoId) {
     setSuccessMessage("");

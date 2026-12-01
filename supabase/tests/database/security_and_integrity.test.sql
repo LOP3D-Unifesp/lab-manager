@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(506);
+select plan(512);
 
 -- Keep the suite repeatable even after a developer has completed the local wizard.
 update public.lab_settings
@@ -2381,6 +2381,44 @@ select is(
      and params->>'approved' = 'true'),
   1,
   'the requester is told about the decision'
+);
+
+-- Finished projects accept people too, and a coordinator joins without a request.
+insert into public.projects (id, name, status, created_by)
+values ('00000000-0000-0000-0000-00000000fa01', 'pgtap projeto antigo', 'completed', '00000000-0000-0000-0000-000000000101');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000103","email":"other@example.com","role":"authenticated"}', true);
+select lives_ok(
+  $$ select public.request_project_join('00000000-0000-0000-0000-00000000fa01') $$,
+  'a researcher asks to join a finished project'
+);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000101","email":"coordinator@example.com","role":"authenticated"}', true);
+select is(
+  public.request_project_join('00000000-0000-0000-0000-00000000fa01'),
+  null::uuid,
+  'a coordinator joins directly, so there is no request to return'
+);
+select throws_ok(
+  $$ select public.request_project_join('00000000-0000-0000-0000-00000000fa01') $$,
+  'P0001', 'already_member',
+  'a coordinator who already joined is told so'
+);
+set local role postgres;
+select set_config('request.jwt.claims', '', true);
+select is(
+  (select count(*)::int from public.project_members where project_id = '00000000-0000-0000-0000-00000000fa01' and profile_id = '00000000-0000-0000-0000-000000000101'),
+  1,
+  'the coordinator is now a member of the project'
+);
+select is(
+  (select count(*)::int from public.project_join_requests where project_id = '00000000-0000-0000-0000-00000000fa01' and profile_id = '00000000-0000-0000-0000-000000000101'),
+  0,
+  'joining as coordinator leaves no request behind'
+);
+select is(
+  (select count(*)::int from public.project_members where project_id = '00000000-0000-0000-0000-00000000fa01' and profile_id = '00000000-0000-0000-0000-000000000103'),
+  0,
+  'the researcher stays out until someone approves'
 );
 
 -- Task alerts: 101 coordinator, 102 creator, 103 assignee, 121 outside the project.

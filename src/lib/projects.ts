@@ -180,7 +180,6 @@ export type ProjectJoinRequest = {
 const JOIN_ERROR_CODES = [
   "request_already_pending",
   "already_member",
-  "project_closed",
   "request_not_found",
   "not_allowed",
   "own_request",

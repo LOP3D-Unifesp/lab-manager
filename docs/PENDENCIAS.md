@@ -38,7 +38,8 @@ com duas contas (coordenadora e pesquisador):
   a seção "Projetos" do perfil.
 - [ ] **Compras como pesquisador sem ser do projeto:** vê os pedidos dos outros, com o nome do projeto certo e sem
   botões de editar, cancelar ou aprovar; o filtro de projeto lista os projetos dos pedidos que ele enxerga.
-- [ ] **Projetos:** aba "Todos os projetos", pedir para entrar, cancelar o pedido, aprovar e recusar como membro e como
+- [ ] **Projetos:** aba "Todos os projetos", pedir para entrar (inclusive em projeto concluído; o coordenador entra
+  direto por Meu perfil), cancelar o pedido, aprovar e recusar como membro e como
   coordenador, e conferir os avisos.
 - [ ] **Dashboard:** "Minhas tarefas" para pesquisador sem projeto (mensagem) e com projeto (criar tarefa).
 

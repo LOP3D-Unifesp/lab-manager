@@ -563,6 +563,12 @@ A reserva própria é cancelada, permanece no histórico e deixa de bloquear o h
 - Clicar no aviso, ou no número de comentários do cartão, abre a tarefa na aba **Comentários**.
 - Um comentário ou resposta digitada e não enviada conta como não salva ao fechar a janela; **Salvar** envia junto.
 
+### Fluxo 13d - Entrar em um projeto
+
+- Vale para projetos em qualquer status, inclusive **concluídos** e **arquivados**, para registrar quem trabalhou nos projetos antigos. Reservas e compras continuam só em projetos em aberto.
+- Quem não é coordenador usa **Pedir para entrar** (em **Projetos > Todos os projetos** ou nas bolsas de **Meu perfil**); um coordenador ou membro aprova ou recusa.
+- O coordenador usa **Entrar no projeto**, nas bolsas de **Meu perfil**, e passa a participar na hora.
+
 ### Fluxo 14a - Sino, pendências e preferências de aviso
 
 - O sino mostra **Pendências** (o que está em aberto: reservas, chamados, compras e sugestões para quem decide ou resolve, e as tarefas da própria pessoa urgentes, atrasadas ou para hoje) e **Novidades** (avisos de eventos).
