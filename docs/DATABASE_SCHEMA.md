@@ -1327,6 +1327,17 @@ projeto decidem. `projects` e `project_members` continuam legiveis so por membro
   `bed_type`, `support`. O navegador le o `.gcode.3mf` e envia so esses campos; arquivo, nome, caminho e miniatura nunca chegam ao banco.
 - `set_booking_file_info(booking, info)`: dono da reserva ou coordenacao; recusa chaves desconhecidas (`invalid_file_info`).
 
+### 3.27 Tarefas: autoria, anexos e vinculos (migration 20261027)
+
+- `project_task_assignees.assigned_by` (perfil que atribuiu; vazio = atribuicao anterior, "nao registrado"). `move_task_to_project` preserva o valor.
+- `project_tasks.created_by` nao muda mais (`task_creator_locked`).
+- `project_task_attachments` (`kind` `image`, `pdf` ou `link`; link so http/https, ate 2000 caracteres; imagem e PDF guardam `storage_path`). Le e anexa quem enxerga o
+  projeto; apaga quem anexou, quem criou a tarefa ou a coordenacao. Bucket privado `task-attachments` (10 MB, jpeg/png/webp/pdf), pasta = id da tarefa
+  (`private.can_use_task_folder`), entao o arquivo acompanha a tarefa se ela mudar de projeto.
+- `equipment_bookings.task_id` e `purchase_requests.task_id` (apagar a tarefa so desfaz o vinculo). Gatilho `check_task_link`: a tarefa precisa ser do
+  mesmo projeto (`task_link_invalid`). `set_booking_task(booking, task)`: dono da reserva ou coordenacao.
+- Gatilho `notifications_link_task`: avisos `task_*` com link `/projetos/<id>` passam a abrir `?tarefa=<tarefa>&aba=details`.
+
 ## 4. Relacionamentos principais
 
 - `profiles.id` e igual a `auth.users.id`.

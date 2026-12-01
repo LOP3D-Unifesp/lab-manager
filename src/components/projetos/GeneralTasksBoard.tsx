@@ -5,6 +5,8 @@ import { Plus } from "lucide-react";
 import {
   filterTasks,
   getTaskAssigneeOptions,
+  getTaskAssignerOptions,
+  getTaskCreatorOptions,
   hasActiveTaskFilters,
   hasExtraTaskFilters,
   isProjectOpen,
@@ -46,6 +48,8 @@ export function GeneralTasksBoard({ isCoordinator, profileId, projects }: Genera
   const projetosOrdenados = useMemo(() => sortProjects(projects), [projects]);
   const projetosAbertos = useMemo(() => projetosOrdenados.filter((projeto) => isProjectOpen(projeto.status)), [projetosOrdenados]);
   const responsaveis = useMemo(() => getTaskAssigneeOptions(tarefas ?? []), [tarefas]);
+  const criadores = useMemo(() => getTaskCreatorOptions(tarefas ?? []), [tarefas]);
+  const atribuidores = useMemo(() => getTaskAssignerOptions(tarefas ?? []), [tarefas]);
   const visiveis = useMemo(() => filterTasks(tarefas ?? [], filtros, profileId, todayLocal()), [tarefas, filtros, profileId]);
   const ativas = useMemo(() => (tarefas ?? []).filter((task) => !task.archived_at), [tarefas]);
   const canDelete = (task: ProjectTask) => isCoordinator || task.created_by === profileId;
@@ -54,7 +58,7 @@ export function GeneralTasksBoard({ isCoordinator, profileId, projects }: Genera
     <div className="grid gap-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div className="lg:flex-1">
-          <TaskFilterBar sort={ordem} onSortChange={(nova) => void mudarOrdem(nova, visiveis)} assignees={responsaveis} filters={filtros} onChange={setFiltros} profileId={profileId} projects={projetosOrdenados} />
+          <TaskFilterBar creators={criadores} assigners={atribuidores} sort={ordem} onSortChange={(nova) => void mudarOrdem(nova, visiveis)} assignees={responsaveis} filters={filtros} onChange={setFiltros} profileId={profileId} projects={projetosOrdenados} />
         </div>
         {projetosAbertos.length > 0 ? (
           <Button onClick={() => setModal({ task: null })}>

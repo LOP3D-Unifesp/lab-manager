@@ -1,6 +1,7 @@
 import { getLocale, useT } from "../i18n";
 import { ExternalLink, Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { PurchaseFormModal } from "../components/compras/PurchaseFormModal";
 import { PurchaseStepModal } from "../components/compras/PurchaseStepModal";
@@ -53,7 +54,10 @@ export function Compras() {
   const [equipment, setEquipment] = useState<Equipment[]>([]);
   const [carregado, setCarregado] = useState(false);
   const [filters, setFilters] = useState<PurchaseFilters>({ status: "open", projectId: "all", category: "all", urgency: "all", kind: "all", mine: false });
-  const [formulario, setFormulario] = useState<{ purchase: PurchaseRequest | null } | null>(null);
+  const [formulario, setFormulario] = useState<{ purchase: PurchaseRequest | null; task?: { taskId: string; projectId: string; volta: string } } | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const tarefaDoLink = searchParams.get("novaParaTarefa");
   const [passo, setPasso] = useState<{ mode: "reject" | "purchase"; purchase: PurchaseRequest } | null>(null);
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [erro, setErro] = useState("");
@@ -77,6 +81,20 @@ export function Compras() {
   }, []);
 
   const projetosAbertos = useMemo(() => projects.filter((project) => isProjectOpen(project.status)), [projects]);
+
+  // Link da tarefa (/compras?novaParaTarefa=<tarefa>&projeto=<projeto>&volta=<endereço>): abre o pedido novo, com o
+  // projeto da tarefa e ligado a ela. O endereço de volta só vale dentro do site.
+  useEffect(() => {
+    if (!tarefaDoLink || projetosAbertos.length === 0) return;
+    const projectId = searchParams.get("projeto") ?? "";
+    const volta = searchParams.get("volta") ?? "";
+    const next = new URLSearchParams(searchParams);
+    ["novaParaTarefa", "projeto", "volta"].forEach((chave) => next.delete(chave));
+    setSearchParams(next, { replace: true });
+    if (!projetosAbertos.some((project) => project.id === projectId)) return;
+    setFormulario({ purchase: null, task: { taskId: tarefaDoLink, projectId, volta: volta.startsWith("/") && !volta.startsWith("//") ? volta : `/projetos/${projectId}` } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tarefaDoLink, projetosAbertos]);
   const visiveis = useMemo(() => sortPurchases(filterPurchases(purchases, filters, profileId)), [purchases, filters, profileId]);
   const totais = useMemo(() => summarizeByProject(purchases), [purchases]);
   const gastosManutencao = useMemo(() => summarizeMaintenanceSpending(purchases), [purchases]);
@@ -376,11 +394,14 @@ export function Compras() {
           projects={projetosAbertos}
           equipment={equipment}
           purchase={formulario.purchase}
-          defaultProjectId={filters.projectId === GENERAL_STOCK_VALUE || (filters.projectId !== "all" && projetosAbertos.some((project) => project.id === filters.projectId)) ? filters.projectId : projetosAbertos.length === 1 ? projetosAbertos[0].id : ""}
+          task={formulario.task}
+          defaultProjectId={formulario.task?.projectId ?? (filters.projectId === GENERAL_STOCK_VALUE || (filters.projectId !== "all" && projetosAbertos.some((project) => project.id === filters.projectId)) ? filters.projectId : projetosAbertos.length === 1 ? projetosAbertos[0].id : "")}
           onClose={() => setFormulario(null)}
           onDone={async () => {
+            const volta = formulario.task?.volta;
             setFormulario(null);
             await carregar();
+            if (volta) navigate(volta);
           }}
         />
       ) : null}

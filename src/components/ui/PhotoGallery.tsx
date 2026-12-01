@@ -1,3 +1,4 @@
+import { Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { useT } from "../../i18n";
@@ -13,10 +14,15 @@ type PhotoGalleryProps = {
   zipName: string;
   /** Texto alternativo da foto número `n` (começa em 1). */
   altFor: (n: number) => string;
+  /** Com esta função, as fotos em que `canRemove` (padrão: todas) for verdadeiro ganham o botão de remover. */
+  onRemove?: (path: string) => void;
+  canRemove?: (path: string) => boolean;
+  /** Bloqueia os botões de remover enquanto algo está sendo salvo. */
+  busy?: boolean;
 };
 
 // Miniaturas que abrem no visualizador com zoom e, com mais de uma foto, botão para baixar tudo em .zip.
-export function PhotoGallery({ altFor, loadUrls, paths, zipName }: PhotoGalleryProps) {
+export function PhotoGallery({ altFor, busy = false, canRemove, loadUrls, onRemove, paths, zipName }: PhotoGalleryProps) {
   const t = useT();
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
@@ -68,15 +74,28 @@ export function PhotoGallery({ altFor, loadUrls, paths, zipName }: PhotoGalleryP
       <div className="flex flex-wrap gap-2">
         {paths.map((path, index) =>
           urls[path] ? (
-            <button
-              key={path}
-              type="button"
-              aria-label={t("requests.enlargePhoto", { n: index + 1 })}
-              className="overflow-hidden rounded-lg border border-border transition hover:border-primary"
-              onClick={() => setViewerIndex(viewable.indexOf(path))}
-            >
-              <img src={urls[path]} alt={altFor(index + 1)} className="h-20 w-20 object-cover" />
-            </button>
+            <div key={path} className="relative">
+              <button
+                type="button"
+                aria-label={t("requests.enlargePhoto", { n: index + 1 })}
+                className="overflow-hidden rounded-lg border border-border transition hover:border-primary"
+                onClick={() => setViewerIndex(viewable.indexOf(path))}
+              >
+                <img src={urls[path]} alt={altFor(index + 1)} className="h-20 w-20 object-cover" />
+              </button>
+              {onRemove && (!canRemove || canRemove(path)) ? (
+                <button
+                  type="button"
+                  aria-label={t("attachments.remove")}
+                  title={t("attachments.remove")}
+                  disabled={busy}
+                  className="absolute right-1 top-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-text/80 text-white"
+                  onClick={() => onRemove(path)}
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              ) : null}
+            </div>
           ) : (
             <div key={path} className="h-20 w-20 rounded-lg border border-border bg-background" />
           ),

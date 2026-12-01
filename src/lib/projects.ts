@@ -99,6 +99,12 @@ export type ProjectMember = {
   avatar_url: string | null;
 };
 
+/** Responsável por uma tarefa; `assigned_by` vazio = atribuído antes de o sistema registrar quem atribuiu. */
+export type TaskAssignee = ProjectMember & {
+  assigned_by?: string | null;
+  assigned_by_name?: string | null;
+};
+
 export type Project = {
   id: string;
   name: string;
@@ -277,12 +283,14 @@ export type ProjectTask = {
   position: number;
   due_on: string | null;
   created_by: string;
-  assignees: ProjectMember[];
+  created_by_name: string | null;
+  assignees: TaskAssignee[];
   /** Quando foi arquivada (null = ativa). Arquivar guarda a tarefa fora do quadro sem apagá-la. */
   archived_at: string | null;
   /** Subtarefas da checklist, na ordem em que a pessoa as organizou. */
   checklist: ChecklistItem[];
   comment_count: number;
+  attachment_count: number;
   created_at: string;
   /** Quando entrou em Finalizado (null enquanto não concluída; reabrir limpa). */
   completed_at: string | null;
@@ -419,6 +427,8 @@ export function getTaskErrorMessage(error: unknown) {
   if (text.includes("assignee_must_be_project_member")) return t("taskError.assignee_must_be_project_member");
   if (text.includes("project_access_required")) return t("taskError.project_access_required");
   if (text.includes("task_not_found")) return t("taskError.task_not_found");
+  if (text.includes("task_link_invalid")) return t("taskError.task_link_invalid");
+  if (text.includes("task_creator_locked")) return t("taskError.task_creator_locked");
   if (text.includes("timer_not_available")) return t("taskError.timer_not_available");
   if (text.includes("project_tasks_title_check")) return t("taskError.title_check");
   if (text.includes("row-level security")) return t("taskError.rls");
@@ -441,17 +451,27 @@ export function getProjectColor(projectId: string | null) {
 export type TaskFilters = {
   projectId: string; // "all" ou id do projeto
   assignee: string; // "all", "me" ou id da pessoa
+  createdBy: string; // "all", "me" ou id da pessoa que criou a tarefa
+  assignedBy: string; // "all", "me" ou id da pessoa que atribuiu algum responsável
   priority: "all" | TaskPriority;
   overdueOnly: boolean;
   /** Inclui as tarefas arquivadas (por padrão ficam escondidas). */
   showArchived: boolean;
 };
 
-export const emptyTaskFilters: TaskFilters = { projectId: "all", assignee: "all", priority: "all", overdueOnly: false, showArchived: false };
+export const emptyTaskFilters: TaskFilters = { projectId: "all", assignee: "all", createdBy: "all", assignedBy: "all", priority: "all", overdueOnly: false, showArchived: false };
 
 // Há algum filtro ligado (o "mostrar arquivadas" também conta, porque muda o que aparece).
 export function hasActiveTaskFilters(filters: TaskFilters) {
-  return filters.projectId !== "all" || filters.assignee !== "all" || filters.priority !== "all" || filters.overdueOnly || filters.showArchived;
+  return (
+    filters.projectId !== "all" ||
+    filters.assignee !== "all" ||
+    filters.createdBy !== "all" ||
+    filters.assignedBy !== "all" ||
+    filters.priority !== "all" ||
+    filters.overdueOnly ||
+    filters.showArchived
+  );
 }
 
 // O quadro geral abre nas tarefas da própria pessoa; as dos demais ficam a um toque.
@@ -472,8 +492,36 @@ export function filterTasks(tasks: ProjectTask[], filters: TaskFilters, meId: st
       const wanted = filters.assignee === "me" ? meId : filters.assignee;
       if (!wanted || !task.assignees.some((assignee) => assignee.profile_id === wanted)) return false;
     }
+    if (filters.createdBy !== "all") {
+      const wanted = filters.createdBy === "me" ? meId : filters.createdBy;
+      if (!wanted || task.created_by !== wanted) return false;
+    }
+    if (filters.assignedBy !== "all") {
+      const wanted = filters.assignedBy === "me" ? meId : filters.assignedBy;
+      if (!wanted || !task.assignees.some((assignee) => assignee.assigned_by === wanted)) return false;
+    }
     return !filters.overdueOnly || isTaskOverdue(task, today);
   });
+}
+
+// Pessoas que criaram alguma das tarefas, para o filtro "Criada por".
+export function getTaskCreatorOptions(tasks: ProjectTask[]) {
+  const byId = new Map<string, string>();
+  for (const task of tasks) if (task.created_by_name) byId.set(task.created_by, task.created_by_name);
+  return [...byId.entries()]
+    .map(([profile_id, full_name]) => ({ profile_id, full_name }))
+    .sort((a, b) => a.full_name.localeCompare(b.full_name, getLocale()));
+}
+
+// Pessoas que atribuíram algum responsável, para o filtro "Atribuída por".
+export function getTaskAssignerOptions(tasks: ProjectTask[]) {
+  const byId = new Map<string, string>();
+  for (const task of tasks) {
+    for (const assignee of task.assignees) if (assignee.assigned_by && assignee.assigned_by_name) byId.set(assignee.assigned_by, assignee.assigned_by_name);
+  }
+  return [...byId.entries()]
+    .map(([profile_id, full_name]) => ({ profile_id, full_name }))
+    .sort((a, b) => a.full_name.localeCompare(b.full_name, getLocale()));
 }
 
 // Pessoas que aparecem como responsáveis em alguma tarefa, para o filtro do quadro.

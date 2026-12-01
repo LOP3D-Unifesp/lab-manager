@@ -31,13 +31,15 @@ type PurchaseFormModalProps = {
   projects: Project[];
   /** Equipamentos do laboratório, para dizer de qual é o gasto de manutenção. */
   equipment: Equipment[];
+  /** Pedido aberto a partir de uma tarefa: o projeto fica travado no da tarefa e o pedido é ligado a ela. */
+  task?: { taskId: string; projectId: string };
   purchase: PurchaseRequest | null; // null = novo pedido
   defaultProjectId: string;
   onClose: () => void;
   onDone: () => Promise<void> | void;
 };
 
-export function PurchaseFormModal({ defaultProjectId, equipment, fromMaintenance, onClose, onDone, projects, purchase }: PurchaseFormModalProps) {
+export function PurchaseFormModal({ defaultProjectId, equipment, fromMaintenance, onClose, onDone, projects, purchase, task }: PurchaseFormModalProps) {
   const t = useT();
   const [projectId, setProjectId] = useState(purchase ? (purchase.project_id ?? GENERAL_STOCK_VALUE) : defaultProjectId);
   const [category, setCategory] = useState<string>(purchase?.funding_category ?? (fromMaintenance ? "custeio" : ""));
@@ -87,7 +89,7 @@ export function PurchaseFormModal({ defaultProjectId, equipment, fromMaintenance
           ...(projectId !== original ? { projectId: projectId === GENERAL_STOCK_VALUE ? null : projectId } : {}),
         });
       }
-      else await createPurchaseRequest({ ...input, projectId: projectId === GENERAL_STOCK_VALUE ? null : projectId, maintenanceRequestId: fromMaintenance?.requestId ?? null });
+      else await createPurchaseRequest({ ...input, projectId: projectId === GENERAL_STOCK_VALUE ? null : projectId, maintenanceRequestId: fromMaintenance?.requestId ?? null, taskId: task?.taskId ?? null });
       await onDone();
     } catch (error) {
       setErro(getPurchaseErrorMessage(error));
@@ -108,6 +110,7 @@ export function PurchaseFormModal({ defaultProjectId, equipment, fromMaintenance
           <select
             className={inputClassName}
             value={projectId}
+            disabled={Boolean(task)}
             onChange={(event) => setProjectId(event.target.value)}
           >
             <option value="" disabled>
@@ -123,6 +126,7 @@ export function PurchaseFormModal({ defaultProjectId, equipment, fromMaintenance
               </option>
             ))}
           </select>
+          {task ? <span className="text-sm font-normal text-muted">{t("linked.linkedNote")}</span> : null}
           {projects.length === 0 && !purchase ? (
             <span className="text-sm font-normal text-muted">{t("purchases.noOpenProject")}</span>
           ) : null}

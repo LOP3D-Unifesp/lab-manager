@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(609);
+select plan(633);
 
 -- Keep the suite repeatable even after a developer has completed the local wizard.
 update public.lab_settings
@@ -3476,5 +3476,143 @@ select is(
   'visitors cannot store file data'
 );
 
+
+-- Etapa 5 das tarefas: autoria, anexos, vínculos com reservas e compras e link dos avisos.
+set local role postgres;
+insert into public.project_members (project_id, profile_id) values ('00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-000000000102'), ('00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-000000000103') on conflict do nothing;
+update public.equipment_bookings set project_id = '00000000-0000-0000-0000-0000000000e1' where id = '00000000-0000-0000-0000-00000000bd05';
+insert into public.project_tasks (id, project_id, title, created_by) values
+  ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000e1', 'pgtap tarefa vinculada', '00000000-0000-0000-0000-000000000102'),
+  ('00000000-0000-0000-0000-0000000000f2', '00000000-0000-0000-0000-0000000000ef', 'pgtap tarefa de outro projeto', '00000000-0000-0000-0000-000000000101');
+set local role authenticated;
+select pg_temp.act_as('103');
+select lives_ok(
+  $$ select public.set_task_assignees('00000000-0000-0000-0000-0000000000f1', array['00000000-0000-0000-0000-000000000102']::uuid[]) $$,
+  'a member assigns a project member'
+);
+select is(
+  (select assigned_by from public.project_task_assignees where task_id = '00000000-0000-0000-0000-0000000000f1' and profile_id = '00000000-0000-0000-0000-000000000102'),
+  '00000000-0000-0000-0000-000000000103'::uuid,
+  'who assigned is recorded'
+);
+select throws_ok(
+  $$ update public.project_tasks set created_by = '00000000-0000-0000-0000-000000000103' where id = '00000000-0000-0000-0000-0000000000f1' $$,
+  'P0001', 'task_creator_locked',
+  'the task creator cannot be changed'
+);
+
+-- Anexos.
+select lives_ok(
+  $$ insert into public.project_task_attachments (task_id, project_id, kind, url, title) values ('00000000-0000-0000-0000-0000000000f1', (select project_id from public.project_tasks where id = '00000000-0000-0000-0000-0000000000f1'), 'link', 'https://drive.google.com/file/d/1', 'Projeto') $$,
+  'a member attaches a link'
+);
+select throws_ok(
+  $$ insert into public.project_task_attachments (task_id, project_id, kind, url) values ('00000000-0000-0000-0000-0000000000f1', (select project_id from public.project_tasks where id = '00000000-0000-0000-0000-0000000000f1'), 'link', 'javascript:alert(1)') $$,
+  '23514', null,
+  'only http and https links are accepted'
+);
+select throws_ok(
+  $$ insert into public.project_task_attachments (task_id, project_id, kind, url, created_by) values ('00000000-0000-0000-0000-0000000000f1', (select project_id from public.project_tasks where id = '00000000-0000-0000-0000-0000000000f1'), 'link', 'https://exemplo.com', '00000000-0000-0000-0000-000000000102') $$,
+  '42501', null,
+  'nobody attaches in the name of someone else'
+);
+select pg_temp.act_as('102');
+select is(
+  (select count(*)::int from public.project_task_attachments where task_id = '00000000-0000-0000-0000-0000000000f1'),
+  1,
+  'another member reads the attachments'
+);
+select lives_ok(
+  $$ delete from public.project_task_attachments where task_id = '00000000-0000-0000-0000-0000000000f1' $$,
+  'the task creator removes an attachment made by someone else'
+);
+select is(
+  (select count(*)::int from public.project_task_attachments where task_id = '00000000-0000-0000-0000-0000000000f1'),
+  0,
+  'the attachment is gone'
+);
+select is(
+  (select private.can_use_task_folder('00000000-0000-0000-0000-0000000000f1')),
+  true,
+  'a member can use the folder of the task'
+);
+select is(
+  (select private.can_use_task_folder('nao-e-uuid')),
+  false,
+  'a malformed folder name is refused'
+);
+
+select lives_ok(
+  $$ insert into public.project_task_attachments (task_id, project_id, kind, storage_path, title) values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000e1', 'pdf', '00000000-0000-0000-0000-0000000000f1' || '/a.pdf', 'Termo') $$,
+  'a member attaches a PDF'
+);
+select throws_ok(
+  $$ insert into public.project_task_attachments (task_id, project_id, kind, storage_path) values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000e1', 'pdf', '00000000-0000-0000-0000-0000000000f1' || '/a.exe') $$,
+  '23514', null,
+  'a PDF attachment must point to a .pdf file'
+);
+
+-- Reservas e compras ligadas.
+select lives_ok(
+  $$ select public.set_booking_task('00000000-0000-0000-0000-00000000bd05', '00000000-0000-0000-0000-0000000000f1') $$,
+  'the owner links a booking to a task of the same project'
+);
+select is(
+  (select task_id from public.equipment_bookings where id = '00000000-0000-0000-0000-00000000bd05'),
+  '00000000-0000-0000-0000-0000000000f1'::uuid,
+  'the link is stored'
+);
+select throws_ok(
+  $$ select public.set_booking_task('00000000-0000-0000-0000-00000000bd05', '00000000-0000-0000-0000-0000000000f2') $$,
+  'P0001', 'task_link_invalid',
+  'the task must belong to the same project as the booking'
+);
+select pg_temp.act_as('103');
+select throws_ok(
+  $$ select public.set_booking_task('00000000-0000-0000-0000-00000000bd05', null) $$,
+  'P0001', 'booking_forbidden',
+  'somebody else cannot unlink the booking'
+);
+select lives_ok(
+  $$ insert into public.purchase_requests (funding_category, project_id, item, estimated_amount, task_id) values ('custeio', (select project_id from public.project_tasks where id = '00000000-0000-0000-0000-0000000000f1'), 'pgtap peça da tarefa', 10, '00000000-0000-0000-0000-0000000000f1') $$,
+  'a purchase is requested linked to a task of its project'
+);
+select throws_ok(
+  $$ insert into public.purchase_requests (funding_category, project_id, item, estimated_amount, task_id) values ('custeio', (select project_id from public.project_tasks where id = '00000000-0000-0000-0000-0000000000f1'), 'pgtap peça errada', 10, '00000000-0000-0000-0000-0000000000f2') $$,
+  'P0001', 'task_link_invalid',
+  'a purchase cannot point to a task of another project'
+);
+set local role postgres;
+select is(
+  (select count(*)::int from public.purchase_requests where task_id = '00000000-0000-0000-0000-0000000000f1'),
+  1,
+  'the purchase appears in the task'
+);
+delete from public.project_tasks where id = '00000000-0000-0000-0000-0000000000f1';
+select is(
+  (select task_id is null from public.equipment_bookings where id = '00000000-0000-0000-0000-00000000bd05'),
+  true,
+  'deleting the task only undoes the link'
+);
+
+-- Avisos de tarefa abrem a própria tarefa.
+insert into public.notifications (id, recipient_id, type, link, entity_id) values
+  ('00000000-0000-0000-0000-0000000000f3', '00000000-0000-0000-0000-000000000102', 'task_assigned', '/projetos/00000000-0000-0000-0000-0000000000ef', '00000000-0000-0000-0000-0000000000f2'),
+  ('00000000-0000-0000-0000-0000000000f4', '00000000-0000-0000-0000-000000000102', 'feedback_new', '/feedback', null);
+select is(
+  (select link from public.notifications where id = '00000000-0000-0000-0000-0000000000f3'),
+  '/projetos/00000000-0000-0000-0000-0000000000ef?tarefa=00000000-0000-0000-0000-0000000000f2&aba=details',
+  'a task notification links to the task itself'
+);
+select is(
+  (select link from public.notifications where id = '00000000-0000-0000-0000-0000000000f4'),
+  '/feedback',
+  'other notifications keep their link'
+);
+select is(
+  (select has_function_privilege('anon', 'public.set_booking_task(uuid,uuid)', 'execute')),
+  false,
+  'visitors cannot link bookings to tasks'
+);
 select * from finish();
 rollback;
