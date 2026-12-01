@@ -291,14 +291,14 @@ isOneToOne: false
                   ]
                 },"lab_settings": {
                   Row: {
-                    "acronym": string | null,"created_at": string,"created_by": string | null,"dinner_ends_at": string,"dinner_starts_at": string,"favicon_url": string | null,"id": boolean,"logo_dark_url": string | null,"logo_light_url": string | null,"lunch_ends_at": string,"lunch_starts_at": string,"name": string | null,"operating_weekdays": (number)[],"privacy_contact_email": string | null,"setup_completed_at": string | null,"timer_grace_minutes": number,"timer_max_hours": number,"timer_reminder_hours": number,"timezone": string,"updated_at": string,"updated_by": string | null,"workspace_capacity": number
+                    "acronym": string | null,"created_at": string,"created_by": string | null,"dinner_ends_at": string,"dinner_starts_at": string,"favicon_url": string | null,"id": boolean,"logo_dark_url": string | null,"logo_light_url": string | null,"lunch_ends_at": string,"lunch_starts_at": string,"name": string | null,"operating_weekdays": (number)[],"privacy_contact_email": string | null,"setup_completed_at": string | null,"timer_checkin_minutes": number,"timer_checkin_since": string,"timer_grace_minutes": number,"timer_max_hours": number,"timer_reminder_hours": number,"timezone": string,"updated_at": string,"updated_by": string | null,"workspace_capacity": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "acronym"?: string | null,"created_at"?: string,"created_by"?: string | null,"dinner_ends_at"?: string,"dinner_starts_at"?: string,"favicon_url"?: string | null,"id"?: boolean,"logo_dark_url"?: string | null,"logo_light_url"?: string | null,"lunch_ends_at"?: string,"lunch_starts_at"?: string,"name"?: string | null,"operating_weekdays"?: (number)[],"privacy_contact_email"?: string | null,"setup_completed_at"?: string | null,"timer_grace_minutes"?: number,"timer_max_hours"?: number,"timer_reminder_hours"?: number,"timezone"?: string,"updated_at"?: string,"updated_by"?: string | null,"workspace_capacity"?: number
+                    "acronym"?: string | null,"created_at"?: string,"created_by"?: string | null,"dinner_ends_at"?: string,"dinner_starts_at"?: string,"favicon_url"?: string | null,"id"?: boolean,"logo_dark_url"?: string | null,"logo_light_url"?: string | null,"lunch_ends_at"?: string,"lunch_starts_at"?: string,"name"?: string | null,"operating_weekdays"?: (number)[],"privacy_contact_email"?: string | null,"setup_completed_at"?: string | null,"timer_checkin_minutes"?: number,"timer_checkin_since"?: string,"timer_grace_minutes"?: number,"timer_max_hours"?: number,"timer_reminder_hours"?: number,"timezone"?: string,"updated_at"?: string,"updated_by"?: string | null,"workspace_capacity"?: number
                   }
                   Update: {
-                    "acronym"?: string | null,"created_at"?: string,"created_by"?: string | null,"dinner_ends_at"?: string,"dinner_starts_at"?: string,"favicon_url"?: string | null,"id"?: boolean,"logo_dark_url"?: string | null,"logo_light_url"?: string | null,"lunch_ends_at"?: string,"lunch_starts_at"?: string,"name"?: string | null,"operating_weekdays"?: (number)[],"privacy_contact_email"?: string | null,"setup_completed_at"?: string | null,"timer_grace_minutes"?: number,"timer_max_hours"?: number,"timer_reminder_hours"?: number,"timezone"?: string,"updated_at"?: string,"updated_by"?: string | null,"workspace_capacity"?: number
+                    "acronym"?: string | null,"created_at"?: string,"created_by"?: string | null,"dinner_ends_at"?: string,"dinner_starts_at"?: string,"favicon_url"?: string | null,"id"?: boolean,"logo_dark_url"?: string | null,"logo_light_url"?: string | null,"lunch_ends_at"?: string,"lunch_starts_at"?: string,"name"?: string | null,"operating_weekdays"?: (number)[],"privacy_contact_email"?: string | null,"setup_completed_at"?: string | null,"timer_checkin_minutes"?: number,"timer_checkin_since"?: string,"timer_grace_minutes"?: number,"timer_max_hours"?: number,"timer_reminder_hours"?: number,"timezone"?: string,"updated_at"?: string,"updated_by"?: string | null,"workspace_capacity"?: number
                   }
                   Relationships: [
                     {
@@ -741,14 +741,14 @@ isOneToOne: false
                   ]
                 },"project_task_time_entries": {
                   Row: {
-                    "auto_closed": boolean,"ended_at": string | null,"id": string,"phase": string,"profile_id": string,"project_id": string,"reminded_at": string | null,"seconds": number | null,"started_at": string,"task_id": string
+                    "ack_at": string | null,"auto_closed": boolean,"carried_seconds": number,"ended_at": string | null,"id": string,"phase": string,"profile_id": string,"project_id": string,"reminded_at": string | null,"seconds": number | null,"started_at": string,"task_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "auto_closed"?: boolean,"ended_at"?: string | null,"id"?: string,"phase": string,"profile_id": string,"project_id": string,"reminded_at"?: string | null,"seconds"?: number | null,"started_at"?: string,"task_id": string
+                    "ack_at"?: string | null,"auto_closed"?: boolean,"carried_seconds"?: number,"ended_at"?: string | null,"id"?: string,"phase": string,"profile_id": string,"project_id": string,"reminded_at"?: string | null,"seconds"?: number | null,"started_at"?: string,"task_id": string
                   }
                   Update: {
-                    "auto_closed"?: boolean,"ended_at"?: string | null,"id"?: string,"phase"?: string,"profile_id"?: string,"project_id"?: string,"reminded_at"?: string | null,"seconds"?: number | null,"started_at"?: string,"task_id"?: string
+                    "ack_at"?: string | null,"auto_closed"?: boolean,"carried_seconds"?: number,"ended_at"?: string | null,"id"?: string,"phase"?: string,"profile_id"?: string,"project_id"?: string,"reminded_at"?: string | null,"seconds"?: number | null,"started_at"?: string,"task_id"?: string
                   }
                   Relationships: [
                     {
@@ -895,7 +895,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "cancel_booking":
+            "answer_timer_check":
+{ Args: { "p_entry_id": string,"p_resume": boolean }; Returns: undefined
+                           },
+"cancel_booking":
 { Args: { "p_booking_id": string }; Returns: {
               "approved_at": string | null,
 "approved_by": string | null,
@@ -929,6 +932,9 @@ isOneToOne: false
 "cancel_project_join_request":
 { Args: { "p_request_id": string }; Returns: undefined
                            },
+"close_my_expired_timers":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "complete_lab_installation":
 { Args: { "p_acronym": string,"p_name": string,"p_privacy_contact_email": string,"p_timezone": string }; Returns: {
               "acronym": string | null,
@@ -946,6 +952,8 @@ isOneToOne: false
 "operating_weekdays": (number)[],
 "privacy_contact_email": string | null,
 "setup_completed_at": string | null,
+"timer_checkin_minutes": number,
+"timer_checkin_since": string,
 "timer_grace_minutes": number,
 "timer_max_hours": number,
 "timer_reminder_hours": number,
@@ -1293,6 +1301,8 @@ isOneToOne: false
 "operating_weekdays": (number)[],
 "privacy_contact_email": string | null,
 "setup_completed_at": string | null,
+"timer_checkin_minutes": number,
+"timer_checkin_since": string,
 "timer_grace_minutes": number,
 "timer_max_hours": number,
 "timer_reminder_hours": number,
@@ -1462,6 +1472,8 @@ isOneToOne: false
 "operating_weekdays": (number)[],
 "privacy_contact_email": string | null,
 "setup_completed_at": string | null,
+"timer_checkin_minutes": number,
+"timer_checkin_since": string,
 "timer_grace_minutes": number,
 "timer_max_hours": number,
 "timer_reminder_hours": number,
@@ -1493,6 +1505,8 @@ isOneToOne: false
 "operating_weekdays": (number)[],
 "privacy_contact_email": string | null,
 "setup_completed_at": string | null,
+"timer_checkin_minutes": number,
+"timer_checkin_since": string,
 "timer_grace_minutes": number,
 "timer_max_hours": number,
 "timer_reminder_hours": number,
@@ -1524,6 +1538,8 @@ isOneToOne: false
 "operating_weekdays": (number)[],
 "privacy_contact_email": string | null,
 "setup_completed_at": string | null,
+"timer_checkin_minutes": number,
+"timer_checkin_since": string,
 "timer_grace_minutes": number,
 "timer_max_hours": number,
 "timer_reminder_hours": number,
@@ -1594,6 +1610,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"update_timer_checkin":
+{ Args: { "p_grace_minutes": number,"p_minutes": number }; Returns: undefined
+                           },
 "update_timer_settings":
 { Args: { "p_grace_minutes": number,"p_max_hours": number,"p_reminder_hours": number }; Returns: undefined
                            }

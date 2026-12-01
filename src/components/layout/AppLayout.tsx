@@ -14,6 +14,7 @@ import { useAuth } from "../../lib/auth";
 import { FeedbackProvider } from "../feedback/FeedbackProvider";
 import { AttentionProvider } from "./AttentionProvider";
 import { NotificationsProvider } from "./NotificationsProvider";
+import { TimerCheck } from "../projetos/TimerCheck";
 
 type AppLayoutProps = {
   children: ReactNode;
@@ -66,6 +67,7 @@ export function AppLayout({ children }: AppLayoutProps) {
 
         <MobileNavigation />
       </div>
+      <TimerCheck />
     </div>
     </AttentionProvider>
     </FeedbackProvider>

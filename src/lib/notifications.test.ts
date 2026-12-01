@@ -157,9 +157,9 @@ describe("notificação de tarefa atribuída", () => {
     expect(getNotificationGroup("task_assigned")).toBe("tasks");
   });
 
-  it("lembra do timer ligado há horas, com a tarefa e o projeto", () => {
-    expect(describeNotification({ type: "task_timer_reminder", params: { task: "Ensaio de tração", project: "Lab 3D", hours: 4 } })).toEqual({
-      title: "Seu timer está ligado há 4 h — ainda está trabalhando?",
+  it("avisa que o timer pausou, com a tarefa e o projeto", () => {
+    expect(describeNotification({ type: "task_timer_reminder", params: { task: "Ensaio de tração", project: "Lab 3D", minutes: 60 } })).toEqual({
+      title: "Timer pausado. Quer continuar?",
       detail: "Ensaio de tração · Lab 3D",
       reason: null,
     });

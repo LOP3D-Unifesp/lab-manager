@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { groupSmallest, getTimeByPerson, sumTimeReport, totalReportSeconds, type TimeEntry, type TimeReportRow } from "./taskTime";
+import { groupSessions, groupSessionsByDay, groupSmallest, getTimeByPerson, sumTimeReport, totalReportSeconds, type TimeEntry, type TimeReportRow } from "./taskTime";
 
 const NOW = new Date("2026-11-25T12:00:00Z");
 
@@ -14,6 +14,7 @@ function entry(overrides: Partial<TimeEntry>): TimeEntry {
     started_at: "2026-11-25T10:00:00Z",
     ended_at: "2026-11-25T10:10:00Z",
     seconds: 600,
+    carried_seconds: 0,
     auto_closed: false,
     ...overrides,
   };
@@ -64,5 +65,58 @@ describe("fatias do gráfico de tempo", () => {
   it("junta os menores numa fatia, sem perder tempo", () => {
     const slices = groupSmallest(rows, 3, "Outros");
     expect(slices.map((row) => [row.name, row.seconds])).toEqual([["Projeto 0", 50], ["Projeto 1", 40], ["Outros", 60]]);
+  });
+});
+
+describe("sessões de tempo", () => {
+  const trecho = (id: string, inicio: string, fim: string | null, seconds: number | null, extra: Partial<TimeEntry> = {}) =>
+    entry({ id, started_at: `2026-11-25T${inicio}Z`, ended_at: fim ? `2026-11-25T${fim}Z` : null, seconds, ...extra });
+
+  it("junta o que continuou, sem contar o intervalo entre os trechos", () => {
+    const [sessao, ...resto] = groupSessions(
+      [
+        trecho("2", "11:05:00", "11:15:00", 600, { carried_seconds: 3600, phase: "review" }),
+        trecho("1", "10:00:00", "11:00:00", 3600, { auto_closed: true }),
+      ],
+      NOW,
+    );
+    expect(resto).toEqual([]);
+    expect(sessao).toMatchObject({ id: "1", seconds: 4200, phases: ["work", "review"], stoppedAtLimit: false, ended_at: "2026-11-25T11:15:00Z" });
+    expect(sessao.entries.map((item) => item.id)).toEqual(["1", "2"]);
+  });
+
+  it("separa o que recomeçou e nao mistura pessoas", () => {
+    const sessoes = groupSessions(
+      [
+        trecho("a1", "10:00:00", "11:00:00", 3600, { auto_closed: true }),
+        trecho("b1", "10:30:00", "10:40:00", 600, { profile_id: "bia", full_name: "Bia" }),
+        trecho("a2", "11:30:00", null, null),
+        trecho("a3", "11:00:30", "11:20:00", 1170, { carried_seconds: 3600, auto_closed: true }),
+      ],
+      NOW,
+    );
+    expect(sessoes.map((s) => [s.id, s.seconds, s.stoppedAtLimit])).toEqual([
+      ["a1", 4770, true],
+      ["b1", 600, false],
+      ["a2", 1800, false],
+    ]);
+  });
+
+  it("agrupa por dia, do mais recente, com as de menos de um minuto a parte", () => {
+    const dias = groupSessionsByDay(
+      [
+        entry({ id: "ontem", started_at: "2026-11-24T15:00:00Z", ended_at: "2026-11-24T15:10:00Z" }),
+        trecho("curta", "10:00:00", "10:00:05", 5),
+        trecho("longa", "10:10:00", "10:20:00", 600),
+        trecho("agora", "11:59:50", null, null),
+      ],
+      NOW,
+    );
+    expect(dias.map((d) => [d.day, d.seconds])).toEqual([
+      ["2026-11-25", 615],
+      ["2026-11-24", 600],
+    ]);
+    expect(dias[0].sessions.map((s) => s.id)).toEqual(["agora", "longa"]);
+    expect(dias[0].short.map((s) => s.id)).toEqual(["curta"]);
   });
 });

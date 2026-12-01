@@ -2,6 +2,7 @@ import type { TimeEntry, TimeReportRow } from "./taskTime";
 import type { TaskComment } from "./taskComments";
 import { getLocale, t } from "../i18n";
 import { supabase } from "./supabaseClient";
+import type { MyTimerEntry } from "./timerCheck";
 import type { AppNotification, NotificationGroup } from "./notifications";
 import type { FeedbackKind, FeedbackReport, FeedbackStatus } from "./feedback";
 import type { MaintenanceRequest, MaintenanceRequestStatus, MaintenanceUrgency } from "./maintenanceRequests";
@@ -441,7 +442,7 @@ export async function removeLabLogo(variant: LogoVariant) {
 
 // Colunas de `lab_settings` lidas pelo app (usada aqui e em src/lib/auth.tsx, para não divergirem).
 export const LAB_SETTINGS_COLUMNS =
-  "id, name, acronym, timezone, workspace_capacity, operating_weekdays, timer_reminder_hours, timer_max_hours, timer_grace_minutes, lunch_starts_at, lunch_ends_at, dinner_starts_at, dinner_ends_at, privacy_contact_email, logo_light_url, logo_dark_url, favicon_url, setup_completed_at, created_by, updated_by, created_at, updated_at";
+  "id, name, acronym, timezone, workspace_capacity, operating_weekdays, lunch_starts_at, lunch_ends_at, dinner_starts_at, dinner_ends_at, privacy_contact_email, logo_light_url, logo_dark_url, favicon_url, setup_completed_at, created_by, updated_by, created_at, updated_at";
 
 export async function getInstallationState(): Promise<InstallationState> {
   const { data, error } = await client()
@@ -493,13 +494,16 @@ export async function updateLabSettings(params: {
   return data as LabSettings;
 }
 
-// Limites do timer de tarefas (só o coordenador altera): aviso, limite de horas seguidas e tolerância do fim do expediente.
-export async function updateTimerSettings(params: { reminderHours: number; maxHours: number; graceMinutes: number }) {
-  const { error } = await client().rpc("update_timer_settings", {
-    p_reminder_hours: params.reminderHours,
-    p_max_hours: params.maxHours,
-    p_grace_minutes: params.graceMinutes,
-  });
+// Timer das tarefas (só o coordenador altera): depois de quantos minutos pausar e a
+// tolerância do fim do expediente. Lido à parte das demais configurações, só pela tela de administração.
+export async function getTimerSettings() {
+  const { data, error } = await client().from("lab_settings").select("timer_checkin_minutes, timer_checkin_since, timer_grace_minutes").eq("id", true).single();
+  throwIfError(error);
+  return data as { timer_checkin_minutes: number; timer_checkin_since: string; timer_grace_minutes: number };
+}
+
+export async function updateTimerCheckin(params: { minutes: number; graceMinutes: number }) {
+  const { error } = await client().rpc("update_timer_checkin", { p_minutes: params.minutes, p_grace_minutes: params.graceMinutes });
   throwIfError(error);
 }
 
@@ -1254,14 +1258,14 @@ const taskSelect = [
   "completed_at",
   "work_seconds",
   "review_seconds",
-  "running:project_task_time_entries(profile_id, phase, started_at, profile:profiles!project_task_time_entries_profile_fkey(full_name, avatar_url))",
+  "running:project_task_time_entries(profile_id, phase, started_at, carried_seconds, profile:profiles!project_task_time_entries_profile_fkey(full_name, avatar_url))",
   "project:projects(name)",
   "checklist:project_task_checklist_items(id, title, done, position)",
   "comments:project_task_comments(count)",
   "assignees:project_task_assignees(profile_id, profile:profiles!project_task_assignees_profile_id_fkey(full_name, avatar_url))",
 ].join(", ");
 
-type RunningRow = { profile_id: string; phase: "work" | "review"; started_at: string; profile: { full_name: string; avatar_url: string | null } | null };
+type RunningRow = { profile_id: string; phase: "work" | "review"; started_at: string; carried_seconds: number; profile: { full_name: string; avatar_url: string | null } | null };
 
 type TaskRow = Omit<ProjectTask, "project_name" | "assignees" | "running" | "comment_count"> & {
   project: { name: string } | null;
@@ -1279,6 +1283,7 @@ function mapTask(row: TaskRow): ProjectTask {
       profile_id: timer.profile_id,
       phase: timer.phase,
       started_at: timer.started_at,
+      carried_seconds: timer.carried_seconds,
       full_name: timer.profile?.full_name ?? "",
       avatar_url: timer.profile?.avatar_url ?? null,
     })),
@@ -1383,6 +1388,37 @@ export async function moveProjectTask(taskId: string, status: TaskStatus, before
   throwIfError(error);
 }
 
+// Os meus timers ligados e as pausas automáticas que ainda esperam resposta.
+export async function listMyTimerEntries(profileId: string): Promise<MyTimerEntry[]> {
+  const { data, error } = await client()
+    .from("project_task_time_entries")
+    .select("id, task_id, project_id, started_at, ended_at, seconds, carried_seconds, auto_closed, ack_at, task:project_tasks!project_task_time_entries_task_fkey(title, status, archived_at, project:projects(name))")
+    .eq("profile_id", profileId)
+    .or("ended_at.is.null,and(auto_closed.is.true,ack_at.is.null)");
+  throwIfError(error);
+  type Row = Omit<MyTimerEntry, "task_title" | "project_name" | "can_resume"> & {
+    task: { title: string; status: string; archived_at: string | null; project: { name: string } | null } | null;
+  };
+  return ((data ?? []) as unknown as Row[]).map(({ task, ...entry }) => ({
+    ...entry,
+    task_title: task?.title ?? "",
+    project_name: task?.project?.name ?? "",
+    can_resume: task !== null && task.status !== "done" && task.archived_at === null,
+  }));
+}
+
+// Encerra no limite os meus timers vencidos; devolve quantos encerrou.
+export async function closeMyExpiredTimers() {
+  const { data, error } = await client().rpc("close_my_expired_timers");
+  throwIfError(error);
+  return Number(data ?? 0);
+}
+
+export async function answerTimerCheck(entryId: string, resume: boolean) {
+  const { error } = await client().rpc("answer_timer_check", { p_entry_id: entryId, p_resume: resume });
+  throwIfError(error);
+}
+
 // Pausa (false) ou retoma (true) o cronômetro da tarefa.
 export async function setTaskTimer(taskId: string, running: boolean) {
   const { error } = await client().rpc("set_task_timer", { p_task_id: taskId, p_running: running });
@@ -1393,7 +1429,7 @@ export async function setTaskTimer(taskId: string, running: boolean) {
 export async function listTaskTimeEntries(taskId: string): Promise<TimeEntry[]> {
   const { data, error } = await client()
     .from("project_task_time_entries")
-    .select("id, profile_id, phase, started_at, ended_at, seconds, auto_closed, profile:profiles!project_task_time_entries_profile_fkey(full_name, avatar_url)")
+    .select("id, profile_id, phase, started_at, ended_at, seconds, carried_seconds, auto_closed, profile:profiles!project_task_time_entries_profile_fkey(full_name, avatar_url)")
     .eq("task_id", taskId)
     .order("started_at");
   throwIfError(error);

@@ -10,6 +10,8 @@ export type TimeEntry = {
   started_at: string;
   ended_at: string | null;
   seconds: number | null;
+  /** Segundos da mesma sessão antes deste trecho; zero quando a sessão começa nele. */
+  carried_seconds: number;
   auto_closed: boolean;
 };
 
@@ -53,6 +55,84 @@ export function getTimeByPerson(entries: TimeEntry[], task: { work_seconds: numb
     people: [...people.values()].sort((a, b) => b.total - a.total || a.full_name.localeCompare(b.full_name)),
     unassigned: { ...unassigned, total: unassigned.work + unassigned.review },
   };
+}
+
+export type TimeSession = {
+  /** Id do primeiro trecho. */
+  id: string;
+  profile_id: string;
+  full_name: string;
+  started_at: string;
+  /** Nulo enquanto o último trecho está correndo. */
+  ended_at: string | null;
+  /** Soma dos trechos, sem os intervalos entre eles. */
+  seconds: number;
+  phases: Array<TimeEntry["phase"]>;
+  /** Terminou porque o limite pausou o timer e a pessoa não continuou. */
+  stoppedAtLimit: boolean;
+  entries: Array<TimeEntry & { duration: number }>;
+};
+
+export type SessionDay = {
+  /** Dia em que as sessões começaram ("2026-11-25"), no fuso de quem olha. */
+  day: string;
+  seconds: number;
+  sessions: TimeSession[];
+  /** Sessões com menos de um minuto: contam no total, mas aparecem recolhidas. */
+  short: TimeSession[];
+};
+
+const SHORT_SESSION_SECONDS = 60;
+
+const localDay = (iso: string) => {
+  const date = new Date(iso);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+};
+
+// Sessão é o que a pessoa contou sem parar: um trecho que continua outro (aviso de pausa respondido com "Continuar",
+// ou troca entre andamento e revisão) vem marcado pelo banco com `carried_seconds`.
+export function groupSessions(entries: TimeEntry[], now: Date): TimeSession[] {
+  const sessions: TimeSession[] = [];
+  const latest = new Map<string, TimeSession>();
+  for (const entry of [...entries].sort((a, b) => a.started_at.localeCompare(b.started_at))) {
+    const duration = entrySeconds(entry, now);
+    let session = entry.carried_seconds > 0 ? latest.get(entry.profile_id) : undefined;
+    if (!session) {
+      session = {
+        id: entry.id,
+        profile_id: entry.profile_id,
+        full_name: entry.full_name,
+        started_at: entry.started_at,
+        ended_at: null,
+        seconds: 0,
+        phases: [],
+        stoppedAtLimit: false,
+        entries: [],
+      };
+      sessions.push(session);
+      latest.set(entry.profile_id, session);
+    }
+    session.entries.push({ ...entry, duration });
+    session.seconds += duration;
+    session.ended_at = entry.ended_at;
+    session.stoppedAtLimit = entry.ended_at !== null && entry.auto_closed;
+    if (!session.phases.includes(entry.phase)) session.phases.push(entry.phase);
+  }
+  return sessions;
+}
+
+// Dias do mais recente para o mais antigo, com as sessões na mesma ordem.
+export function groupSessionsByDay(entries: TimeEntry[], now: Date): SessionDay[] {
+  const days = new Map<string, SessionDay>();
+  for (const session of groupSessions(entries, now).reverse()) {
+    const key = localDay(session.started_at);
+    const day = days.get(key) ?? { day: key, seconds: 0, sessions: [], short: [] };
+    day.seconds += session.seconds;
+    const running = session.ended_at === null;
+    (!running && session.seconds < SHORT_SESSION_SECONDS ? day.short : day.sessions).push(session);
+    days.set(key, day);
+  }
+  return [...days.values()].sort((a, b) => b.day.localeCompare(a.day));
 }
 
 export type TimeReportRow = {

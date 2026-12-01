@@ -166,7 +166,7 @@ export function describeNotification(notification: Pick<AppNotification, "type" 
     }
     case "task_timer_reminder":
       return {
-        title: t("notif.taskTimerReminder", { hours: typeof params.hours === "number" ? params.hours : 4 }),
+        title: t("notif.taskTimerReminder"),
         detail: [text(params, "task"), text(params, "project")].filter(Boolean).join(" · ") || null,
         reason: null,
       };

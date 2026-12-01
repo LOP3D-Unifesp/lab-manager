@@ -102,6 +102,7 @@ Status do MVP implementado:
 | `20261018_task_comments` | `project_task_comments` (comentarios das tarefas, com mencoes) no Realtime e notificacoes `task_comment` e `task_mention` (secao 3.20). |
 | `20261019_task_comment_replies` | `project_task_comments.parent_id` (respostas em um nivel) e avisos de resposta so para a conversa (secao 3.20). |
 | `20261020_project_join_open` | `request_project_join` passa a aceitar projetos concluidos e arquivados, e o coordenador entra direto, sem pedido (secao 3.21). |
+| `20261021_task_timer_checkin` | Pausa automática com resposta: `lab_settings.timer_checkin_minutes` (60) e `timer_checkin_since` substituem o aviso e o limite em horas (colunas antigas sem uso); `project_task_time_entries.ack_at`; a rotina roda a cada minuto, encerra no limite e avisa; RPCs `close_my_expired_timers`, `answer_timer_check` e `update_timer_checkin`. O limite novo vale a partir de quando é salvo, sem corte retroativo. `project_task_time_entries.carried_seconds` guarda o que a pessoa já tinha contado sem parar (sessão atual, só para exibição): segue ao continuar em até 10 minutos e ao trocar entre andamento e revisão. |
 
 Resumo dos objetos que mais mudam o entendimento do schema:
 
@@ -1215,7 +1216,7 @@ O texto nao e guardado: so o tipo e os dados do evento (`params`), e o cliente m
   reserva pendente, feedback novo e pedido de compra novo, so coordenadores; chamado novo, coordenadores e
   mantenedores; reserva aprovada/recusada/cancelada, o dono (e os coordenadores quando o dono cancela); mudanca de
   status de chamado, quem abriu e os mantenedores; mudanca de status de compra, so quem pediu; pedido de entrada em projeto, coordenadores e
-  membros; decisao do pedido, quem pediu; tarefa atribuida e timer ligado, a propria pessoa; mudanca de situacao de
+  membros; decisao do pedido, quem pediu; tarefa atribuida e timer pausado automaticamente, a propria pessoa; mudanca de situacao de
   tarefa (`project_tasks_notify_status`), quem criou e os responsaveis que ainda veem o projeto; comentario em tarefa
   (`project_task_comments_notify`): `task_mention` para os mencionados e `task_comment` para quem criou, os
   responsaveis e quem ja comentou, um por pessoa, so para quem ve o projeto; na edicao, so os mencionados novos. O

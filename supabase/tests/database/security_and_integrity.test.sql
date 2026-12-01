@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(512);
+select plan(531);
 
 -- Keep the suite repeatable even after a developer has completed the local wizard.
 update public.lab_settings
@@ -11,7 +11,10 @@ set name = null,
     privacy_contact_email = null,
     setup_completed_at = null,
     created_by = null,
-    updated_by = null
+    updated_by = null,
+    -- Um limite curto escolhido no ambiente local encerraria os trechos antigos que os testes criam.
+    timer_checkin_minutes = 60,
+    timer_checkin_since = now()
 where id;
 
 -- Deterministic auth fixtures. The transaction is rolled back at the end of the test.
@@ -1266,15 +1269,118 @@ update public.project_task_time_entries set started_at = now() - interval '3 hou
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000102","email":"researcher@example.com","role":"authenticated"}', true);
 select lives_ok($$ select public.set_task_timer('00000000-0000-0000-0000-0000000000d5', false) $$, 'a person pauses their own timer left on for hours');
--- Proteções contra timer esquecido (roda como administrador do banco, como a rotina agendada).
+-- "Você ainda está aí?" (a rotina roda como administrador do banco, como a agendada).
 reset role;
+update public.lab_settings set timer_checkin_minutes = 60, timer_checkin_since = now() where id = true;
 insert into public.project_task_time_entries (task_id, project_id, profile_id, phase, started_at)
 values ('00000000-0000-0000-0000-0000000000d5', '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-000000000101', 'work', now() - interval '13 hours');
-select is(private.pause_stale_timers(), 1, 'a timer left running past the limit is closed by the routine');
+select is(private.pause_stale_timers(), 0, 'a timer already running when the limit was set gets the whole limit from then on');
+update public.lab_settings set timer_checkin_since = now() - interval '30 days' where id = true;
+select is(private.pause_stale_timers(), 1, 'a timer left running past the limit is paused by the routine');
 select ok(
-  (select seconds = 28800 and auto_closed from public.project_task_time_entries where task_id = '00000000-0000-0000-0000-0000000000d5' and profile_id = '00000000-0000-0000-0000-000000000101' and auto_closed),
-  'the limit counts exactly the configured hours (8 by default)'
+  (select seconds = 3600 and ack_at is null from public.project_task_time_entries where task_id = '00000000-0000-0000-0000-0000000000d5' and profile_id = '00000000-0000-0000-0000-000000000101' and auto_closed),
+  'the pause counts exactly the limit and waits for an answer'
 );
+select is(
+  (select count(*)::int from public.notifications where type = 'task_timer_reminder' and recipient_id = '00000000-0000-0000-0000-000000000101' and params->>'minutes' = '60' and read_at is null),
+  1,
+  'the person is asked whether they are still there'
+);
+
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000102","email":"researcher@example.com","role":"authenticated"}', true);
+select throws_ok(
+  $$ select public.answer_timer_check((select id from public.project_task_time_entries where task_id = '00000000-0000-0000-0000-0000000000d5' and profile_id = '00000000-0000-0000-0000-000000000101' and auto_closed), false) $$,
+  'P0001', 'entry_not_found',
+  'nobody answers for someone else'
+);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000101","email":"coord@example.com","role":"authenticated"}', true);
+select lives_ok(
+  $$ select public.answer_timer_check((select id from public.project_task_time_entries where task_id = '00000000-0000-0000-0000-0000000000d5' and profile_id = '00000000-0000-0000-0000-000000000101' and auto_closed and ack_at is null), false) $$,
+  'the person keeps the timer paused'
+);
+select ok(
+  not exists (select 1 from public.project_task_time_entries where task_id = '00000000-0000-0000-0000-0000000000d5' and profile_id = '00000000-0000-0000-0000-000000000101' and (ended_at is null or (auto_closed and ack_at is null))),
+  'keeping it paused records the answer and starts nothing'
+);
+select is(
+  (select count(*)::int from public.notifications where type = 'task_timer_reminder' and recipient_id = '00000000-0000-0000-0000-000000000101' and read_at is null),
+  0,
+  'answering clears the notification'
+);
+select throws_ok(
+  $$ select public.answer_timer_check((select id from public.project_task_time_entries where task_id = '00000000-0000-0000-0000-0000000000d5' and profile_id = '00000000-0000-0000-0000-000000000101' and auto_closed limit 1), true) $$,
+  'P0001', 'entry_not_found',
+  'a pause is answered only once'
+);
+reset role;
+insert into public.project_task_time_entries (task_id, project_id, profile_id, phase, started_at)
+values ('00000000-0000-0000-0000-0000000000d5', '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-000000000101', 'work', now() - interval '61 minutes');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000101","email":"coord@example.com","role":"authenticated"}', true);
+select is(public.close_my_expired_timers(), 1, 'the app pauses the expired timers of whoever calls it');
+select lives_ok(
+  $$ select public.answer_timer_check((select id from public.project_task_time_entries where task_id = '00000000-0000-0000-0000-0000000000d5' and profile_id = '00000000-0000-0000-0000-000000000101' and auto_closed and ack_at is null), true) $$,
+  'the person resumes after the pause'
+);
+select ok(
+  exists (select 1 from public.project_task_time_entries where task_id = '00000000-0000-0000-0000-0000000000d5' and profile_id = '00000000-0000-0000-0000-000000000101' and ended_at is null),
+  'resuming starts a new stretch'
+);
+select is(
+  (select carried_seconds from public.project_task_time_entries where task_id = '00000000-0000-0000-0000-0000000000d5' and profile_id = '00000000-0000-0000-0000-000000000101' and ended_at is null),
+  3600,
+  'continuing right after the pause keeps the same session'
+);
+update public.project_tasks set status = 'review' where id = '00000000-0000-0000-0000-0000000000d5';
+select ok(
+  (select phase = 'review' and carried_seconds >= 3600 from public.project_task_time_entries where task_id = '00000000-0000-0000-0000-0000000000d5' and profile_id = '00000000-0000-0000-0000-000000000101' and ended_at is null),
+  'moving to review keeps the session of who is working'
+);
+update public.project_tasks set status = 'in_progress' where id = '00000000-0000-0000-0000-0000000000d5';
+
+reset role;
+update public.project_task_time_entries set started_at = now() - interval '90 minutes' where task_id = '00000000-0000-0000-0000-0000000000d5' and profile_id = '00000000-0000-0000-0000-000000000101' and ended_at is null;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000101","email":"coord@example.com","role":"authenticated"}', true);
+select lives_ok($$ select public.set_task_timer('00000000-0000-0000-0000-0000000000d5', false) $$, 'pausing after the limit is accepted');
+select is(
+  (select seconds from public.project_task_time_entries where task_id = '00000000-0000-0000-0000-0000000000d5' and profile_id = '00000000-0000-0000-0000-000000000101' and auto_closed and ack_at is null),
+  3600,
+  'pausing by hand after the limit still counts only the limit'
+);
+select lives_ok($$ select public.set_task_timer('00000000-0000-0000-0000-0000000000d5', true) $$, 'the person starts the timer again from the card');
+select ok(
+  not exists (select 1 from public.project_task_time_entries where task_id = '00000000-0000-0000-0000-0000000000d5' and profile_id = '00000000-0000-0000-0000-000000000101' and auto_closed and ack_at is null),
+  'starting the timer again answers what was pending'
+);
+select public.set_task_timer('00000000-0000-0000-0000-0000000000d5', false);
+
+reset role;
+insert into public.project_task_time_entries (task_id, project_id, profile_id, phase, started_at)
+values ('00000000-0000-0000-0000-0000000000d5', '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-000000000101', 'work', now() - interval '3 hours');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000101","email":"coord@example.com","role":"authenticated"}', true);
+select public.close_my_expired_timers();
+select public.answer_timer_check((select id from public.project_task_time_entries where task_id = '00000000-0000-0000-0000-0000000000d5' and profile_id = '00000000-0000-0000-0000-000000000101' and auto_closed and ack_at is null), true);
+select is(
+  (select carried_seconds from public.project_task_time_entries where task_id = '00000000-0000-0000-0000-0000000000d5' and profile_id = '00000000-0000-0000-0000-000000000101' and ended_at is null),
+  0,
+  'resuming long after the pause starts a new session'
+);
+select public.set_task_timer('00000000-0000-0000-0000-0000000000d5', false);
+
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000102","email":"researcher@example.com","role":"authenticated"}', true);
+select throws_ok($$ select public.update_timer_checkin(30, 60) $$, 'P0001', 'coordinator_required', 'only a coordinator changes the timer limit');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000101","email":"coord@example.com","role":"authenticated"}', true);
+select throws_ok($$ select public.update_timer_checkin(0, 60) $$, 'P0001', 'invalid_timer_settings', 'the limit cannot be shorter than one minute');
+select lives_ok($$ select public.update_timer_checkin(480, 60) $$, 'a coordinator changes the timer limit');
+select ok(
+  (select timer_checkin_minutes = 480 and timer_checkin_since = now() from public.lab_settings where id = true),
+  'a new limit counts from the moment it is saved'
+);
+reset role;
+update public.lab_settings set timer_checkin_since = now() - interval '30 days' where id = true;
 
 delete from public.availability_slots where profile_id = '00000000-0000-0000-0000-000000000102';
 insert into public.availability_slots (profile_id, weekday, starts_at, ends_at, work_mode) values ('00000000-0000-0000-0000-000000000102', 1, '08:00', '10:00', 'onsite');
@@ -1289,10 +1395,7 @@ select ok(
 
 insert into public.project_task_time_entries (task_id, project_id, profile_id, phase, started_at)
 values ('00000000-0000-0000-0000-0000000000d5', '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-000000000101', 'work', now() - interval '5 hours');
-select is(private.pause_stale_timers(), 0, 'a timer on for a few hours is not closed');
-select is((select count(*)::int from public.notifications where type = 'task_timer_reminder' and recipient_id = '00000000-0000-0000-0000-000000000101'), 1, 'the person is reminded when the reminder time is reached');
-select private.pause_stale_timers();
-select is((select count(*)::int from public.notifications where type = 'task_timer_reminder' and recipient_id = '00000000-0000-0000-0000-000000000101'), 1, 'the reminder is sent only once per entry');
+select is(private.pause_stale_timers(), 0, 'a timer within the limit keeps running');
 
 insert into public.project_task_time_entries (task_id, project_id, profile_id, phase) values ('00000000-0000-0000-0000-0000000000d5', '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-000000000102', 'work');
 update public.profiles set is_active = false where id = '00000000-0000-0000-0000-000000000102';
