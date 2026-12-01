@@ -30,6 +30,8 @@ type Props = {
   maintenance: MaintenanceBlock[];
   periods: LabSchedulePeriod[];
   selectedId: string | null;
+  /** Projeto filtrado: as reservas dele ficam em destaque e as outras esmaecem (não somem, para a máquina não parecer livre). */
+  focusProjectId?: string;
   personName: (profileId: string) => string;
   formatRange: (interval: { starts_at: string; ends_at: string }) => string;
   onSelectBooking: (bookingId: string) => void;
@@ -51,7 +53,7 @@ function getBlockClassName(booking: EquipmentBooking, waiting: boolean) {
 const formatSlot = (minute: number) => `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
 
 // Um equipamento por linha e as horas na horizontal: o dia inteiro do laboratório numa tela.
-export function DayTimeline({ awaiting, bookings, dayStart, equipment, formatRange, maintenance, now, onSelectBooking, onSelectFree, periods, personName, selectedId }: Props) {
+export function DayTimeline({ awaiting, bookings, dayStart, equipment, formatRange, maintenance, now, onSelectBooking, onSelectFree, periods, personName, selectedId, focusProjectId }: Props) {
   const t = useT();
   const visible = bookings.filter(reservaApareceNaAgenda);
   const nowMinute = (now.getTime() - dayStart.getTime()) / 60000;
@@ -172,6 +174,7 @@ export function DayTimeline({ awaiting, bookings, dayStart, equipment, formatRan
                       className={[
                         "absolute inset-y-1 z-10 flex min-w-0 items-center gap-1 overflow-hidden rounded-md border border-dashed border-warning-dark bg-warning-soft px-1.5 text-left text-xs font-bold text-warning-dark",
                         selectedId === booking.id ? "ring-2 ring-primary" : "",
+                        focusProjectId && booking.project_id !== focusProjectId ? "opacity-40" : "",
                       ].join(" ")}
                       style={{ left: left(from), width: width(span.to - from) }}
                       onClick={() => onSelectBooking(booking.id)}
@@ -200,6 +203,7 @@ export function DayTimeline({ awaiting, bookings, dayStart, equipment, formatRan
                         "absolute inset-y-1 z-10 flex min-w-0 flex-col justify-center overflow-hidden rounded-md border px-1.5 text-left",
                         getBlockClassName(booking, waiting),
                         selectedId === booking.id ? "ring-2 ring-primary" : "",
+                        focusProjectId && booking.project_id !== focusProjectId ? "opacity-40" : "",
                       ].join(" ")}
                       style={{ left: left(inDay.from), width: width(inDay.to - inDay.from) }}
                       onClick={() => onSelectBooking(booking.id)}

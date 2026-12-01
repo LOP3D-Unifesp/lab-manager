@@ -745,7 +745,7 @@ export async function createEquipmentType(params: { name: string; name_en?: stri
 export async function listMaterials() {
   const { data, error } = await client()
     .from("materials")
-    .select("id, name, description, is_active")
+    .select("id, name, description, is_active, cooldown_minutes")
     .eq("is_active", true)
     .order("name");
   throwIfError(error);
@@ -761,13 +761,13 @@ export async function createMaterial(params: {
   const { data, error } = await client()
     .from("materials")
     .insert({ ...params, is_active: true })
-    .select("id, name, description, is_active")
+    .select("id, name, description, is_active, cooldown_minutes")
     .single();
   throwIfError(error);
   return data as Material;
 }
 
-const catalogMaterialSelect = "id, name, description, is_active, category, unit";
+const catalogMaterialSelect = "id, name, description, is_active, category, unit, cooldown_minutes";
 
 // Catálogo completo (inclui arquivados), para a aba Materiais do Inventário.
 export async function listCatalogMaterials() {
@@ -781,6 +781,7 @@ export async function createCatalogMaterial(params: {
   description: string | null;
   category: MaterialCategory;
   unit: MaterialUnit;
+  cooldown_minutes?: number;
 }) {
   const { data, error } = await client()
     .from("materials")
@@ -793,7 +794,7 @@ export async function createCatalogMaterial(params: {
 
 export async function updateCatalogMaterial(
   id: string,
-  params: { name: string; description: string | null; category: MaterialCategory; unit: MaterialUnit; is_active: boolean },
+  params: { name: string; description: string | null; category: MaterialCategory; unit: MaterialUnit; is_active: boolean; cooldown_minutes: number },
 ) {
   const { error } = await client().from("materials").update(params).eq("id", id);
   throwIfError(error);
@@ -925,8 +926,9 @@ export async function listBookings() {
       id, equipment_id, profile_id, material_id, spool_id, consumed_amount, project_id, project_name, starts_at, ends_at,
       estimated_duration_minutes, status, notes, cancelled_at, cancelled_by,
       rejected_reason, rejected_at, rejected_by, approved_at, approved_by, failure_reason, failure_notes, retry_of,
+      print_minutes, setup_minutes, buffer_minutes, cooldown_minutes, pickup_location,
       equipment:equipment!equipment_bookings_equipment_id_fkey(id, name, model, location, status, notes, type_id, asset_tag, created_at, updated_at, type:equipment_types(id, name, name_en, name_es, uses_material, is_active)),
-      material:materials!equipment_bookings_material_id_fkey(id, name, description, is_active),
+      material:materials!equipment_bookings_material_id_fkey(id, name, description, is_active, cooldown_minutes),
       approved_by_profile:profiles!equipment_bookings_approved_by_fkey(full_name),
       rejected_by_profile:profiles!equipment_bookings_rejected_by_fkey(full_name),
       cancelled_by_profile:profiles!equipment_bookings_cancelled_by_fkey(full_name),
@@ -949,6 +951,9 @@ export async function listMaintenanceBlocks() {
   return (data ?? []) as MaintenanceBlock[];
 }
 
+// Impressora: a duração é o tempo ocupado e `time` traz o detalhamento. Pontos do mesmo formulário.
+export type BookingTimeParams = { print: number; setup: number; buffer: number; cooldown: number };
+
 export async function createBooking(params: {
   equipmentId: string;
   materialId?: string | null;
@@ -957,6 +962,8 @@ export async function createBooking(params: {
   startsAt: string;
   durationMinutes: number;
   notes?: string | null;
+  time?: BookingTimeParams | null;
+  pickupLocation?: string | null;
 }) {
   const { data, error } = await client().rpc("create_booking", {
     p_equipment_id: params.equipmentId,
@@ -966,9 +973,20 @@ export async function createBooking(params: {
     p_starts_at: params.startsAt,
     p_estimated_duration_minutes: params.durationMinutes,
     p_notes: params.notes ?? undefined,
+    ...bookingTimeArgs(params),
   });
   throwIfError(error);
   return data as EquipmentBooking;
+}
+
+function bookingTimeArgs(params: { time?: BookingTimeParams | null; pickupLocation?: string | null }) {
+  return {
+    p_print_minutes: params.time?.print ?? undefined,
+    p_setup_minutes: params.time?.setup ?? undefined,
+    p_buffer_minutes: params.time?.buffer ?? undefined,
+    p_cooldown_minutes: params.time?.cooldown ?? undefined,
+    p_pickup_location: params.pickupLocation ?? undefined,
+  };
 }
 
 export async function updateBooking(
@@ -981,6 +999,8 @@ export async function updateBooking(
     startsAt: string;
     durationMinutes: number;
     notes?: string | null;
+    time?: BookingTimeParams | null;
+    pickupLocation?: string | null;
   },
 ) {
   const { data, error } = await client().rpc("update_booking", {
@@ -992,6 +1012,7 @@ export async function updateBooking(
     p_starts_at: params.startsAt,
     p_estimated_duration_minutes: params.durationMinutes,
     p_notes: params.notes ?? undefined,
+    ...bookingTimeArgs(params),
   });
   throwIfError(error);
   return data as EquipmentBooking;

@@ -89,11 +89,11 @@ function lines(notification: Pick<AppNotification, "type" | "params">): Array<st
     ];
   }
 
-  if (type === "booking_pending" || type === "booking_approved" || type === "booking_rejected" || type === "booking_cancelled" || type === "booking_failed") {
+  if (type === "booking_pending" || type === "booking_approved" || type === "booking_rejected" || type === "booking_cancelled" || type === "booking_failed" || type === "booking_reminder" || type === "booking_return") {
     return [
       text(params, "equipment"),
       // Nos avisos para a coordenação (pendente ou cancelada pela pessoa) interessa de quem é a reserva.
-      join(formatPeriod(params), text(params, "project"), type === "booking_approved" || type === "booking_rejected" ? null : text(params, "author")),
+      join(formatPeriod(params), text(params, "project"), type === "booking_approved" || type === "booking_rejected" || type === "booking_reminder" || type === "booking_return" ? null : text(params, "author")),
       reasonLine(params),
     ];
   }

@@ -71,14 +71,14 @@ isOneToOne: false
                   ]
                 },"equipment_bookings": {
                   Row: {
-                    "approved_at": string | null,"approved_by": string | null,"cancelled_at": string | null,"cancelled_by": string | null,"consumed_amount": number | null,"created_at": string,"ends_at": string,"equipment_id": string,"estimated_duration_minutes": number,"failure_notes": string | null,"failure_reason": string | null,"id": string,"material_id": string | null,"notes": string | null,"profile_id": string,"project_id": string | null,"project_name": string,"rejected_at": string | null,"rejected_by": string | null,"rejected_reason": string | null,"retry_of": string | null,"spool_id": string | null,"starts_at": string,"status": Database["public"]['Enums']["booking_status"],"updated_at": string
+                    "approved_at": string | null,"approved_by": string | null,"buffer_minutes": number | null,"cancelled_at": string | null,"cancelled_by": string | null,"consumed_amount": number | null,"cooldown_minutes": number | null,"created_at": string,"ends_at": string,"equipment_id": string,"estimated_duration_minutes": number,"failure_notes": string | null,"failure_reason": string | null,"id": string,"material_id": string | null,"notes": string | null,"pickup_location": string | null,"print_minutes": number | null,"profile_id": string,"project_id": string | null,"project_name": string,"rejected_at": string | null,"rejected_by": string | null,"rejected_reason": string | null,"reminded_at": string | null,"retry_of": string | null,"return_reminded_at": string | null,"setup_minutes": number | null,"spool_id": string | null,"starts_at": string,"status": Database["public"]['Enums']["booking_status"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "approved_at"?: string | null,"approved_by"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"consumed_amount"?: number | null,"created_at"?: string,"ends_at": string,"equipment_id": string,"estimated_duration_minutes": number,"failure_notes"?: string | null,"failure_reason"?: string | null,"id"?: string,"material_id"?: string | null,"notes"?: string | null,"profile_id": string,"project_id"?: string | null,"project_name": string,"rejected_at"?: string | null,"rejected_by"?: string | null,"rejected_reason"?: string | null,"retry_of"?: string | null,"spool_id"?: string | null,"starts_at": string,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string
+                    "approved_at"?: string | null,"approved_by"?: string | null,"buffer_minutes"?: number | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"consumed_amount"?: number | null,"cooldown_minutes"?: number | null,"created_at"?: string,"ends_at": string,"equipment_id": string,"estimated_duration_minutes": number,"failure_notes"?: string | null,"failure_reason"?: string | null,"id"?: string,"material_id"?: string | null,"notes"?: string | null,"pickup_location"?: string | null,"print_minutes"?: number | null,"profile_id": string,"project_id"?: string | null,"project_name": string,"rejected_at"?: string | null,"rejected_by"?: string | null,"rejected_reason"?: string | null,"reminded_at"?: string | null,"retry_of"?: string | null,"return_reminded_at"?: string | null,"setup_minutes"?: number | null,"spool_id"?: string | null,"starts_at": string,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string
                   }
                   Update: {
-                    "approved_at"?: string | null,"approved_by"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"consumed_amount"?: number | null,"created_at"?: string,"ends_at"?: string,"equipment_id"?: string,"estimated_duration_minutes"?: number,"failure_notes"?: string | null,"failure_reason"?: string | null,"id"?: string,"material_id"?: string | null,"notes"?: string | null,"profile_id"?: string,"project_id"?: string | null,"project_name"?: string,"rejected_at"?: string | null,"rejected_by"?: string | null,"rejected_reason"?: string | null,"retry_of"?: string | null,"spool_id"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string
+                    "approved_at"?: string | null,"approved_by"?: string | null,"buffer_minutes"?: number | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"consumed_amount"?: number | null,"cooldown_minutes"?: number | null,"created_at"?: string,"ends_at"?: string,"equipment_id"?: string,"estimated_duration_minutes"?: number,"failure_notes"?: string | null,"failure_reason"?: string | null,"id"?: string,"material_id"?: string | null,"notes"?: string | null,"pickup_location"?: string | null,"print_minutes"?: number | null,"profile_id"?: string,"project_id"?: string | null,"project_name"?: string,"rejected_at"?: string | null,"rejected_by"?: string | null,"rejected_reason"?: string | null,"reminded_at"?: string | null,"retry_of"?: string | null,"return_reminded_at"?: string | null,"setup_minutes"?: number | null,"spool_id"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -413,14 +413,14 @@ isOneToOne: false
                   ]
                 },"materials": {
                   Row: {
-                    "category": Database["public"]['Enums']["material_category"],"created_at": string,"description": string | null,"id": string,"is_active": boolean,"name": string,"unit": string,"updated_at": string
+                    "category": Database["public"]['Enums']["material_category"],"cooldown_minutes": number,"created_at": string,"description": string | null,"id": string,"is_active": boolean,"name": string,"unit": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "category"?: Database["public"]['Enums']["material_category"],"created_at"?: string,"description"?: string | null,"id"?: string,"is_active"?: boolean,"name": string,"unit"?: string,"updated_at"?: string
+                    "category"?: Database["public"]['Enums']["material_category"],"cooldown_minutes"?: number,"created_at"?: string,"description"?: string | null,"id"?: string,"is_active"?: boolean,"name": string,"unit"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "category"?: Database["public"]['Enums']["material_category"],"created_at"?: string,"description"?: string | null,"id"?: string,"is_active"?: boolean,"name"?: string,"unit"?: string,"updated_at"?: string
+                    "category"?: Database["public"]['Enums']["material_category"],"cooldown_minutes"?: number,"created_at"?: string,"description"?: string | null,"id"?: string,"is_active"?: boolean,"name"?: string,"unit"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -928,9 +928,11 @@ isOneToOne: false
 { Args: { "p_booking_id": string }; Returns: {
               "approved_at": string | null,
 "approved_by": string | null,
+"buffer_minutes": number | null,
 "cancelled_at": string | null,
 "cancelled_by": string | null,
 "consumed_amount": number | null,
+"cooldown_minutes": number | null,
 "created_at": string,
 "ends_at": string,
 "equipment_id": string,
@@ -940,13 +942,18 @@ isOneToOne: false
 "id": string,
 "material_id": string | null,
 "notes": string | null,
+"pickup_location": string | null,
+"print_minutes": number | null,
 "profile_id": string,
 "project_id": string | null,
 "project_name": string,
 "rejected_at": string | null,
 "rejected_by": string | null,
 "rejected_reason": string | null,
+"reminded_at": string | null,
 "retry_of": string | null,
+"return_reminded_at": string | null,
+"setup_minutes": number | null,
 "spool_id": string | null,
 "starts_at": string,
 "status": Database["public"]['Enums']["booking_status"],
@@ -1001,12 +1008,14 @@ isOneToOne: false
 { Args: { "p_function_url": string,"p_secret": string }; Returns: undefined
                            },
 "create_booking":
-{ Args: { "p_equipment_id": string,"p_estimated_duration_minutes": number,"p_material_id"?: string,"p_notes"?: string,"p_project_id": string,"p_spool_id"?: string,"p_starts_at": string }; Returns: {
+{ Args: { "p_buffer_minutes"?: number,"p_cooldown_minutes"?: number,"p_equipment_id": string,"p_estimated_duration_minutes": number,"p_material_id"?: string,"p_notes"?: string,"p_pickup_location"?: string,"p_print_minutes"?: number,"p_project_id": string,"p_setup_minutes"?: number,"p_spool_id"?: string,"p_starts_at": string }; Returns: {
               "approved_at": string | null,
 "approved_by": string | null,
+"buffer_minutes": number | null,
 "cancelled_at": string | null,
 "cancelled_by": string | null,
 "consumed_amount": number | null,
+"cooldown_minutes": number | null,
 "created_at": string,
 "ends_at": string,
 "equipment_id": string,
@@ -1016,13 +1025,18 @@ isOneToOne: false
 "id": string,
 "material_id": string | null,
 "notes": string | null,
+"pickup_location": string | null,
+"print_minutes": number | null,
 "profile_id": string,
 "project_id": string | null,
 "project_name": string,
 "rejected_at": string | null,
 "rejected_by": string | null,
 "rejected_reason": string | null,
+"reminded_at": string | null,
 "retry_of": string | null,
+"return_reminded_at": string | null,
+"setup_minutes": number | null,
 "spool_id": string | null,
 "starts_at": string,
 "status": Database["public"]['Enums']["booking_status"],
@@ -1108,9 +1122,11 @@ isOneToOne: false
 { Args: { "p_booking_id": string,"p_extra_minutes": number }; Returns: {
               "approved_at": string | null,
 "approved_by": string | null,
+"buffer_minutes": number | null,
 "cancelled_at": string | null,
 "cancelled_by": string | null,
 "consumed_amount": number | null,
+"cooldown_minutes": number | null,
 "created_at": string,
 "ends_at": string,
 "equipment_id": string,
@@ -1120,13 +1136,18 @@ isOneToOne: false
 "id": string,
 "material_id": string | null,
 "notes": string | null,
+"pickup_location": string | null,
+"print_minutes": number | null,
 "profile_id": string,
 "project_id": string | null,
 "project_name": string,
 "rejected_at": string | null,
 "rejected_by": string | null,
 "rejected_reason": string | null,
+"reminded_at": string | null,
 "retry_of": string | null,
+"return_reminded_at": string | null,
+"setup_minutes": number | null,
 "spool_id": string | null,
 "starts_at": string,
 "status": Database["public"]['Enums']["booking_status"],
@@ -1162,9 +1183,11 @@ isOneToOne: false
 { Args: { "p_booking_id": string,"p_failed_booking_id": string }; Returns: {
               "approved_at": string | null,
 "approved_by": string | null,
+"buffer_minutes": number | null,
 "cancelled_at": string | null,
 "cancelled_by": string | null,
 "consumed_amount": number | null,
+"cooldown_minutes": number | null,
 "created_at": string,
 "ends_at": string,
 "equipment_id": string,
@@ -1174,13 +1197,18 @@ isOneToOne: false
 "id": string,
 "material_id": string | null,
 "notes": string | null,
+"pickup_location": string | null,
+"print_minutes": number | null,
 "profile_id": string,
 "project_id": string | null,
 "project_name": string,
 "rejected_at": string | null,
 "rejected_by": string | null,
 "rejected_reason": string | null,
+"reminded_at": string | null,
 "retry_of": string | null,
+"return_reminded_at": string | null,
+"setup_minutes": number | null,
 "spool_id": string | null,
 "starts_at": string,
 "status": Database["public"]['Enums']["booking_status"],
@@ -1207,9 +1235,11 @@ isOneToOne: false
 { Args: { "p_amount": number,"p_booking_id": string }; Returns: {
               "approved_at": string | null,
 "approved_by": string | null,
+"buffer_minutes": number | null,
 "cancelled_at": string | null,
 "cancelled_by": string | null,
 "consumed_amount": number | null,
+"cooldown_minutes": number | null,
 "created_at": string,
 "ends_at": string,
 "equipment_id": string,
@@ -1219,13 +1249,18 @@ isOneToOne: false
 "id": string,
 "material_id": string | null,
 "notes": string | null,
+"pickup_location": string | null,
+"print_minutes": number | null,
 "profile_id": string,
 "project_id": string | null,
 "project_name": string,
 "rejected_at": string | null,
 "rejected_by": string | null,
 "rejected_reason": string | null,
+"reminded_at": string | null,
 "retry_of": string | null,
+"return_reminded_at": string | null,
+"setup_minutes": number | null,
 "spool_id": string | null,
 "starts_at": string,
 "status": Database["public"]['Enums']["booking_status"],
@@ -1247,9 +1282,11 @@ isOneToOne: false
 { Args: { "p_booking_id": string,"p_reason"?: string }; Returns: {
               "approved_at": string | null,
 "approved_by": string | null,
+"buffer_minutes": number | null,
 "cancelled_at": string | null,
 "cancelled_by": string | null,
 "consumed_amount": number | null,
+"cooldown_minutes": number | null,
 "created_at": string,
 "ends_at": string,
 "equipment_id": string,
@@ -1259,13 +1296,18 @@ isOneToOne: false
 "id": string,
 "material_id": string | null,
 "notes": string | null,
+"pickup_location": string | null,
+"print_minutes": number | null,
 "profile_id": string,
 "project_id": string | null,
 "project_name": string,
 "rejected_at": string | null,
 "rejected_by": string | null,
 "rejected_reason": string | null,
+"reminded_at": string | null,
 "retry_of": string | null,
+"return_reminded_at": string | null,
+"setup_minutes": number | null,
 "spool_id": string | null,
 "starts_at": string,
 "status": Database["public"]['Enums']["booking_status"],
@@ -1339,9 +1381,11 @@ isOneToOne: false
 { Args: { "p_booking_id": string,"p_notes"?: string,"p_reason": string }; Returns: {
               "approved_at": string | null,
 "approved_by": string | null,
+"buffer_minutes": number | null,
 "cancelled_at": string | null,
 "cancelled_by": string | null,
 "consumed_amount": number | null,
+"cooldown_minutes": number | null,
 "created_at": string,
 "ends_at": string,
 "equipment_id": string,
@@ -1351,13 +1395,18 @@ isOneToOne: false
 "id": string,
 "material_id": string | null,
 "notes": string | null,
+"pickup_location": string | null,
+"print_minutes": number | null,
 "profile_id": string,
 "project_id": string | null,
 "project_name": string,
 "rejected_at": string | null,
 "rejected_by": string | null,
 "rejected_reason": string | null,
+"reminded_at": string | null,
 "retry_of": string | null,
+"return_reminded_at": string | null,
+"setup_minutes": number | null,
 "spool_id": string | null,
 "starts_at": string,
 "status": Database["public"]['Enums']["booking_status"],
@@ -1394,9 +1443,11 @@ isOneToOne: false
 { Args: { "p_booking_id": string,"p_status": Database["public"]['Enums']["booking_status"] }; Returns: {
               "approved_at": string | null,
 "approved_by": string | null,
+"buffer_minutes": number | null,
 "cancelled_at": string | null,
 "cancelled_by": string | null,
 "consumed_amount": number | null,
+"cooldown_minutes": number | null,
 "created_at": string,
 "ends_at": string,
 "equipment_id": string,
@@ -1406,13 +1457,18 @@ isOneToOne: false
 "id": string,
 "material_id": string | null,
 "notes": string | null,
+"pickup_location": string | null,
+"print_minutes": number | null,
 "profile_id": string,
 "project_id": string | null,
 "project_name": string,
 "rejected_at": string | null,
 "rejected_by": string | null,
 "rejected_reason": string | null,
+"reminded_at": string | null,
 "retry_of": string | null,
+"return_reminded_at": string | null,
+"setup_minutes": number | null,
 "spool_id": string | null,
 "starts_at": string,
 "status": Database["public"]['Enums']["booking_status"],
@@ -1568,12 +1624,14 @@ isOneToOne: false
         isSetofReturn: false
       } },
 "update_booking":
-{ Args: { "p_booking_id": string,"p_equipment_id": string,"p_estimated_duration_minutes": number,"p_material_id"?: string,"p_notes"?: string,"p_project_id": string,"p_spool_id"?: string,"p_starts_at": string }; Returns: {
+{ Args: { "p_booking_id": string,"p_buffer_minutes"?: number,"p_cooldown_minutes"?: number,"p_equipment_id": string,"p_estimated_duration_minutes": number,"p_material_id"?: string,"p_notes"?: string,"p_pickup_location"?: string,"p_print_minutes"?: number,"p_project_id": string,"p_setup_minutes"?: number,"p_spool_id"?: string,"p_starts_at": string }; Returns: {
               "approved_at": string | null,
 "approved_by": string | null,
+"buffer_minutes": number | null,
 "cancelled_at": string | null,
 "cancelled_by": string | null,
 "consumed_amount": number | null,
+"cooldown_minutes": number | null,
 "created_at": string,
 "ends_at": string,
 "equipment_id": string,
@@ -1583,13 +1641,18 @@ isOneToOne: false
 "id": string,
 "material_id": string | null,
 "notes": string | null,
+"pickup_location": string | null,
+"print_minutes": number | null,
 "profile_id": string,
 "project_id": string | null,
 "project_name": string,
 "rejected_at": string | null,
 "rejected_by": string | null,
 "rejected_reason": string | null,
+"reminded_at": string | null,
 "retry_of": string | null,
+"return_reminded_at": string | null,
+"setup_minutes": number | null,
 "spool_id": string | null,
 "starts_at": string,
 "status": Database["public"]['Enums']["booking_status"],

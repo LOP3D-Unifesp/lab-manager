@@ -48,6 +48,8 @@ describe("uso dos equipamentos", () => {
 
   it("calcula horas e soma por equipamento", () => {
     expect(bookingHours(list[0])).toBe(2.5);
+    // Com o tempo de impressão, preparo, folga e resfriamento não contam como uso.
+    expect(bookingHours({ ...list[0], print_minutes: 45 })).toBe(0.75);
     expect(sumHours(filterUsageInPeriod(list, range))).toBe(3.5);
     expect(usageByEquipment(filterUsageInPeriod(list, range), "?")).toEqual([{ name: "Impressora A", hours: 3.5, count: 2 }]);
   });

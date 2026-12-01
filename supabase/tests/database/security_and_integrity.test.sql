@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(561);
+select plan(579);
 
 -- Keep the suite repeatable even after a developer has completed the local wizard.
 update public.lab_settings
@@ -3125,6 +3125,155 @@ select is(
   ]) as f),
   false,
   'visitors cannot call the failure functions'
+);
+
+
+-- Tempo de máquina ocupada: detalhamento, local da peça, vários dias, resfriamento do material e lembretes.
+set local role postgres;
+insert into public.projects (id, name, created_by) values ('00000000-0000-0000-0000-0000000000d1', 'pgtap tempo ocupado', '00000000-0000-0000-0000-000000000101');
+insert into public.project_members (project_id, profile_id) values ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-000000000102');
+insert into public.equipment
+select (jsonb_populate_record(e, jsonb_build_object('id', '00000000-0000-0000-0000-00000000be04', 'name', 'pgtap scanner', 'status', 'active', 'type_id', (select id from public.equipment_types where name = 'Scanner 3D')))).*
+from public.equipment e where e.id = '20000000-0000-0000-0000-000000000001';
+set local role authenticated;
+select pg_temp.act_as('102');
+select lives_ok(
+  $$ select public.create_booking(
+    '20000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000d1', now() + interval '50 days', 90,
+    '30000000-0000-0000-0000-000000000001', null, null, 45, 30, 5, 10, null
+  ) $$,
+  'a print booking keeps the breakdown that adds up to the occupied time'
+);
+select is(
+  (select estimated_duration_minutes || '|' || print_minutes || '|' || setup_minutes || '|' || buffer_minutes || '|' || cooldown_minutes
+   from public.equipment_bookings where starts_at > now() + interval '49 days' and starts_at < now() + interval '51 days' and equipment_id = '20000000-0000-0000-0000-000000000001'),
+  '90|45|30|5|10',
+  'the total and the parts are stored'
+);
+select throws_ok(
+  $$ select public.create_booking(
+    '20000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000d1', now() + interval '52 days', 120,
+    '30000000-0000-0000-0000-000000000001', null, null, 45, 30, 5, 10, null
+  ) $$,
+  'P0001', 'invalid_duration',
+  'the parts must add up to the total, rounded up to half an hour'
+);
+select throws_ok(
+  $$ select public.create_booking(
+    '20000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000d1', now() + interval '53 days', 1470,
+    '30000000-0000-0000-0000-000000000001'
+  ) $$,
+  'P0001', 'invalid_duration',
+  'a printer booking without the breakdown stays at 24 hours'
+);
+select throws_ok(
+  $$ select public.create_booking(
+    '20000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000d1', now() + interval '54 days', 1560,
+    '30000000-0000-0000-0000-000000000001', null, null, 1500, 0, 0, 0, null
+  ) $$,
+  'P0001', 'invalid_duration',
+  'a single print is limited to 24 hours'
+);
+select throws_ok(
+  $$ select public.create_booking(
+    '00000000-0000-0000-0000-00000000be04', '00000000-0000-0000-0000-0000000000d1', now() + interval '55 days', 60,
+    null, null, null, 30, 30, 0, 0, null
+  ) $$,
+  'P0001', 'invalid_duration',
+  'equipment that does not print has no print breakdown'
+);
+select lives_ok(
+  $$ select public.create_booking(
+    '00000000-0000-0000-0000-00000000be04', '00000000-0000-0000-0000-0000000000d1', now() + interval '56 days', 4320
+  ) $$,
+  'equipment that does not print can be booked for several days'
+);
+select throws_ok(
+  $$ select public.create_booking(
+    '00000000-0000-0000-0000-00000000be04', '00000000-0000-0000-0000-0000000000d1', now() + interval '70 days', 43230
+  ) $$,
+  'P0001', 'invalid_duration',
+  'a booking is limited to 30 days'
+);
+select lives_ok(
+  $$ select public.create_booking(
+    '20000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000d1', now() + interval '60 days', 60,
+    '30000000-0000-0000-0000-000000000001', null, null, 30, 30, 0, 0, '  prateleira azul  '
+  ) $$,
+  'a print booking records where the part is left'
+);
+select is(
+  (select pickup_location from public.equipment_bookings where starts_at > now() + interval '59 days' and starts_at < now() + interval '61 days' and equipment_id = '20000000-0000-0000-0000-000000000001'),
+  'prateleira azul',
+  'the pickup location is trimmed'
+);
+select pg_temp.act_as('101');
+select lives_ok(
+  $$ update public.materials set cooldown_minutes = 60 where id = '30000000-0000-0000-0000-000000000001' $$,
+  'the coordinator sets the cooling time of a material'
+);
+select throws_ok(
+  $$ update public.materials set cooldown_minutes = 2000 where id = '30000000-0000-0000-0000-000000000001' $$,
+  '23514',
+  null,
+  'the cooling time is limited to 24 hours'
+);
+select pg_temp.act_as('102');
+select lives_ok(
+  $$ update public.materials set cooldown_minutes = 5 where id = '30000000-0000-0000-0000-000000000001' $$,
+  'a researcher update of the cooling time is silently ignored'
+);
+set local role postgres;
+select is(
+  (select cooldown_minutes from public.materials where id = '30000000-0000-0000-0000-000000000001'),
+  60,
+  'a researcher cannot change the cooling time'
+);
+
+set local role postgres;
+insert into public.equipment
+select (jsonb_populate_record(e, jsonb_build_object('id', v.id::uuid, 'name', v.name, 'status', 'active'))).*
+from public.equipment e, (values
+  ('00000000-0000-0000-0000-00000000be02', 'pgtap lembrete a'),
+  ('00000000-0000-0000-0000-00000000be03', 'pgtap lembrete b')
+) as v(id, name)
+where e.id = '20000000-0000-0000-0000-000000000001';
+insert into public.equipment_bookings (id, equipment_id, profile_id, project_name, starts_at, ends_at, estimated_duration_minutes, status, created_at)
+values
+  ('00000000-0000-0000-0000-00000000bc01', '00000000-0000-0000-0000-00000000be02', '00000000-0000-0000-0000-000000000102', 'pgtap lembrete',
+   now() + interval '30 minutes', now() + interval '90 minutes', 60, 'approved', now() - interval '2 hours'),
+  ('00000000-0000-0000-0000-00000000bc02', '00000000-0000-0000-0000-00000000be03', '00000000-0000-0000-0000-000000000102', 'pgtap de ultima hora',
+   now() + interval '30 minutes', now() + interval '90 minutes', 60, 'approved', now()),
+  ('00000000-0000-0000-0000-00000000bc03', '00000000-0000-0000-0000-00000000be04', '00000000-0000-0000-0000-000000000102', 'pgtap devolucao',
+   now() - interval '1 day', now() + interval '2 hours', 1560, 'in_progress', now() - interval '3 days');
+-- Sem usuário logado, como no agendador: o aviso não é descartado por ser de quem age.
+select set_config('request.jwt.claims', '', true);
+-- Testes anteriores podem ter silenciado avisos desta pessoa.
+delete from public.notification_preferences where profile_id = '00000000-0000-0000-0000-000000000102';
+select private.send_booking_reminders();
+select private.send_booking_reminders();
+select is(
+  (select count(*)::int from public.notifications where entity_id = '00000000-0000-0000-0000-00000000bc01' and type = 'booking_reminder' and recipient_id = '00000000-0000-0000-0000-000000000102'),
+  1,
+  'the owner is reminded once to bring the sliced file an hour before'
+);
+select is(
+  (select count(*)::int from public.notifications where entity_id = '00000000-0000-0000-0000-00000000bc02' and type = 'booking_reminder'),
+  0,
+  'a booking made less than an hour ahead gets no reminder'
+);
+select is(
+  (select count(*)::int from public.notifications where entity_id = '00000000-0000-0000-0000-00000000bc03' and type = 'booking_return' and recipient_id = '00000000-0000-0000-0000-000000000102'),
+  1,
+  'a booking of more than a day reminds the owner to return it'
+);
+select is(
+  (select bool_or(has_function_privilege('anon', f, 'execute')) from unnest(array[
+    'public.create_booking(uuid,uuid,timestamptz,integer,uuid,text,uuid,integer,integer,integer,integer,text)',
+    'public.update_booking(uuid,uuid,uuid,timestamptz,integer,uuid,text,uuid,integer,integer,integer,integer,text)'
+  ]) as f),
+  false,
+  'visitors cannot book'
 );
 
 select * from finish();

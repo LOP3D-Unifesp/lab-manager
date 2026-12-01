@@ -8,6 +8,8 @@ const TEXTS = {
   booking_rejected: { pt: "Reserva recusada", en: "Booking rejected", es: "Reserva rechazada" },
   booking_cancelled: { pt: "Reserva cancelada", en: "Booking cancelled", es: "Reserva cancelada" },
   booking_failed: { pt: "Impressão falhou", en: "Print failed", es: "La impresión falló" },
+  booking_reminder: { pt: "Leve o arquivo fatiado", en: "Bring the sliced file", es: "Lleva el archivo laminado" },
+  booking_return: { pt: "Hora de devolver", en: "Time to return it", es: "Hora de devolver" },
   request_new: { pt: "Novo chamado de manutenção", en: "New maintenance request", es: "Nueva solicitud de mantenimiento" },
   request_urgent: { pt: "Chamado urgente", en: "Urgent maintenance request", es: "Solicitud urgente de mantenimiento" },
   request_resolved: { pt: "Chamado resolvido", en: "Maintenance request resolved", es: "Solicitud de mantenimiento resuelta" },
@@ -163,8 +165,8 @@ function bodyLines(type, params) {
     ];
   }
 
-  if (["booking_pending", "booking_approved", "booking_rejected", "booking_cancelled", "booking_failed"].includes(type)) {
-    const showAuthor = type !== "booking_approved" && type !== "booking_rejected";
+  if (["booking_pending", "booking_approved", "booking_rejected", "booking_cancelled", "booking_failed", "booking_reminder", "booking_return"].includes(type)) {
+    const showAuthor = type !== "booking_approved" && type !== "booking_rejected" && type !== "booking_reminder" && type !== "booking_return";
     return [
       text(params, "equipment"),
       join(formatPeriod(params), text(params, "project"), showAuthor ? text(params, "author") : null),

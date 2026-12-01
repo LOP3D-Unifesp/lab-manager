@@ -19,7 +19,10 @@ export function countsAsUsage(booking: Pick<EquipmentBooking, "status">) {
   return USAGE_STATUSES.includes(booking.status);
 }
 
-export function bookingHours(booking: Pick<EquipmentBooking, "starts_at" | "ends_at">) {
+// Horas de uso. Com o tempo de impressão da reserva, conta só ele: preparo, folga e resfriamento ocupam a máquina,
+// mas não são uso. Reservas sem o detalhamento contam o período todo.
+export function bookingHours(booking: Pick<EquipmentBooking, "starts_at" | "ends_at"> & { print_minutes?: number | null }) {
+  if (booking.print_minutes) return booking.print_minutes / 60;
   const ms = new Date(booking.ends_at).getTime() - new Date(booking.starts_at).getTime();
   return Math.max(0, ms) / (60 * 60 * 1000);
 }

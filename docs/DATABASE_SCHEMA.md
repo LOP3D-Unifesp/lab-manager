@@ -105,6 +105,7 @@ Status do MVP implementado:
 | `20261021_task_timer_checkin` | Pausa automática com resposta: `lab_settings.timer_checkin_minutes` (60) e `timer_checkin_since` substituem o aviso e o limite em horas (colunas antigas sem uso); `project_task_time_entries.ack_at`; a rotina roda a cada minuto, encerra no limite e avisa; RPCs `close_my_expired_timers`, `answer_timer_check` e `update_timer_checkin`. O limite novo vale a partir de quando é salvo, sem corte retroativo. `project_task_time_entries.carried_seconds` guarda o que a pessoa já tinha contado sem parar (sessão atual, só para exibição): segue ao continuar em até 10 minutos e ao trocar entre andamento e revisão. |
 | `20261022_personal_task_order` | `task_board_orders`: a ordem manual dos cartoes passa a ser de cada pessoa (secao 3.22). |
 | `20261023_booking_failures` | `equipment_bookings.failure_reason`, `failure_notes` e `retry_of`; quem reservou passa a iniciar e encerrar a propria reserva (`set_booking_status`); RPCs `report_booking_failure`, `link_booking_retry` e `extend_booking`; aviso `booking_failed` (secao 3.23). |
+| `20261024_booking_occupied_time` | `materials.cooldown_minutes`; `equipment_bookings.print_minutes`, `setup_minutes`, `buffer_minutes`, `cooldown_minutes`, `pickup_location`; `create_booking` e `update_booking` aceitam o detalhamento; reservas de ate 30 dias fora das impressoras; lembretes `booking_reminder` e `booking_return` (secao 3.24). |
 
 Resumo dos objetos que mais mudam o entendimento do schema:
 
@@ -1207,7 +1208,7 @@ Finalidade: historico e "lido" no banco (valem em qualquer aparelho), aviso com 
 O texto nao e guardado: so o tipo e os dados do evento (`params`), e o cliente monta a frase na lingua de quem le.
 
 - `notifications`: `recipient_id` (`ON DELETE CASCADE`), `type` (`booking_pending`, `booking_approved`,
-  `booking_rejected`, `booking_cancelled`, `booking_failed`, `request_new`, `request_resolved`, `request_status`, `feedback_new`,
+  `booking_rejected`, `booking_cancelled`, `booking_failed`, `booking_reminder`, `booking_return`, `request_new`, `request_resolved`, `request_status`, `feedback_new`,
   `purchase_new`, `purchase_status`, `project_join_request`, `project_join_decision`, `task_assigned`,
   `task_timer_reminder`, `task_status`, `task_comment`, `task_mention`), `params` (jsonb), `link`
   (caminho do app), `entity_id`, `created_at` e `read_at`. Cada pessoa le e apaga as proprias e so altera `read_at`
@@ -1287,6 +1288,20 @@ projeto decidem. `projects` e `project_members` continuam legiveis so por membro
   fim depois de agora e sem conflito com reservas ou manutencao. Perfis com `requires_booking_approval` dependem da
   coordenacao.
 - A falha gera `booking_failed` para a coordenacao e para o dono (quem fez a acao nao recebe).
+
+### 3.24 Tempo de maquina ocupada, local da peca e lembretes
+
+- `materials.cooldown_minutes` (0 a 1440): resfriamento sugerido na reserva.
+- `equipment_bookings.estimated_duration_minutes` segue sendo o total ocupado (`ends_at` = inicio + total, em meias horas).
+  Nas impressoras, `print_minutes` (tempo do fatiador), `setup_minutes`, `buffer_minutes` e `cooldown_minutes` detalham esse
+  total, que e a soma arredondada para cima em meias horas. Reservas antigas ficam com o detalhamento nulo.
+- `private.check_booking_duration`: sem detalhamento, ate 24h na impressora e 30 dias nos demais equipamentos; com
+  detalhamento (so impressora), impressao ate 24h e total ate 48h. Detalhamento fora da soma e recusado (`invalid_duration`).
+- `pickup_location`: onde a peca pronta e deixada (ate 200 caracteres), opcional.
+- `extend_booking` respeita o limite do equipamento e soma o acrescimo a `print_minutes`.
+- `private.send_booking_reminders()` roda a cada 5 minutos (`pg_cron`): `booking_reminder` 1h antes do inicio, nas
+  impressoras com reserva feita com mais de 1h de antecedencia; `booking_return` 3h antes do fim das reservas de mais de 24h.
+  `reminded_at` e `return_reminded_at` evitam repetir; mudar o horario libera o lembrete de novo.
 
 ## 4. Relacionamentos principais
 
