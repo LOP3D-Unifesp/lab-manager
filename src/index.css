@@ -14,6 +14,8 @@
   --c-warning-soft: 255 247 209;
   --c-background: 248 250 252;
   --c-surface: 255 255 255;
+  /* Fundo das colunas dos quadros: um tom abaixo da página, para os cartões se destacarem. */
+  --c-column: 233 239 245;
   --c-border: 219 227 234;
   --c-text: 16 32 51;
   --c-muted: 95 107 122;
@@ -48,6 +50,7 @@
   --c-warning-soft: 56 44 6;
   --c-background: 11 18 32;
   --c-surface: 17 27 46;
+  --c-column: 6 11 22;
   --c-border: 38 52 77;
   --c-text: 232 238 247;
   --c-muted: 154 169 189;

@@ -17,6 +17,7 @@ export default {
         "warning-soft": "rgb(var(--c-warning-soft) / <alpha-value>)",
         background: "rgb(var(--c-background) / <alpha-value>)",
         surface: "rgb(var(--c-surface) / <alpha-value>)",
+        column: "rgb(var(--c-column) / <alpha-value>)",
         border: "rgb(var(--c-border) / <alpha-value>)",
         text: "rgb(var(--c-text) / <alpha-value>)",
         muted: "rgb(var(--c-muted) / <alpha-value>)",

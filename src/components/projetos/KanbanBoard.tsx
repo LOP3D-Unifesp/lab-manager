@@ -193,7 +193,7 @@ export function KanbanBoard({ canDelete, onArchive, onDelete, onDragChange, onMo
           }}
           className={[
             "flex min-h-40 flex-col gap-3 rounded-lg border p-3 transition [scroll-snap-align:start]",
-            destino?.status === column.value ? "border-primary bg-primary-soft" : "border-border bg-background",
+            destino?.status === column.value ? "border-primary bg-primary-soft" : "border-transparent bg-column",
           ].join(" ")}
         >
           <header className="flex items-center justify-between">
@@ -243,9 +243,16 @@ export function KanbanBoard({ canDelete, onArchive, onDelete, onDragChange, onMo
               >
                 {marcaAntes ? <span aria-hidden="true" className="pointer-events-none absolute -top-2 left-0 right-0 h-1 rounded-full bg-primary" /> : null}
                 {marcaFim ? <span aria-hidden="true" className="pointer-events-none absolute -bottom-2 left-0 right-0 h-1 rounded-full bg-primary" /> : null}
+                {/* Nos quadros que misturam projetos, o projeto é o cabeçalho do cartão. */}
+                {showProject && task.project_name ? (
+                  <p className="flex min-w-0 items-center gap-2 border-b border-border pb-2 text-sm font-semibold text-text">
+                    <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: getProjectColor(task.project_id) }} />
+                    <span className="truncate" title={task.project_name}>{task.project_name}</span>
+                  </p>
+                ) : null}
                 {/* Um toque leva o cartão à coluna vizinha, sem arrastar nem abrir a tarefa. */}
                 {arquivada ? null : (
-                  <div className="-mx-1.5 -mt-1 flex justify-between gap-2">
+                  <div className="-mx-1.5 -my-1 flex justify-between gap-2">
                     {stepButtons[task.status].map((step) => {
                       const acao = t(step.label);
                       const colunaDestino = getTaskStatusLabel(step.to);
@@ -257,7 +264,7 @@ export function KanbanBoard({ canDelete, onArchive, onDelete, onDragChange, onMo
                           title={t("tasks.stepHint", { column: colunaDestino })}
                           className={[
                             "inline-flex min-h-9 items-center gap-1.5 rounded-md px-1.5 text-sm transition hover:bg-background hover:text-primary",
-                            step.forward ? "ml-auto flex-row-reverse font-semibold text-text" : "text-muted",
+                            step.forward ? "ml-auto flex-row-reverse font-semibold text-primary-dark" : "text-muted",
                           ].join(" ")}
                           onClick={() => onMove(task, step.to)}
                         >
@@ -308,22 +315,12 @@ export function KanbanBoard({ canDelete, onArchive, onDelete, onDragChange, onMo
                     {t("tasks.archivedBadge")}
                   </span>
                 ) : null}
-                {(showProject && task.project_name) || task.due_on ? (
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    {showProject && task.project_name ? (
-                      <span className="flex min-w-0 max-w-full items-center gap-1.5 text-sm text-muted">
-                        <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: getProjectColor(task.project_id) }} />
-                        <span className="truncate">{task.project_name}</span>
-                      </span>
-                    ) : null}
-                    {task.due_on ? (
-                      <p className={["flex items-center gap-1 text-sm", atrasada ? "font-semibold text-danger" : "text-muted"].join(" ")}>
-                        <CalendarDays className="h-4 w-4" aria-hidden="true" />
-                        {atrasada ? t("tasks.late") : ""}
-                        {formatDueDate(task.due_on)}
-                      </p>
-                    ) : null}
-                  </div>
+                {task.due_on ? (
+                  <p className={["flex items-center gap-1 text-sm", atrasada ? "font-semibold text-danger" : "text-muted"].join(" ")}>
+                    <CalendarDays className="h-4 w-4" aria-hidden="true" />
+                    {atrasada ? t("tasks.late") : ""}
+                    {formatDueDate(task.due_on)}
+                  </p>
                 ) : null}
                 {progresso.total > 0 ? (
                   <div className="grid gap-1">
