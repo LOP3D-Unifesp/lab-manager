@@ -557,14 +557,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "academic_affiliation": Database["public"]['Enums']["academic_affiliation"] | null,"avatar_url": string | null,"bio": string | null,"created_at": string,"email": string,"full_name": string,"id": string,"is_active": boolean,"is_maintainer": boolean,"lattes_url": string | null,"nationality_country_code": string | null,"phone": string | null,"requires_booking_approval": boolean,"role": Database["public"]['Enums']["user_role"],"updated_at": string,"weekly_workload_hours": number | null
+                    "academic_affiliation": Database["public"]['Enums']["academic_affiliation"] | null,"auth_user_id": string | null,"avatar_url": string | null,"bio": string | null,"created_at": string,"email": string,"full_name": string,"id": string,"is_active": boolean,"is_maintainer": boolean,"lattes_url": string | null,"nationality_country_code": string | null,"phone": string | null,"requires_booking_approval": boolean,"role": Database["public"]['Enums']["user_role"],"updated_at": string,"weekly_workload_hours": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "academic_affiliation"?: Database["public"]['Enums']["academic_affiliation"] | null,"avatar_url"?: string | null,"bio"?: string | null,"created_at"?: string,"email": string,"full_name": string,"id": string,"is_active"?: boolean,"is_maintainer"?: boolean,"lattes_url"?: string | null,"nationality_country_code"?: string | null,"phone"?: string | null,"requires_booking_approval"?: boolean,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string,"weekly_workload_hours"?: number | null
+                    "academic_affiliation"?: Database["public"]['Enums']["academic_affiliation"] | null,"auth_user_id"?: string | null,"avatar_url"?: string | null,"bio"?: string | null,"created_at"?: string,"email": string,"full_name": string,"id": string,"is_active"?: boolean,"is_maintainer"?: boolean,"lattes_url"?: string | null,"nationality_country_code"?: string | null,"phone"?: string | null,"requires_booking_approval"?: boolean,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string,"weekly_workload_hours"?: number | null
                   }
                   Update: {
-                    "academic_affiliation"?: Database["public"]['Enums']["academic_affiliation"] | null,"avatar_url"?: string | null,"bio"?: string | null,"created_at"?: string,"email"?: string,"full_name"?: string,"id"?: string,"is_active"?: boolean,"is_maintainer"?: boolean,"lattes_url"?: string | null,"nationality_country_code"?: string | null,"phone"?: string | null,"requires_booking_approval"?: boolean,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string,"weekly_workload_hours"?: number | null
+                    "academic_affiliation"?: Database["public"]['Enums']["academic_affiliation"] | null,"auth_user_id"?: string | null,"avatar_url"?: string | null,"bio"?: string | null,"created_at"?: string,"email"?: string,"full_name"?: string,"id"?: string,"is_active"?: boolean,"is_maintainer"?: boolean,"lattes_url"?: string | null,"nationality_country_code"?: string | null,"phone"?: string | null,"requires_booking_approval"?: boolean,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string,"weekly_workload_hours"?: number | null
                   }
                   Relationships: [
                     
@@ -985,6 +985,9 @@ isOneToOne: false
                            } |
 { Args: { "p_coordinator_note": string,"p_feedback_id": string,"p_title": string }; Returns: string
                            },
+"begin_account_deletion":
+{ Args: { "p_session_id": string,"p_user_id": string }; Returns: undefined
+                           },
 "cancel_booking":
 { Args: { "p_booking_id": string }; Returns: {
               "approved_at": string | null,
@@ -1038,6 +1041,9 @@ isOneToOne: false
       } },
 "cancel_project_join_request":
 { Args: { "p_request_id": string }; Returns: undefined
+                           },
+"claim_account_deletion":
+{ Args: { "p_user_id"?: string }; Returns: string
                            },
 "close_my_expired_timers":
 { Args: Record<PropertyKey, never>; Returns: number
@@ -1150,6 +1156,7 @@ isOneToOne: false
 "create_profile":
 { Args: { "p_academic_affiliation"?: Database["public"]['Enums']["academic_affiliation"],"p_address_complement"?: string,"p_address_number"?: string,"p_bio"?: string,"p_birth_date"?: string,"p_city"?: string,"p_country"?: string,"p_cpf"?: string,"p_full_name": string,"p_lattes_url"?: string,"p_nationality_country_code"?: string,"p_neighborhood"?: string,"p_phone"?: string,"p_postal_code"?: string,"p_rg"?: string,"p_state"?: string,"p_street"?: string,"p_weekly_workload_hours"?: number }; Returns: {
               "academic_affiliation": Database["public"]['Enums']["academic_affiliation"] | null,
+"auth_user_id": string | null,
 "avatar_url": string | null,
 "bio": string | null,
 "created_at": string,
@@ -1250,6 +1257,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"finish_account_deletion":
+{ Args: { "p_user_id": string }; Returns: undefined
+                           },
 "get_grant_contracts":
 { Args: { "p_profile_id": string }; Returns: {
               "contract_path": string,"grant_id": string
@@ -1321,6 +1331,11 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"list_account_deletion_files":
+{ Args: { "p_user_id": string }; Returns: {
+              "bucket": string,"path": string,"shared": boolean
+            }[]
+                           },
 "list_project_directory":
 { Args: { "p_project_id"?: string }; Returns: {
               "description": string,"ends_on": string,"id": string,"is_member": boolean,"members": Json,"my_request_id": string,"my_request_status": Database["public"]['Enums']["project_join_status"],"name": string,"pending_count": number,"starts_on": string,"status": Database["public"]['Enums']["project_status"]
@@ -1491,6 +1506,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"relink_account_deletion_file":
+{ Args: { "p_bucket": string,"p_copy": string,"p_path": string,"p_user_id": string }; Returns: undefined
+                           },
 "replace_equipment_materials":
 { Args: { "p_equipment_id": string,"p_material_ids": (string)[] }; Returns: {
               "created_at": string,
@@ -1789,6 +1807,7 @@ isOneToOne: false
 "set_my_avatar_url":
 { Args: { "p_avatar_url": string }; Returns: {
               "academic_affiliation": Database["public"]['Enums']["academic_affiliation"] | null,
+"auth_user_id": string | null,
 "avatar_url": string | null,
 "bio": string | null,
 "created_at": string,
@@ -2026,6 +2045,7 @@ isOneToOne: false
 "update_my_profile":
 { Args: { "p_academic_affiliation"?: Database["public"]['Enums']["academic_affiliation"],"p_address_complement"?: string,"p_address_number"?: string,"p_bio"?: string,"p_birth_date"?: string,"p_city"?: string,"p_country"?: string,"p_cpf"?: string,"p_full_name": string,"p_lattes_url"?: string,"p_nationality_country_code"?: string,"p_neighborhood"?: string,"p_phone"?: string,"p_postal_code"?: string,"p_rg"?: string,"p_state"?: string,"p_street"?: string,"p_weekly_workload_hours"?: number }; Returns: {
               "academic_affiliation": Database["public"]['Enums']["academic_affiliation"] | null,
+"auth_user_id": string | null,
 "avatar_url": string | null,
 "bio": string | null,
 "created_at": string,

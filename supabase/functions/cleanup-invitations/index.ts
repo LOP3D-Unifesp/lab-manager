@@ -4,6 +4,7 @@ import {
   jsonResponse,
 } from "../_shared/invitations.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { processAccountDeletion } from "../_shared/account-deletion.ts";
 
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -21,6 +22,15 @@ Deno.serve(async (request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const now = new Date().toISOString();
+  let accountCleanupFailed = false;
+  try {
+    for (let count = 0; count < 3; count += 1) {
+      if (!await processAccountDeletion(adminClient)) break;
+    }
+  } catch {
+    accountCleanupFailed = true;
+    console.error("Account deletion: periodic cleanup will retry.");
+  }
   const { error: expireError } = await adminClient
     .from("invitations")
     .update({ status: "expired", email: null })
@@ -53,5 +63,6 @@ Deno.serve(async (request) => {
     else removed += 1;
   }
 
-  return jsonResponse({ expiredAt: now, removed, failures }, failures.length ? 207 : 200);
+  return jsonResponse({ expiredAt: now, removed, failures, accountCleanupFailed },
+    failures.length || accountCleanupFailed ? 207 : 200);
 });
