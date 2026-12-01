@@ -187,3 +187,7 @@ Migrations não são aplicadas automaticamente. Depois de mergear mudanças de b
 `supabase db push --remote` manualmente, depois de conferir o `project-ref` vinculado (`supabase migration list --remote`
 mostra o que está pendente). Sem `--remote`, esta versão do CLI age no banco **local**. Antes de promover: faça backup,
 valide em um banco vazio e execute `npm run test:db`.
+
+Para a aprovação de feedback, confirme na tela **Projetos** que **Lab Manager** existe no ambiente
+local ao testar o fluxo. Após a validação local e o merge na `main`, confirme que o projeto existe
+também no ambiente remoto e aplique as migrations de aprovação de feedback conforme o fluxo acima.

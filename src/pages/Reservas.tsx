@@ -61,6 +61,7 @@ import {
   calcularTempoOcupado,
   getTempoOcupadoDaReserva,
   parseTempoDeImpressao,
+  IMPRESSAO_MAXIMA_MINUTOS,
   PREPARO_PADRAO_MINUTOS,
   sugerirFolga,
   criarDataNoFuso,
@@ -636,7 +637,7 @@ export function Reservas() {
   function aplicarMesa(projeto: Project3mf, indice: number) {
     const plate = projeto.plates.find((item) => item.index === indice);
     if (!plate) return;
-    const minutos = plate.printMinutes <= 24 * 60 ? plate.printMinutes : null;
+    const minutos = plate.printMinutes <= IMPRESSAO_MAXIMA_MINUTOS ? plate.printMinutes : null;
     const material = matchMaterialByType(equipamentoEscolhido ? materiaisDoEquipamento : materiaisAtivos, plate.filaments[0]?.type);
     setErro("");
     setMesa(indice);
@@ -974,7 +975,7 @@ export function Reservas() {
     if (equipamentoEscolhido && arquivo.printerModel && !matchesPrinterModel(equipamentoEscolhido, arquivo.printerModel)) {
       avisosDoArquivo.push(t("file.warnMachine", { model: arquivo.printerModel }));
     }
-    if (mesasDoArquivo.some((item) => item.printMinutes > 24 * 60)) avisosDoArquivo.push(t("file.warnTooLong"));
+    if (mesasDoArquivo.some((item) => item.printMinutes > IMPRESSAO_MAXIMA_MINUTOS)) avisosDoArquivo.push(t("file.warnTooLong"));
     // A máquina já está escolhida e o material do arquivo não foi achado entre os cadastrados para ela.
     const tipoDoArquivo = mesasDoArquivo[0]?.filaments[0]?.type;
     if (equipamentoEscolhido && equipmentUsesMaterial(equipamentoEscolhido) && tipoDoArquivo && !novaReserva.material_id) {
@@ -1458,7 +1459,7 @@ export function Reservas() {
                       className={[campoClassName, "!w-24 flex-none text-center"].join(" ")}
                       inputMode="numeric"
                       min="0"
-                      max="24"
+                      max={IMPRESSAO_MAXIMA_MINUTOS / 60}
                       type="number"
                       placeholder="0"
                       value={novaReserva.print_hours}

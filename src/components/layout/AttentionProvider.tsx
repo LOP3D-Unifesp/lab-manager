@@ -113,7 +113,9 @@ export function AttentionProvider({ children }: { children: ReactNode }) {
         );
       }
       if (wantsFeedback) {
-        channel.on("postgres_changes", { event: "INSERT", schema: "public", table: "feedback_reports" }, atualizar);
+        channel.on("postgres_changes", { event: "INSERT", schema: "public", table: "feedback_reports" }, () =>
+          window.dispatchEvent(new Event(FEEDBACK_CHANGED_EVENT)),
+        );
       }
       if (wantsPurchases) {
         channel.on("postgres_changes", { event: "*", schema: "public", table: "purchase_requests" }, atualizar);

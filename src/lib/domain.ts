@@ -713,15 +713,16 @@ export function calcularDuracaoMinutos(durationHours: string) {
 // + folga para o erro da previsão + resfriamento, arredondado para meia hora.
 export const PREPARO_PADRAO_MINUTOS = 30;
 export const FOLGA_PADRAO_PERCENTUAL = 10;
-export const IMPRESSAO_MAXIMA_MINUTOS = 24 * 60;
-export const OCUPACAO_MAXIMA_IMPRESSORA_MINUTOS = 48 * 60;
 export const EMPRESTIMO_MAXIMO_MINUTOS = 30 * 24 * 60;
+export const IMPRESSAO_MAXIMA_MINUTOS = EMPRESTIMO_MAXIMO_MINUTOS;
+export const OCUPACAO_MAXIMA_IMPRESSORA_MINUTOS = EMPRESTIMO_MAXIMO_MINUTOS;
+export const AJUSTE_MAXIMO_IMPRESSAO_MINUTOS = 24 * 60;
 
 export type TempoOcupado = { print: number; setup: number; buffer: number; cooldown: number };
 
 // 10% da impressão, em múltiplos de 5 minutos, para cima.
 export function sugerirFolga(printMinutes: number) {
-  return printMinutes > 0 ? Math.ceil((printMinutes * FOLGA_PADRAO_PERCENTUAL) / 100 / 5) * 5 : 0;
+  return printMinutes > 0 ? Math.min(AJUSTE_MAXIMO_IMPRESSAO_MINUTOS, Math.ceil((printMinutes * FOLGA_PADRAO_PERCENTUAL) / 100 / 5) * 5) : 0;
 }
 
 // "3" horas e "10" minutos; vazio vale zero. Nulo quando não é um tempo possível de uma impressão.
@@ -735,10 +736,10 @@ export function parseTempoDeImpressao(hours: string, minutes: string) {
 
 // Total que o banco espera em `estimated_duration_minutes`; nulo se alguma parte for impossível.
 export function calcularTempoOcupado(tempo: TempoOcupado) {
-  const valores = [tempo.print, tempo.setup, tempo.buffer, tempo.cooldown];
-  if (!valores.every((valor) => Number.isInteger(valor) && valor >= 0 && valor <= 1440)) return null;
-  if (tempo.print < 1 || tempo.print > IMPRESSAO_MAXIMA_MINUTOS) return null;
-  const total = Math.ceil(valores.reduce((soma, valor) => soma + valor, 0) / 30) * 30;
+  const { print, setup, buffer, cooldown } = tempo;
+  if (!Number.isInteger(print) || print < 1 || print > IMPRESSAO_MAXIMA_MINUTOS) return null;
+  if (![setup, buffer, cooldown].every((valor) => Number.isInteger(valor) && valor >= 0 && valor <= AJUSTE_MAXIMO_IMPRESSAO_MINUTOS)) return null;
+  const total = Math.ceil((print + setup + buffer + cooldown) / 30) * 30;
   return total <= OCUPACAO_MAXIMA_IMPRESSORA_MINUTOS ? total : null;
 }
 
@@ -1042,7 +1043,7 @@ export function getOpcoesDeExtensao(
       const termina = new Date(fim + extraMinutes * 60 * 1000);
       return { extraMinutes, endsAt: termina.toISOString(), allowed: !proximo || termina.getTime() <= new Date(proximo.starts_at).getTime() };
     })
-    .filter((opcao) => booking.estimated_duration_minutes + opcao.extraMinutes <= 1440);
+    .filter((opcao) => booking.estimated_duration_minutes + opcao.extraMinutes <= EMPRESTIMO_MAXIMO_MINUTOS);
   return { opcoes, proximo };
 }
 

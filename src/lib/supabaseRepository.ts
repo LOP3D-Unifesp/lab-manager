@@ -954,6 +954,18 @@ export async function listMaintenanceBlocks() {
   return (data ?? []) as MaintenanceBlock[];
 }
 
+export async function createMaintenanceBlock(params: { equipmentId: string; startsAt: string; endsAt: string; reason: string; notes: string }) {
+  const { data, error } = await client().rpc("create_maintenance_block", {
+    p_equipment_id: params.equipmentId,
+    p_starts_at: params.startsAt,
+    p_ends_at: params.endsAt,
+    p_reason: params.reason.trim(),
+    p_notes: params.notes.trim() || undefined,
+  });
+  throwIfError(error);
+  return data as MaintenanceBlock;
+}
+
 // Impressora: a duração é o tempo ocupado e `time` traz o detalhamento. Pontos do mesmo formulário.
 export type BookingTimeParams = { print: number; setup: number; buffer: number; cooldown: number };
 
@@ -1757,7 +1769,7 @@ export async function listFeedback() {
   const { data, error } = await client()
     .from("feedback_reports")
     .select(
-      "id, kind, message, page_path, photo_paths, user_agent, status, coordinator_note, created_at, author:profiles!feedback_reports_created_by_fkey(full_name, email)",
+      "id, kind, message, page_path, photo_paths, user_agent, status, task_id, coordinator_note, created_at, author:profiles!feedback_reports_created_by_fkey(full_name, email), task:project_tasks!feedback_reports_task_id_fkey(project_id)",
     )
     .order("created_at", { ascending: false });
   throwIfError(error);
@@ -1773,6 +1785,16 @@ export async function listFeedback() {
 export async function updateFeedback(id: string, params: { status: FeedbackStatus; coordinator_note: string | null }) {
   const { error } = await client().from("feedback_reports").update(params).eq("id", id);
   throwIfError(error);
+}
+
+export async function approveFeedbackToTask(id: string, title: string, note: string) {
+  const { data, error } = await client().rpc("approve_feedback_to_task", {
+    p_feedback_id: id,
+    p_title: title.trim(),
+    p_coordinator_note: note.trim(),
+  });
+  throwIfError(error);
+  return data;
 }
 
 export async function countPendingBookings() {

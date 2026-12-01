@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(633);
+select plan(635);
 
 -- Keep the suite repeatable even after a developer has completed the local wizard.
 update public.lab_settings
@@ -3158,21 +3158,35 @@ select throws_ok(
   'P0001', 'invalid_duration',
   'the parts must add up to the total, rounded up to half an hour'
 );
-select throws_ok(
+select lives_ok(
   $$ select public.create_booking(
     '20000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000d1', now() + interval '53 days', 1470,
     '30000000-0000-0000-0000-000000000001'
   ) $$,
-  'P0001', 'invalid_duration',
-  'a printer booking without the breakdown stays at 24 hours'
+  'a printer booking without the breakdown can exceed 24 hours'
+);
+select lives_ok(
+  $$ select public.create_booking(
+    '20000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000d1', now() + interval '54 days 2 hours', 1680,
+    '30000000-0000-0000-0000-000000000001', null, null, 1500, 30, 150, 0, null
+  ) $$,
+  'a single print over 24 hours is booked with its setup and buffer'
+);
+select lives_ok(
+  $$ select public.update_booking(
+    (select id from public.equipment_bookings where equipment_id = '20000000-0000-0000-0000-000000000001' and starts_at = now() + interval '54 days 2 hours'),
+    '20000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000d1', now() + interval '54 days 2 hours', 1740,
+    '30000000-0000-0000-0000-000000000001', null, null, 1560, 30, 150, 0, null
+  ) $$,
+  'a multi-day print booking can be edited'
 );
 select throws_ok(
   $$ select public.create_booking(
-    '20000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000d1', now() + interval '54 days', 1560,
-    '30000000-0000-0000-0000-000000000001', null, null, 1500, 0, 0, 0, null
+    '20000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000d1', now() + interval '70 days', 43230,
+    '30000000-0000-0000-0000-000000000001', null, null, 43200, 30, 0, 0, null
   ) $$,
   'P0001', 'invalid_duration',
-  'a single print is limited to 24 hours'
+  'preparation and buffers count toward the 30-day limit'
 );
 select throws_ok(
   $$ select public.create_booking(

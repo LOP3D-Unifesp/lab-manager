@@ -102,6 +102,7 @@ export function Equipamentos() {
   const [form, setForm] = useState<EquipmentForm | null>(null);
   const [novoTipo, setNovoTipo] = useState<{ name: string; name_en: string; name_es: string; uses_material: boolean } | null>(null);
   const [erro, setErro] = useState("");
+  const [avisoManutencao, setAvisoManutencao] = useState("");
   const [salvando, setSalvando] = useState(false);
 
   async function carregarDados() {
@@ -310,6 +311,10 @@ export function Equipamentos() {
           ) : undefined
         }
       />
+
+      {avisoManutencao ? (
+        <p role="status" className="mb-4 rounded-lg border border-success bg-success-soft p-3 font-semibold text-success-dark">{avisoManutencao}</p>
+      ) : null}
 
       <div role="tablist" aria-label={t("equipment.section")} className="mb-4 flex gap-2 border-b border-border">
         {([["equipamentos", t("equipment.tabEquipment")], ["chamados", t("equipment.tabRequests")]] as const).map(([id, label]) => (
@@ -534,6 +539,14 @@ export function Equipamentos() {
           equipment={iniciarEm}
           timezone={timezone}
           onClose={() => setIniciarEm(null)}
+          onScheduled={isCoordinator ? (bloco) => {
+            setAvisoManutencao(t("start.scheduleSuccess", {
+              name: iniciarEm.name,
+              from: formatMaintenanceDateTime(bloco.starts_at, timezone),
+              to: formatMaintenanceDateTime(bloco.ends_at, timezone),
+            }));
+            setIniciarEm(null);
+          } : undefined}
           onDone={async () => {
             setIniciarEm(null);
             await recarregar();

@@ -1297,8 +1297,8 @@ projeto decidem. `projects` e `project_members` continuam legiveis so por membro
 - `equipment_bookings.estimated_duration_minutes` segue sendo o total ocupado (`ends_at` = inicio + total, em meias horas).
   Nas impressoras, `print_minutes` (tempo do fatiador), `setup_minutes`, `buffer_minutes` e `cooldown_minutes` detalham esse
   total, que e a soma arredondada para cima em meias horas. Reservas antigas ficam com o detalhamento nulo.
-- `private.check_booking_duration`: sem detalhamento, ate 24h na impressora e 30 dias nos demais equipamentos; com
-  detalhamento (so impressora), impressao ate 24h e total ate 48h. Detalhamento fora da soma e recusado (`invalid_duration`).
+- `private.check_booking_duration`: ate 30 dias de reserva em qualquer equipamento. Na impressora, quando ha
+  detalhamento, o limite inclui impressao, preparo, folga e resfriamento. A soma arredondada deve bater com o total.
 - `pickup_location`: onde a peca pronta e deixada (ate 200 caracteres), opcional.
 - `extend_booking` respeita o limite do equipamento e soma o acrescimo a `print_minutes`.
 - `private.send_booking_reminders()` roda a cada 5 minutos (`pg_cron`): `booking_reminder` 1h antes do inicio, nas

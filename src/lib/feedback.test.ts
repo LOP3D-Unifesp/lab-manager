@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildFeedbackContext,
+  canApproveFeedback,
   filterFeedback,
   getFeedbackErrorMessage,
   isFeedbackPending,
@@ -20,6 +21,8 @@ function report(overrides: Partial<FeedbackReport>): FeedbackReport {
     photo_paths: [],
     user_agent: null,
     status: "new",
+    task_id: null,
+    task: null,
     coordinator_note: null,
     created_at: "2026-06-10T12:00:00Z",
     author_name: "Ana",
@@ -64,6 +67,11 @@ describe("lista do coordenador", () => {
     expect(isFeedbackPending("planned")).toBe(true);
     expect(isFeedbackPending("done")).toBe(false);
     expect(isFeedbackPending("dismissed")).toBe(false);
+  });
+
+  it("oferece aprovação para sugestões e erros pendentes sem tarefa", () => {
+    expect(reports.filter(canApproveFeedback).map(({ id }) => id)).toEqual(["1", "2"]);
+    expect(canApproveFeedback(report({ task_id: "tarefa" }))).toBe(false);
   });
 
   it("filtra por tipo, situação e busca", () => {

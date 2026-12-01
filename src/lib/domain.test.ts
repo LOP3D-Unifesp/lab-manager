@@ -380,7 +380,7 @@ describe("conflitos de reserva e manutencao", () => {
     expect(atrasada.opcoes[0]).toEqual({ extraMinutes: 120, endsAt: "2030-01-01T13:00:00.000Z", allowed: true });
     expect(atrasada.opcoes[1].allowed).toBe(false);
 
-    const quaseNoLimite = { ...atual, estimated_duration_minutes: 1380 };
+    const quaseNoLimite = { ...atual, estimated_duration_minutes: 43140 };
     expect(getOpcoesDeExtensao(quaseNoLimite, [], [], new Date("2030-01-01T10:30:00Z")).opcoes.map((o) => o.extraMinutes)).toEqual([30, 60]);
   });
 

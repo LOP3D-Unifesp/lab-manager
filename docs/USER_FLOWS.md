@@ -657,7 +657,8 @@ O equipamento fica fora de novas reservas enquanto estiver em manutenção, e ca
 
 **Regras de negócio:**
 - Coordenadores e responsáveis pela manutenção (marcados em Usuários) colocam equipamentos em manutenção e os liberam.
-- Não há data de fim: a manutenção dura até a liberação. A previsão de volta é informativa.
+- Na manutenção imediata, o equipamento fica indisponível até a liberação. A previsão de volta é informativa.
+- Em **Colocar em manutenção → Agendar horário**, a coordenação informa início, fim e motivo. A agenda bloqueia o intervalo escolhido e recusa conflitos com reservas e outros bloqueios.
 - Cada equipamento tem no máximo uma manutenção em aberto.
 - O histórico (início, fim, duração, motivo, quem iniciou e quem liberou) é guardado e consultável em **Histórico** no card, com contagem de paradas e duração média.
 - Reservas em andamento não são canceladas automaticamente; as pendentes ou aprovadas que ainda não começaram podem ser canceladas na hora de colocar em manutenção.
@@ -770,8 +771,8 @@ Quem reservou ou a coordenação.
 - Falha não estende reserva: a que falhou fica no histórico e a nova tentativa é outra reserva.
 **Reservar:**
 - O formulário segue a ordem **Projeto**, **Equipamento** (com filtro por tipo), **Material e item do estoque** (só quando o equipamento usa material, e só os que ele aceita) e **data, início e tempo**.
-- Impressora: informa o **tempo de impressão** do fatiador (horas e minutos, até 24h). O sistema soma **30 min de preparo**, **folga** (10% da impressão) e o **resfriamento do material** e mostra "Máquina ocupada por 1h30", arredondado para meia hora. Os três valores podem ser ajustados. Há ainda **Onde deixar a peça** (opcional) e o aviso "chegue com o arquivo fatiado", repetido por notificação 1 hora antes.
-- **Ler arquivo fatiado**: na impressora, o botão lê um `.gcode.3mf` (Bambu Studio ou Orca) no próprio navegador e preenche o tempo de impressão e o material (quando só um cadastro combina), mostrando miniatura, peso e modelo. O arquivo não é enviado nem guardado; só ficam na reserva peso, tipo e cor do material, modelo da impressora, bico, camada, tipo de mesa e suportes (para entender falhas depois). Avisa se o arquivo foi fatiado para outro modelo, se o rolo escolhido tem menos material que o arquivo e se uma mesa passa de 24 h; sugere as máquinas cujo modelo combina. Projeto só salvo, sem fatiar, não serve.
+- Impressora: informa o **tempo de impressão** do fatiador em horas e minutos. O sistema soma **30 min de preparo**, **folga** (10% da impressão, até 24h) e o **resfriamento do material**. Os três valores podem ser ajustados. O total é arredondado para meia hora e pode chegar a 30 dias. Há ainda **Onde deixar a peça** (opcional) e o aviso "chegue com o arquivo fatiado", repetido por notificação 1 hora antes.
+- **Ler arquivo fatiado**: na impressora, o botão lê um `.gcode.3mf` (Bambu Studio ou Orca) no próprio navegador e preenche o tempo de impressão e o material (quando só um cadastro combina), mostrando miniatura, peso e modelo. O arquivo não é enviado nem guardado; só ficam na reserva peso, tipo e cor do material, modelo da impressora, bico, camada, tipo de mesa e suportes (para entender falhas depois). Avisa se o arquivo foi fatiado para outro modelo, se o rolo escolhido tem menos material que o arquivo e se uma mesa passa de 30 dias; sugere as máquinas cujo modelo combina. Projeto só salvo, sem fatiar, não serve.
 - Arquivo com várias mesas: escolha uma ou **Reservar as N mesas em fila**, que cria uma reserva por mesa, uma logo depois da outra na mesma máquina, cada uma com o seu preparo. Se alguma falhar, avisa quantas foram criadas.
 - **Repetir reserva**: nas reservas concluídas de quem reservou, abre o formulário preenchido igual, começando agora, sem ligar à anterior.
 - Outros equipamentos: duração em horas ou **Mais de um dia** (viagem, evento) com data e hora de devolução, até 30 dias, com lembrete perto da devolução.
@@ -780,7 +781,7 @@ Quem reservou ou a coordenação.
 - Equipamentos que não imprimem (scanner, computador, cortadora): os botões são **Devolver** e **Deu problema**, sem "Problema na impressão", material nem **Reimprimir**; o resto (motivo, chamado, remarcar) é igual.
 
 **Quando demora:**
-- **Mais tempo**, nas reservas em andamento, acrescenta meias horas a partir do fim previsto (ou de agora, se ele passou), sem passar por cima de outra reserva ou manutenção e até o limite de 24h. Quem precisa de aprovação para reservar também precisa da coordenação para estender.
+- **Mais tempo**, nas reservas em andamento, acrescenta meias horas a partir do fim previsto (ou de agora, se ele passou), respeitando outras reservas, bloqueios de manutenção e o limite total de 30 dias. Quem precisa de aprovação para reservar também precisa da coordenação para estender.
 
 ### 5.6 Instalação e configuração do laboratório
 
