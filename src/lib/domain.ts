@@ -478,12 +478,29 @@ export const DURACAO_MINIMA_RESERVA_MINUTOS = 30;
 export const DURACAO_MAXIMA_RESERVA_MINUTOS = 24 * 60;
 export const INCREMENTO_RESERVA_MINUTOS = 30;
 
+export function formatScheduleTime(value: string) {
+  const [hour = "0", minute = "00"] = value.slice(0, 5).split(":");
+  return minute === "00" ? `${Number(hour)}h` : `${Number(hour)}h${minute}`;
+}
+
 export function formatSchedulePeriod(startsAt: string, endsAt: string) {
-  const format = (value: string) => {
-    const [hour = "0", minute = "00"] = value.slice(0, 5).split(":");
-    return minute === "00" ? `${Number(hour)}h` : `${Number(hour)}h${minute}`;
-  };
-  return `${format(startsAt)}–${format(endsAt)}`;
+  return `${formatScheduleTime(startsAt)}–${formatScheduleTime(endsAt)}`;
+}
+
+export type PresenceRange = Pick<AvailabilitySlot, "starts_at" | "ends_at" | "work_mode">;
+
+// Turnos de um dia, em ordem; os contíguos no mesmo modo viram uma faixa só (13h30–15h30 + 15h30–17h30).
+export function mergePresence(slots: PresenceRange[]): PresenceRange[] {
+  const ranges: PresenceRange[] = [];
+  for (const slot of [...slots].sort((a, b) => a.starts_at.localeCompare(b.starts_at))) {
+    const last = ranges[ranges.length - 1];
+    if (last && last.work_mode === slot.work_mode && slot.starts_at.slice(0, 5) <= last.ends_at.slice(0, 5)) {
+      if (slot.ends_at > last.ends_at) last.ends_at = slot.ends_at;
+    } else {
+      ranges.push({ starts_at: slot.starts_at, ends_at: slot.ends_at, work_mode: slot.work_mode });
+    }
+  }
+  return ranges;
 }
 
 export function getScheduleSortOrder(startsAt: string) {
@@ -635,47 +652,13 @@ export function getHorarioNoFuso(instante: Date, timezone: string) {
   return `${String(hora).padStart(2, "0")}:${String(minuto).padStart(2, "0")}`;
 }
 
-export function getHojeNoFuso(timezone: string) {
-  return getDataNoFuso(new Date(), timezone);
+// 0 = domingo, como em `availability_slots.weekday`.
+export function getDiaSemanaNoFuso(instante: Date, timezone: string) {
+  return new Date(`${getDataNoFuso(instante, timezone)}T12:00:00Z`).getUTCDay();
 }
 
-// Gera slots de 30min cobrindo todos os turnos ativos; cai para 09:00–18:00
-// quando não há turnos configurados. Sempre expande para cobrir reservas
-// existentes fora da janela.
-export function gerarHorariosReserva(
-  periodos: Array<{ starts_at: string; ends_at: string; is_active: boolean }>,
-  reservas: Array<{ starts_at: string; ends_at: string }>,
-  timezone: string,
-) {
-  const ativos = periodos.filter((periodo) => periodo.is_active);
-
-  let inicioMinutos = 9 * 60;
-  let fimMinutos = 18 * 60;
-
-  if (ativos.length > 0) {
-    inicioMinutos = Math.min(
-      ...ativos.map((periodo) => getScheduleSortOrder(periodo.starts_at)),
-    );
-    fimMinutos = Math.max(
-      ...ativos.map((periodo) => getScheduleSortOrder(periodo.ends_at)),
-    );
-  }
-
-  for (const reserva of reservas) {
-    const partesInicio = getPartesNoFuso(new Date(reserva.starts_at), timezone);
-    const partesFim = getPartesNoFuso(new Date(reserva.ends_at), timezone);
-    inicioMinutos = Math.min(inicioMinutos, partesInicio.hora * 60 + partesInicio.minuto);
-    fimMinutos = Math.max(fimMinutos, partesFim.hora * 60 + partesFim.minuto);
-  }
-
-  const horarios: string[] = [];
-  for (let minuto = inicioMinutos; minuto <= fimMinutos; minuto += 30) {
-    const horas = Math.floor(minuto / 60);
-    const minutos = minuto % 60;
-    horarios.push(`${String(horas % 24).padStart(2, "0")}:${String(minutos).padStart(2, "0")}`);
-  }
-
-  return horarios;
+export function getHojeNoFuso(timezone: string) {
+  return getDataNoFuso(new Date(), timezone);
 }
 
 export function calcularDuracaoMinutos(durationHours: string) {
@@ -721,6 +704,81 @@ export function equipmentAcceptsMaterial(
   return equipmentMaterials.some(
     (item) => item.equipment_id === equipmentId && item.material_id === materialId,
   );
+}
+
+export type EquipmentHistory = {
+  equipmentId: string;
+  equipment: Equipment | null;
+  days: Array<{ date: string; bookings: EquipmentBooking[] }>;
+};
+
+// Equipamentos em ordem alfabética; dias do mais recente ao mais antigo; dentro do dia, em ordem de horário. A reserva
+// conta no dia em que começa, no fuso do laboratório.
+export function groupBookingsByEquipmentAndDay(bookings: EquipmentBooking[], timezone: string): EquipmentHistory[] {
+  const groups = new Map<string, { equipment: Equipment | null; days: Map<string, EquipmentBooking[]> }>();
+  for (const booking of [...bookings].sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime())) {
+    const group = groups.get(booking.equipment_id) ?? { equipment: booking.equipment ?? null, days: new Map<string, EquipmentBooking[]>() };
+    const date = getDataNoFuso(new Date(booking.starts_at), timezone);
+    group.days.set(date, [...(group.days.get(date) ?? []), booking]);
+    groups.set(booking.equipment_id, group);
+  }
+
+  return [...groups]
+    .map(([equipmentId, { equipment, days }]) => ({
+      equipmentId,
+      equipment,
+      days: [...days].sort(([a], [b]) => b.localeCompare(a)).map(([date, list]) => ({ date, bookings: list })),
+    }))
+    .sort((a, b) => (a.equipment?.name ?? "").localeCompare(b.equipment?.name ?? ""));
+}
+
+// "Em andamento" só termina quando alguém marca o resultado; passado o horário, a reserva está esperando isso.
+export function isAwaitingCompletion(reserva: Pick<EquipmentBooking, "status" | "ends_at">, agora: Date) {
+  return reserva.status === "in_progress" && new Date(reserva.ends_at) <= agora;
+}
+
+/** Valor do campo "Início" para reservar a partir de agora. */
+export const INICIO_AGORA = "agora";
+
+// O banco recusa início no passado: "agora" é o próximo múltiplo de 5 minutos, com pelo menos 1 minuto de folga.
+export function getInicioAgora(agora: Date) {
+  const passo = 5 * 60 * 1000;
+  return new Date(Math.ceil((agora.getTime() + 60 * 1000) / passo) * passo);
+}
+
+// Quem está aguardando finalização continua ocupando o equipamento, do fim marcado até o meio-período em curso.
+export function getAwaitingSpan(reserva: Pick<EquipmentBooking, "status" | "ends_at">, dayStart: Date, agora: Date) {
+  const nowMinute = (agora.getTime() - dayStart.getTime()) / 60000;
+  if (!isAwaitingCompletion(reserva, agora) || nowMinute < 0 || nowMinute >= 24 * 60) return null;
+  const from = Math.max(0, (new Date(reserva.ends_at).getTime() - dayStart.getTime()) / 60000);
+  const to = Math.min(24 * 60, (Math.floor(nowMinute / 30) + 1) * 30);
+  return { from, to };
+}
+
+// Trecho de um intervalo dentro do dia, em minutos desde a meia-noite; null se não passa por ele.
+export function getMinutesInDay(interval: { starts_at: string; ends_at: string }, dayStart: Date) {
+  const from = Math.max(0, (new Date(interval.starts_at).getTime() - dayStart.getTime()) / 60000);
+  const to = Math.min(24 * 60, (new Date(interval.ends_at).getTime() - dayStart.getTime()) / 60000);
+  return to > from ? { from, to } : null;
+}
+
+// Faixa de horas da linha do tempo: os turnos do laboratório (9h–18h se não houver), alargados para caber o que
+// acontece no dia, inclusive impressões que atravessam a noite. Sempre em horas cheias.
+export function getDayTimelineRange(
+  periodos: Array<{ starts_at: string; ends_at: string; is_active: boolean }>,
+  intervals: Array<{ starts_at: string; ends_at: string }>,
+  dayStart: Date,
+) {
+  const ativos = periodos.filter((periodo) => periodo.is_active);
+  let from = ativos.length > 0 ? Math.min(...ativos.map((periodo) => getScheduleSortOrder(periodo.starts_at))) : 9 * 60;
+  let to = ativos.length > 0 ? Math.max(...ativos.map((periodo) => getScheduleSortOrder(periodo.ends_at))) : 18 * 60;
+  for (const interval of intervals) {
+    const inDay = getMinutesInDay(interval, dayStart);
+    if (!inDay) continue;
+    from = Math.min(from, inDay.from);
+    to = Math.max(to, inDay.to);
+  }
+  return { from: Math.floor(from / 60) * 60, to: Math.ceil(to / 60) * 60 };
 }
 
 export function findConflictingBooking(

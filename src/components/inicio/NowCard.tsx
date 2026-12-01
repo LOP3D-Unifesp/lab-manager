@@ -2,7 +2,7 @@ import { Clock, MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { formatDateTime, useT } from "../../i18n";
-import { type EquipmentBooking } from "../../lib/domain";
+import { formatSchedulePeriod, getSlotColorClassName, getWorkModeLabel, type EquipmentBooking, type PresenceRange } from "../../lib/domain";
 import { isBookingHappeningNow } from "../../lib/inicio";
 import { Card } from "../ui/Card";
 import { StatusBadge } from "../ui/StatusBadge";
@@ -10,8 +10,8 @@ import { StatusBadge } from "../ui/StatusBadge";
 type NowCardProps = {
   nextBooking: EquipmentBooking | undefined;
   now: Date;
-  /** Texto da presença de hoje ("Manhã (presencial)"); vazio quando a pessoa não está na lista. */
-  presence: string;
+  /** Faixas de presença de hoje; vazia quando a pessoa não está na lista. */
+  presence: PresenceRange[];
 };
 
 // Faixa "Agora": a reserva em andamento ou a próxima, e onde a pessoa estará hoje.
@@ -47,7 +47,21 @@ export function NowCard({ nextBooking, now, presence }: NowCardProps) {
           <MapPin className="h-4 w-4" aria-hidden="true" />
           {t("home.todayPresence")}
         </p>
-        <p className="mt-2 break-words text-base text-text">{presence || t("dashboard.youAreNotOnList")}</p>
+        {presence.length > 0 ? (
+          <ul className="mt-2 grid max-w-xs gap-1.5">
+            {presence.map((range) => (
+              <li
+                key={range.starts_at}
+                className={["flex items-center justify-between gap-3 rounded-md border px-3 py-1.5", getSlotColorClassName(range.work_mode)].join(" ")}
+              >
+                <span className="whitespace-nowrap text-base font-bold tabular-nums">{formatSchedulePeriod(range.starts_at, range.ends_at)}</span>
+                <span className="text-sm font-semibold">{getWorkModeLabel(range.work_mode)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-2 break-words text-base text-text">{t("dashboard.youAreNotOnList")}</p>
+        )}
         <Link className="mt-1 inline-block text-sm font-semibold text-primary hover:text-primary-dark" to="/perfil">
           {t("home.editSchedule")}
         </Link>

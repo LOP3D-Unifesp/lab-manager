@@ -1,0 +1,229 @@
+import { useEffect, useRef } from "react";
+import { Check, Clock, Wrench, X } from "lucide-react";
+
+import { useT } from "../../i18n";
+import {
+  getAwaitingSpan,
+  getBookingStatusLabel,
+  getCorReserva,
+  getDayTimelineRange,
+  getMinutesInDay,
+  getScheduleSortOrder,
+  INICIO_AGORA,
+  isAwaitingCompletion,
+  reservaApareceNaAgenda,
+  reservaBloqueiaHorario,
+  type Equipment,
+  type EquipmentBooking,
+  type LabSchedulePeriod,
+  type MaintenanceBlock,
+} from "../../lib/domain";
+
+type Props = {
+  /** Meia-noite da data escolhida, no fuso do laboratório. */
+  dayStart: Date;
+  now: Date;
+  equipment: Equipment[];
+  bookings: EquipmentBooking[];
+  /** Em andamento que já passou do horário, de qualquer data. */
+  awaiting: EquipmentBooking[];
+  maintenance: MaintenanceBlock[];
+  periods: LabSchedulePeriod[];
+  selectedId: string | null;
+  personName: (profileId: string) => string;
+  formatRange: (interval: { starts_at: string; ends_at: string }) => string;
+  onSelectBooking: (bookingId: string) => void;
+  onSelectFree: (equipmentId: string, time: string) => void;
+};
+
+const SLOT = 30;
+const formatSlot = (minute: number) => `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
+
+// Um equipamento por linha e as horas na horizontal: o dia inteiro do laboratório numa tela.
+export function DayTimeline({ awaiting, bookings, dayStart, equipment, formatRange, maintenance, now, onSelectBooking, onSelectFree, periods, personName, selectedId }: Props) {
+  const t = useT();
+  const visible = bookings.filter(reservaApareceNaAgenda);
+  const nowMinute = (now.getTime() - dayStart.getTime()) / 60000;
+  const isToday = nowMinute >= 0 && nowMinute < 24 * 60;
+  // Hoje a faixa sempre inclui o meio-período em curso, para dar para reservar "agora" em qualquer hora.
+  const currentSlot = dayStart.getTime() + Math.floor(nowMinute / SLOT) * SLOT * 60000;
+  const nowInterval = isToday ? [{ starts_at: new Date(currentSlot).toISOString(), ends_at: new Date(currentSlot + SLOT * 60000).toISOString() }] : [];
+  const range = getDayTimelineRange(periods, [...visible, ...maintenance, ...nowInterval], dayStart);
+  // Hoje ou no futuro: equipamento fora de operação não aceita reserva.
+  const notOver = dayStart.getTime() + 24 * 60 * 60000 > now.getTime();
+  const total = range.to - range.from;
+  const hours = Array.from({ length: total / 60 }, (_, index) => range.from + index * 60);
+  const slots = Array.from({ length: total / SLOT }, (_, index) => range.from + index * SLOT);
+  const showNow = nowMinute >= range.from && nowMinute <= range.to;
+  // Em tela estreita a linha do tempo rola para o lado: começa perto de agora (hoje) ou do primeiro turno.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const firstShift = Math.min(...periods.filter((period) => period.is_active).map((period) => getScheduleSortOrder(period.starts_at)), 24 * 60);
+  const focusMinute = isToday ? nowMinute - 60 : firstShift;
+  useEffect(() => {
+    const element = scrollRef.current;
+    const names = element?.querySelector<HTMLElement>("[data-names]");
+    if (!element || !names) return;
+    const trackWidth = element.scrollWidth - names.offsetWidth;
+    element.scrollLeft = Math.max(0, ((focusMinute - range.from) / total) * trackWidth);
+    // Só ao trocar de data ou de faixa: depois disso a rolagem é de quem está usando.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dayStart.getTime(), range.from, range.to]);
+
+  const left = (minute: number) => `${((minute - range.from) / total) * 100}%`;
+  const width = (minutes: number) => `${(minutes / total) * 100}%`;
+
+  return (
+    <div ref={scrollRef} className="overflow-x-auto">
+      <div style={{ minWidth: `${9 + hours.length * 2.25}rem` }}>
+        <div className="flex">
+          <div data-names className="sticky left-0 z-20 w-28 shrink-0 bg-surface sm:w-36" />
+          <div className="relative h-6 flex-1">
+            {hours.map((minute) => (
+              <span key={minute} className="absolute top-0 border-l border-border pl-1 text-xs font-bold text-muted" style={{ left: left(minute) }}>
+                {Math.floor(minute / 60)}h
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {equipment.map((item) => {
+          const active = item.status === "active";
+          // As encerradas vêm primeiro para uma reserva nova no mesmo horário ficar por cima.
+          const mine = visible
+            .filter((booking) => booking.equipment_id === item.id)
+            .sort((a, b) => Number(reservaBloqueiaHorario(a)) - Number(reservaBloqueiaHorario(b)));
+          const blocks = maintenance.filter((block) => block.equipment_id === item.id);
+          const unavailable = !active && notOver;
+          const waitingHere = awaiting.filter((booking) => booking.equipment_id === item.id);
+
+          return (
+            <div key={item.id} className="flex border-t border-border">
+              <div className="sticky left-0 z-20 flex w-28 shrink-0 flex-col justify-center bg-surface py-1 pr-2 sm:w-36">
+                <span className="truncate text-sm font-bold text-text" title={item.name}>
+                  {item.name}
+                </span>
+                <span className={["truncate text-xs font-semibold", active ? "text-muted" : "text-warning-dark"].join(" ")}>
+                  {active ? (item.model ?? "") : t(`equipmentStatus.${item.status}`)}
+                </span>
+              </div>
+
+              <div className="relative h-14 flex-1">
+                {slots.map((minute) => {
+                  const start = dayStart.getTime() + minute * 60000;
+                  const past = start + SLOT * 60000 <= now.getTime();
+                  // No meio-período em curso a reserva começa agora, não no horário que já passou.
+                  const current = !past && start < now.getTime();
+                  const time = current ? INICIO_AGORA : formatSlot(minute);
+                  const label = current
+                    ? t("bookings.bookNow", { equipment: item.name })
+                    : t("bookings.bookAt", { equipment: item.name, time });
+                  return (
+                    <button
+                      key={minute}
+                      type="button"
+                      // O teclado usa o botão "Criar reserva"; aqui seriam centenas de paradas de Tab.
+                      tabIndex={-1}
+                      aria-label={label}
+                      title={label}
+                      disabled={!active || past}
+                      className={[
+                        "absolute inset-y-0 transition enabled:hover:bg-primary-soft disabled:cursor-default",
+                        minute % 60 === 0 ? "border-l border-border" : "",
+                        past || !active ? "bg-background" : "",
+                      ].join(" ")}
+                      style={{ left: left(minute), width: width(SLOT) }}
+                      onClick={() => onSelectFree(item.id, time)}
+                    />
+                  );
+                })}
+
+                {unavailable ? (
+                  <div className="absolute inset-y-1 left-0 right-0 z-10 flex items-center gap-1 overflow-hidden rounded-md border border-amber-500 bg-amber-100 px-2 text-xs font-bold text-amber-950">
+                    <Wrench className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{t(`equipmentStatus.${item.status}`)}</span>
+                  </div>
+                ) : null}
+
+                {waitingHere.map((booking) => {
+                  const span = getAwaitingSpan(booking, dayStart, now);
+                  if (!span) return null;
+                  const from = Math.max(span.from, range.from);
+                  if (span.to <= from) return null;
+                  const label = `${item.name}: ${booking.project_name}, ${personName(booking.profile_id)}, ${t("bookings.awaitingCompletion")}`;
+                  return (
+                    <button
+                      key={`awaiting-${booking.id}`}
+                      type="button"
+                      aria-label={label}
+                      title={label}
+                      className="absolute inset-y-1 z-10 flex min-w-0 items-center gap-1 overflow-hidden rounded-md border-2 border-dashed border-warning-dark bg-[repeating-linear-gradient(135deg,#fde68a_0_6px,#fef3c7_6px_12px)] px-1.5 text-left text-xs font-bold text-amber-950"
+                      style={{ left: left(from), width: width(span.to - from) }}
+                      onClick={() => onSelectBooking(booking.id)}
+                    >
+                      <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{t("bookings.awaitingCompletion")}</span>
+                    </button>
+                  );
+                })}
+
+                {mine.map((booking) => {
+                  const inDay = getMinutesInDay(booking, dayStart);
+                  if (!inDay) return null;
+                  const waiting = isAwaitingCompletion(booking, now);
+                  const Icon = booking.status === "completed" ? Check : booking.status === "failed" ? X : booking.status === "pending" || waiting ? Clock : null;
+                  const status = waiting ? t("bookings.awaitingCompletion") : getBookingStatusLabel(booking.status);
+                  const label = `${item.name}: ${booking.project_name}, ${personName(booking.profile_id)}, ${formatRange(booking)}, ${status}`;
+                  return (
+                    <button
+                      key={booking.id}
+                      type="button"
+                      aria-label={label}
+                      title={label}
+                      className={[
+                        "absolute inset-y-1 z-10 flex min-w-0 flex-col justify-center overflow-hidden rounded-md border px-1.5 text-left",
+                        getCorReserva(booking.id),
+                        reservaBloqueiaHorario(booking) ? "" : "border-dashed opacity-60",
+                        booking.status === "pending" ? "border-dashed" : "",
+                        waiting ? "border-2 border-warning-dark" : "",
+                        selectedId === booking.id ? "ring-2 ring-primary" : "",
+                      ].join(" ")}
+                      style={{ left: left(inDay.from), width: width(inDay.to - inDay.from) }}
+                      onClick={() => onSelectBooking(booking.id)}
+                    >
+                      <span className="flex min-w-0 items-center gap-1 text-xs font-bold">
+                        {Icon ? <Icon className="h-3 w-3 shrink-0" aria-hidden="true" /> : null}
+                        <span className="truncate">{booking.project_name}</span>
+                      </span>
+                      <span className="truncate text-[11px] font-semibold opacity-80">{personName(booking.profile_id)}</span>
+                    </button>
+                  );
+                })}
+
+                {blocks.map((block) => {
+                  const inDay = getMinutesInDay(block, dayStart);
+                  if (!inDay) return null;
+                  const label = `${item.name}: ${t("bookings.maintenanceColon", { reason: block.reason })}, ${formatRange(block)}`;
+                  return (
+                    <div
+                      key={block.id}
+                      title={label}
+                      aria-label={label}
+                      role="img"
+                      className="absolute inset-y-1 z-10 flex min-w-0 items-center gap-1 overflow-hidden rounded-md border border-amber-500 bg-amber-100 px-1.5 text-xs font-bold text-amber-950"
+                      style={{ left: left(inDay.from), width: width(inDay.to - inDay.from) }}
+                    >
+                      <Wrench className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{block.reason}</span>
+                    </div>
+                  );
+                })}
+
+                {showNow ? <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 z-10 w-0.5 bg-danger" style={{ left: left(nowMinute) }} /> : null}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

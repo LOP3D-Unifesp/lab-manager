@@ -1,22 +1,17 @@
-import { getLocale, t } from "../i18n";
+import { formatDateTime, t } from "../i18n";
 import { useEffect, useMemo, useState } from "react";
 import { History } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
 
+import { BookingsByEquipment } from "../components/reservas/BookingsByEquipment";
+import { getBookingBadge } from "../components/reservas/bookingStatusVariants";
 import { Card } from "../components/ui/Card";
 import { PageHeader } from "../components/ui/PageHeader";
-import { StatusBadge, type StatusVariant } from "../components/ui/StatusBadge";
-import { getBookingStatusLabel, type BookingStatus, type EquipmentBooking } from "../lib/domain";
+import { StatusBadge } from "../components/ui/StatusBadge";
+import { Tabs } from "../components/ui/Tabs";
+import { useAuth } from "../lib/auth";
+import { getTimezonePadrao, type BookingStatus, type EquipmentBooking } from "../lib/domain";
 import { listBookings } from "../lib/supabaseRepository";
-
-const statusVariants: Record<BookingStatus, StatusVariant> = {
-  pending: "warning",
-  approved: "success",
-  in_progress: "info",
-  completed: "success",
-  cancelled: "danger",
-  rejected: "danger",
-  failed: "danger",
-};
 
 const statusFilterOptions: Array<{ value: BookingStatus | "all"; label: string }> = [
   { value: "all", get label() { return t("bookingsList.allStatuses"); } },
@@ -29,17 +24,22 @@ const statusFilterOptions: Array<{ value: BookingStatus | "all"; label: string }
   { value: "failed", get label() { return t("bookingStatus.failed"); } },
 ];
 
-function formatarDataHora(valor: string) {
-  return new Intl.DateTimeFormat(getLocale(), {
+function formatarDataHora(valor: string, timeZone: string) {
+  return formatDateTime(valor, {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-  }).format(new Date(valor));
+    timeZone,
+  });
 }
 
 export function HistoricoReservas() {
+  const { labSettings } = useAuth();
+  const timezone = labSettings?.timezone || getTimezonePadrao();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const vista = searchParams.get("vista") === "equipamento" ? "equipamento" : "lista";
   const [bookings, setBookings] = useState<EquipmentBooking[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
@@ -131,6 +131,23 @@ export function HistoricoReservas() {
         </p>
       ) : null}
 
+      <div className="mb-4 border-b border-border">
+        <Tabs
+          idBase="historico"
+          label={t("bookingsHistory.view")}
+          tabs={[
+            { id: "lista", label: t("bookingsHistory.viewList") },
+            { id: "equipamento", label: t("bookingsHistory.viewByEquipment") },
+          ]}
+          value={vista}
+          onChange={(next) => setSearchParams(next === "equipamento" ? { vista: next } : {}, { replace: true })}
+        />
+      </div>
+
+      <div role="tabpanel" id={`historico-panel-${vista}`} aria-labelledby={`historico-tab-${vista}`}>
+      {vista === "equipamento" && !carregando && bookingsFiltradas.length > 0 ? (
+        <BookingsByEquipment bookings={bookingsFiltradas} timezone={timezone} />
+      ) : (
       <Card>
         <div className="mb-4 flex items-center gap-3">
           <div className="rounded-lg bg-primary-soft p-3 text-primary">
@@ -167,7 +184,7 @@ export function HistoricoReservas() {
                     className="border-b border-border last:border-b-0 hover:bg-background/70"
                   >
                     <td className="whitespace-nowrap px-4 py-3 text-base text-muted">
-                      {formatarDataHora(reserva.starts_at)}
+                      {formatarDataHora(reserva.starts_at, timezone)}
                     </td>
                     <td className="px-4 py-3 text-base font-semibold text-text">
                       {reserva.project_name}
@@ -179,10 +196,7 @@ export function HistoricoReservas() {
                       {reserva.equipment?.name ?? t("bookings.removedEquipment")}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3">
-                      <StatusBadge
-                        label={getBookingStatusLabel(reserva.status)}
-                        variant={statusVariants[reserva.status]}
-                      />
+                      <StatusBadge {...getBookingBadge(reserva)} />
                     </td>
                   </tr>
                 ))}
@@ -191,6 +205,8 @@ export function HistoricoReservas() {
           </div>
         )}
       </Card>
+      )}
+      </div>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, ExternalLink, FileText, Mail, Pencil, Phone } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 
@@ -17,7 +17,8 @@ import {
   type AvailabilitySlot,
   type PublicProfile,
 } from "../lib/domain";
-import { getStatusPresenca, getVinculoLabel, type StatusPresenca } from "../lib/pesquisadores";
+import { useLabClock } from "../lib/labClock";
+import { getPresenca, getPresencaLabel, getPresencaVariant, getVinculoLabel } from "../lib/pesquisadores";
 import { getProjectStatusLabel, getProjectStatusVariant, type ProjectDirectoryEntry } from "../lib/projects";
 import {
   getGrantContracts,
@@ -27,13 +28,6 @@ import {
   listProjectDirectory,
   listSkills,
 } from "../lib/supabaseRepository";
-
-const presenceVariants: Record<StatusPresenca, "success" | "info" | "warning" | "neutral"> = {
-  Presente: "success",
-  Remoto: "info",
-  "Em aula": "warning",
-  Ausente: "neutral",
-};
 
 type Loaded = { profile: PublicProfile; slots: AvailabilitySlot[]; skills: string[]; projects: ProjectDirectoryEntry[]; directory: ProjectDirectoryEntry[] };
 
@@ -124,10 +118,8 @@ export function PesquisadorDetalhe() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  const status = useMemo(
-    () => (data ? getStatusPresenca(data.profile.id, data.slots, new Date().getDay()) : null),
-    [data],
-  );
+  const clock = useLabClock();
+  const presenca = data ? getPresenca(data.profile.id, data.slots, clock) : null;
 
   const back = (
     <Link className="mb-3 inline-flex items-center gap-2 font-semibold text-primary" to="/pesquisadores">
@@ -188,9 +180,9 @@ export function PesquisadorDetalhe() {
             <Avatar avatarUrl={profile.avatar_url} name={profile.full_name} className="h-20 w-20 shrink-0 text-2xl" />
             <div className="min-w-0">
               <p className="text-xl font-bold text-text">{profile.full_name}</p>
-              {status ? (
+              {presenca ? (
                 <div className="mt-2">
-                  <StatusBadge label={t(`presence.${status}` as Parameters<typeof t>[0])} variant={presenceVariants[status]} />
+                  <StatusBadge label={getPresencaLabel(presenca)} variant={getPresencaVariant(presenca)} />
                 </div>
               ) : null}
             </div>

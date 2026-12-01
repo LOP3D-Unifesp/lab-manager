@@ -8,7 +8,10 @@ import { formatDateTime, useT } from "../../i18n";
 import { useCurrentProfile } from "../../lib/currentUser";
 import {
   criarDataLocalSegura,
+  formatSchedulePeriod,
   getEquipmentStatusLabel,
+  getWorkModeLabel,
+  mergePresence,
   reservaBloqueiaHorario,
   type AvailabilitySlot,
   type Equipment,
@@ -216,14 +219,8 @@ export function LabTodayOverview() {
               <p className="text-sm font-bold text-primary-dark">
                 {meusSlotsHoje.length > 0
                   ? t("dashboard.youAreOnList", {
-                      list: meusSlotsHoje
-                        .map(
-                          (slot) =>
-                            `${periodos.find((periodo) => periodo.id === slot.periodo)?.label} ${
-                              slot.work_mode === "remote" ? t("dashboard.remoteTag") : t("dashboard.onsiteTag")
-                            }`,
-                        )
-                        .filter(Boolean)
+                      list: mergePresence(meusSlotsHoje)
+                        .map((range) => `${formatSchedulePeriod(range.starts_at, range.ends_at)} (${getWorkModeLabel(range.work_mode).toLowerCase()})`)
                         .join(", "),
                     })
                   : t("dashboard.youAreNotOnList")}

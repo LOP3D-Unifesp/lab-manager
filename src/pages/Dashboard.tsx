@@ -14,9 +14,9 @@ import { MyTasksBoard } from "../components/projetos/MyTasksBoard";
 import { PageHeader } from "../components/ui/PageHeader";
 import { formatDateTime, useT } from "../i18n";
 import { useCurrentProfile } from "../lib/currentUser";
-import { canMaintain, type AvailabilitySlot, type Equipment, type EquipmentBooking } from "../lib/domain";
+import { canMaintain, mergePresence, type AvailabilitySlot, type Equipment, type EquipmentBooking } from "../lib/domain";
 import { countEquipmentByStatus, getDayPart, getDecisionItems, getFirstName, getMyOpenPurchases, getMyUpcomingBookings } from "../lib/inicio";
-import { useLabSchedule } from "../lib/labSchedule";
+import { useLabClock } from "../lib/labClock";
 import { getMyRequestGroups } from "../lib/maintenanceRequests";
 import type { ProjectDirectoryEntry } from "../lib/projects";
 import type { PurchaseRequest } from "../lib/purchases";
@@ -26,7 +26,7 @@ import { listAvailability, listBookings, listEquipment, listProjectDirectory, li
 // quem decide, o que espera uma decisão. Os números do laboratório inteiro ficam em Analytics.
 export function Dashboard() {
   const t = useT();
-  const { periodos } = useLabSchedule();
+  const { weekday } = useLabClock();
   const { currentProfile } = useCurrentProfile();
   const attention = useAttention();
   const maintenanceRequests = useMaintenanceRequests();
@@ -72,10 +72,7 @@ export function Dashboard() {
   const requestsBlock = requestGroups ? <MyMaintenanceRequests groups={requestGroups} maintains={maintains} /> : null;
   const myBookings = getMyUpcomingBookings(bookings, currentProfile.id, now);
   const myPurchases = getMyOpenPurchases(purchases, currentProfile.id);
-  const presence = availability
-    .filter((slot) => slot.weekday === now.getDay())
-    .map((slot) => `${periodos.find((periodo) => periodo.id === slot.periodo)?.label ?? ""} ${slot.work_mode === "remote" ? t("dashboard.remoteTag") : t("dashboard.onsiteTag")}`.trim())
-    .join(", ");
+  const presence = mergePresence(availability.filter((slot) => slot.weekday === weekday));
   const decisions = getDecisionItems({
     isCoordinator,
     canMaintain: canMaintain(currentProfile),

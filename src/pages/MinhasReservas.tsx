@@ -4,25 +4,15 @@ import { CalendarCheck } from "lucide-react";
 
 import { Card } from "../components/ui/Card";
 import { PageHeader } from "../components/ui/PageHeader";
-import { StatusBadge, type StatusVariant } from "../components/ui/StatusBadge";
+import { getBookingBadge } from "../components/reservas/bookingStatusVariants";
+import { StatusBadge } from "../components/ui/StatusBadge";
 import { useAuth } from "../lib/auth";
 import {
-  getBookingStatusLabel,
   getTimezonePadrao,
   type BookingStatus,
   type EquipmentBooking,
 } from "../lib/domain";
 import { listBookings } from "../lib/supabaseRepository";
-
-const statusVariants: Record<BookingStatus, StatusVariant> = {
-  pending: "warning",
-  approved: "success",
-  in_progress: "info",
-  completed: "success",
-  cancelled: "danger",
-  rejected: "danger",
-  failed: "danger",
-};
 
 const statusFilterOptions: Array<{ value: BookingStatus | "all"; label: string }> = [
   { value: "all", get label() { return t("bookingsList.allStatuses"); } },
@@ -203,10 +193,7 @@ export function MinhasReservas() {
                       {reserva.equipment?.name ?? t("bookings.removedEquipment")}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3">
-                      <StatusBadge
-                        label={getBookingStatusLabel(reserva.status)}
-                        variant={statusVariants[reserva.status]}
-                      />
+                      <StatusBadge {...getBookingBadge(reserva)} />
                     </td>
                     <td className="px-4 py-3 text-sm text-muted">
                       {detalhesDaReserva(reserva)}
