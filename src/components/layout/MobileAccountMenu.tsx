@@ -79,7 +79,7 @@ export function MobileAccountMenu() {
               </div>
             </div>
             <div className="mt-3 flex items-center justify-between gap-2">
-              <StatusBadge label={t(profile.role === "coordinator" ? "role.coordinator" : "role.researcher")} variant="info" />
+              <StatusBadge label={t(profile.role === "coordinator" ? "role.coordinator" : "role.researcher")} variant="neutral" />
               <span className="rounded-full border border-border bg-background px-2.5 py-1 text-xs font-bold text-muted">
                 MVP
               </span>

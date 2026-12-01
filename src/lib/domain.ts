@@ -658,6 +658,13 @@ export function getHojeNoFuso(timezone: string) {
   return getDataNoFuso(new Date(), timezone);
 }
 
+// Soma dias a uma data AAAA-MM-DD sem depender do fuso do aparelho.
+export function somarDias(data: string, dias: number) {
+  const instante = new Date(`${data}T12:00:00Z`);
+  instante.setUTCDate(instante.getUTCDate() + dias);
+  return instante.toISOString().slice(0, 10);
+}
+
 export function calcularDuracaoMinutos(durationHours: string) {
   const duracaoHoras = Number(durationHours);
   const duracaoMinutos = duracaoHoras * 60;
@@ -813,27 +820,6 @@ export function reservaPodeSerCancelada(reserva: EquipmentBooking) {
 
 export function reservaPodeSerEditada(reserva: EquipmentBooking) {
   return ["pending", "approved"].includes(reserva.status);
-}
-
-export const RESERVA_CORES = [
-  "border-blue-400 bg-blue-100 text-blue-950",
-  "border-rose-400 bg-rose-100 text-rose-950",
-  "border-lime-500 bg-lime-100 text-lime-950",
-  "border-indigo-400 bg-indigo-100 text-indigo-950",
-  "border-amber-500 bg-amber-100 text-amber-950",
-  "border-cyan-500 bg-cyan-100 text-cyan-950",
-  "border-violet-400 bg-violet-100 text-violet-950",
-  "border-orange-500 bg-orange-100 text-orange-950",
-  "border-emerald-500 bg-emerald-100 text-emerald-950",
-  "border-fuchsia-400 bg-fuchsia-100 text-fuchsia-950",
-];
-
-export function getCorReserva(id: string) {
-  const hash = id.split("").reduce((total, caractere) => {
-    return total * 31 + caractere.charCodeAt(0);
-  }, 7);
-
-  return RESERVA_CORES[Math.abs(hash) % RESERVA_CORES.length];
 }
 
 export function getMensagemErroReserva(error: unknown) {

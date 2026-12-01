@@ -2,10 +2,10 @@ import { useEffect, useRef } from "react";
 import { Check, Clock, Wrench, X } from "lucide-react";
 
 import { useT } from "../../i18n";
+import { getProjectColor } from "../../lib/projects";
 import {
   getAwaitingSpan,
   getBookingStatusLabel,
-  getCorReserva,
   getDayTimelineRange,
   getMinutesInDay,
   getScheduleSortOrder,
@@ -37,6 +37,17 @@ type Props = {
 };
 
 const SLOT = 30;
+// Manutenção e equipamento fora de operação: cinza listrado, é indisponibilidade e não um aviso.
+const unavailableClassName =
+  "border border-border bg-column bg-[repeating-linear-gradient(135deg,transparent_0_6px,rgb(var(--c-border)/0.6)_6px_12px)] text-muted";
+
+// Azul é reserva de pé; amarelo tracejado ainda espera alguém; cinza já terminou; vermelho claro falhou.
+function getBlockClassName(booking: EquipmentBooking, waiting: boolean) {
+  if (booking.status === "pending") return "border-dashed border-warning-dark bg-warning-soft text-warning-dark";
+  if (booking.status === "failed") return "border-dashed border-danger bg-danger-soft text-danger-dark";
+  if (!reservaBloqueiaHorario(booking)) return "border-dashed border-border bg-column text-muted";
+  return ["bg-primary-soft text-primary-dark", waiting ? "border-2 border-warning-dark" : "border-primary"].join(" ");
+}
 const formatSlot = (minute: number) => `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
 
 // Um equipamento por linha e as horas na horizontal: o dia inteiro do laboratório numa tela.
@@ -72,8 +83,9 @@ export function DayTimeline({ awaiting, bookings, dayStart, equipment, formatRan
   const left = (minute: number) => `${((minute - range.from) / total) * 100}%`;
   const width = (minutes: number) => `${(minutes / total) * 100}%`;
 
+  // `isolate`: as colunas fixas da linha do tempo não passam por cima do cabeçalho do app.
   return (
-    <div ref={scrollRef} className="overflow-x-auto">
+    <div ref={scrollRef} className="isolate overflow-x-auto">
       <div style={{ minWidth: `${9 + hours.length * 2.25}rem` }}>
         <div className="flex">
           <div data-names className="sticky left-0 z-20 w-28 shrink-0 bg-surface sm:w-36" />
@@ -102,7 +114,7 @@ export function DayTimeline({ awaiting, bookings, dayStart, equipment, formatRan
                 <span className="truncate text-sm font-bold text-text" title={item.name}>
                   {item.name}
                 </span>
-                <span className={["truncate text-xs font-semibold", active ? "text-muted" : "text-warning-dark"].join(" ")}>
+                <span className="truncate text-xs font-semibold text-muted">
                   {active ? (item.model ?? "") : t(`equipmentStatus.${item.status}`)}
                 </span>
               </div>
@@ -138,7 +150,7 @@ export function DayTimeline({ awaiting, bookings, dayStart, equipment, formatRan
                 })}
 
                 {unavailable ? (
-                  <div className="absolute inset-y-1 left-0 right-0 z-10 flex items-center gap-1 overflow-hidden rounded-md border border-amber-500 bg-amber-100 px-2 text-xs font-bold text-amber-950">
+                  <div className={`absolute inset-y-1 left-0 right-0 z-10 flex items-center gap-1 overflow-hidden rounded-md px-2 text-xs font-bold ${unavailableClassName}`}>
                     <Wrench className="h-3 w-3 shrink-0" aria-hidden="true" />
                     <span className="truncate">{t(`equipmentStatus.${item.status}`)}</span>
                   </div>
@@ -156,7 +168,7 @@ export function DayTimeline({ awaiting, bookings, dayStart, equipment, formatRan
                       type="button"
                       aria-label={label}
                       title={label}
-                      className="absolute inset-y-1 z-10 flex min-w-0 items-center gap-1 overflow-hidden rounded-md border-2 border-dashed border-warning-dark bg-[repeating-linear-gradient(135deg,#fde68a_0_6px,#fef3c7_6px_12px)] px-1.5 text-left text-xs font-bold text-amber-950"
+                      className="absolute inset-y-1 z-10 flex min-w-0 items-center gap-1 overflow-hidden rounded-md border border-dashed border-warning-dark bg-warning-soft px-1.5 text-left text-xs font-bold text-warning-dark"
                       style={{ left: left(from), width: width(span.to - from) }}
                       onClick={() => onSelectBooking(booking.id)}
                     >
@@ -181,16 +193,14 @@ export function DayTimeline({ awaiting, bookings, dayStart, equipment, formatRan
                       title={label}
                       className={[
                         "absolute inset-y-1 z-10 flex min-w-0 flex-col justify-center overflow-hidden rounded-md border px-1.5 text-left",
-                        getCorReserva(booking.id),
-                        reservaBloqueiaHorario(booking) ? "" : "border-dashed opacity-60",
-                        booking.status === "pending" ? "border-dashed" : "",
-                        waiting ? "border-2 border-warning-dark" : "",
+                        getBlockClassName(booking, waiting),
                         selectedId === booking.id ? "ring-2 ring-primary" : "",
                       ].join(" ")}
                       style={{ left: left(inDay.from), width: width(inDay.to - inDay.from) }}
                       onClick={() => onSelectBooking(booking.id)}
                     >
                       <span className="flex min-w-0 items-center gap-1 text-xs font-bold">
+                        <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: getProjectColor(booking.project_id) }} />
                         {Icon ? <Icon className="h-3 w-3 shrink-0" aria-hidden="true" /> : null}
                         <span className="truncate">{booking.project_name}</span>
                       </span>
@@ -209,7 +219,7 @@ export function DayTimeline({ awaiting, bookings, dayStart, equipment, formatRan
                       title={label}
                       aria-label={label}
                       role="img"
-                      className="absolute inset-y-1 z-10 flex min-w-0 items-center gap-1 overflow-hidden rounded-md border border-amber-500 bg-amber-100 px-1.5 text-xs font-bold text-amber-950"
+                      className={`absolute inset-y-1 z-10 flex min-w-0 items-center gap-1 overflow-hidden rounded-md px-1.5 text-xs font-bold ${unavailableClassName}`}
                       style={{ left: left(inDay.from), width: width(inDay.to - inDay.from) }}
                     >
                       <Wrench className="h-3 w-3 shrink-0" aria-hidden="true" />

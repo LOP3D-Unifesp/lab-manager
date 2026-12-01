@@ -56,7 +56,7 @@ export function AuthUserMenu({ collapsed = false }: { collapsed?: boolean }) {
       </div>
 
       <div className="flex min-w-0 items-center gap-2">
-        <StatusBadge label={t(profile.role === "coordinator" ? "role.coordinator" : "role.researcher")} variant="info" />
+        <StatusBadge label={t(profile.role === "coordinator" ? "role.coordinator" : "role.researcher")} variant="neutral" />
         <Link
           to="/perfil"
           className="inline-flex h-8 items-center rounded-md px-2 text-sm font-bold text-primary transition hover:bg-primary-soft"

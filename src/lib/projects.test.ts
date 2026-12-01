@@ -235,6 +235,7 @@ describe("quadro geral de tarefas", () => {
   it("gera a mesma cor para o mesmo projeto e cores diferentes entre projetos", () => {
     expect(getProjectColor("abc")).toEqual(getProjectColor("abc"));
     expect(getProjectColor("abc")).not.toBe(getProjectColor("xyz"));
+    expect(getProjectColor(null)).toBe("rgb(var(--c-muted))");
   });
 });
 

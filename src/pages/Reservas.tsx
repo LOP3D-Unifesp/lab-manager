@@ -1,5 +1,14 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { CalendarCheck, Check, Clock, History, Plus, X } from "lucide-react";
+import {
+  CalendarCheck,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  History,
+  Plus,
+  X,
+} from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { BookingEquipmentPicker, type EquipmentOption } from "../components/reservas/BookingEquipmentPicker";
@@ -13,6 +22,7 @@ import { getLocale, useT } from "../i18n";
 import { Field } from "../components/ui/Field";
 import { Input } from "../components/ui/Input";
 import { Modal } from "../components/ui/Modal";
+import { ProjectName } from "../components/projetos/ProjectName";
 import { PageHeader } from "../components/ui/PageHeader";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { useAuth } from "../lib/auth";
@@ -53,6 +63,7 @@ import {
   type EquipmentBooking,
   type EquipmentMaterial,
   type PublicProfile,
+  somarDias,
 } from "../lib/domain";
 import {
   cancelBooking,
@@ -100,6 +111,9 @@ function formatarHorario(valor: string | undefined, timezone: string) {
 
 const campoClassName =
   "min-h-11 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-base font-normal text-text outline-none transition focus:border-primary";
+
+const setaDataClassName =
+  "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-text transition hover:border-primary hover:text-primary";
 
 export function Reservas() {
   const t = useT();
@@ -493,6 +507,12 @@ export function Reservas() {
     }
   }
 
+  function mostrarData(data: string) {
+    limparReservaDestacada();
+    setReservaSelecionadaId(null);
+    setDataAgenda(data);
+  }
+
   async function alterarStatus(reserva: EquipmentBooking, status: BookingStatus) {
     if (status === "cancelled") {
       setReservaParaCancelar(reserva);
@@ -653,40 +673,42 @@ export function Reservas() {
       />
 
       {isCoordinator && reservasPendentes.length > 0 ? (
-        <section className="mb-5 rounded-lg border border-warning-dark bg-warning-soft p-4">
-          <h3 className="text-xl font-bold text-text">
+        <section className="mb-5 rounded-lg border border-border bg-surface p-4">
+          <h3 className="flex items-center gap-2 text-xl font-bold text-text">
+            <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full bg-warning" />
             {t("bookings.pendingApproval", { count: reservasPendentes.length })}
           </h3>
-          <div className="mt-3 grid gap-3">
+          <div className="mt-3 grid gap-2">
             {reservasPendentes.map((reserva) => (
               <div
                 key={reserva.id}
-                className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3 sm:flex-row sm:items-center sm:justify-between"
               >
-                <div>
-                  <p className="text-base font-bold text-text">{reserva.project_name}</p>
-                  <p className="text-sm text-muted">
-                    {getNomeResponsavel(reserva.profile_id)} · {getNomeImpressora(reserva.equipment_id)} ·{" "}
-                    {formatarDataHora(reserva.starts_at, timezone)}
+                <div className="min-w-0">
+                  <ProjectName projectId={reserva.project_id} name={reserva.project_name} />
+                  <p className="break-words text-base font-bold text-text">
+                    {getNomeImpressora(reserva.equipment_id)} · {formatarDataHora(reserva.starts_at, timezone)}
                   </p>
+                  <p className="text-sm text-muted">{getNomeResponsavel(reserva.profile_id)}</p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap items-center justify-end gap-2">
                   <Button
-                    className="min-h-9 px-3 py-2 text-sm"
-                    disabled={salvando}
-                    onClick={() => alterarStatus(reserva, "approved")}
-                  >
-                    <Check className="mr-2 h-4 w-4" aria-hidden="true" />
-                    {t("bookings.approve")}
-                  </Button>
-                  <Button
-                    className="min-h-9 px-3 py-2 text-sm"
-                    variant="danger"
+                    className="min-h-11"
+                    variant="ghostDanger"
                     disabled={salvando}
                     onClick={() => alterarStatus(reserva, "rejected")}
                   >
                     <X className="mr-2 h-4 w-4" aria-hidden="true" />
                     {t("bookings.deny")}
+                  </Button>
+                  <Button
+                    className="min-h-11"
+                    variant="secondary"
+                    disabled={salvando}
+                    onClick={() => alterarStatus(reserva, "approved")}
+                  >
+                    <Check className="mr-2 h-4 w-4" aria-hidden="true" />
+                    {t("bookings.approve")}
                   </Button>
                 </div>
               </div>
@@ -703,21 +725,33 @@ export function Reservas() {
                 <h3 className="text-xl font-bold text-text">{t("bookings.timeline")}</h3>
                 <p className="mt-1 text-base text-muted">{t("bookings.timelineHint")}</p>
               </div>
-              <label className="grid gap-2 text-base font-semibold text-text sm:w-56">
-                {t("bookings.date")}
-                <input
-                  className="min-h-11 rounded-lg border border-border bg-background px-4 text-base font-normal text-text outline-none transition focus:border-primary"
-                  type="date"
-                  value={dataAgenda}
-                  onChange={(event) => {
+              <div className="min-w-0">
+                <label className="sr-only" htmlFor="data-agenda">
+                  {t("bookings.date")}
+                </label>
+                <div className="flex items-center gap-1">
+                  {/* "Hoje" fica antes das setas para elas não saírem do lugar quando ele aparece. */}
+                  {dataAgenda !== getHojeNoFuso(timezone) ? (
+                    <button type="button" className="min-h-11 shrink-0 rounded-lg px-2 text-base font-semibold text-primary transition hover:bg-primary-soft" onClick={() => mostrarData(getHojeNoFuso(timezone))}>
+                      {t("bookings.today")}
+                    </button>
+                  ) : null}
+                  <button type="button" className={setaDataClassName} aria-label={t("bookings.previousDay")} title={t("bookings.previousDay")} onClick={() => mostrarData(somarDias(dataAgenda, -1))}>
+                    <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                  <input
+                    id="data-agenda"
+                    className="min-h-11 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-base font-normal text-text outline-none transition focus:border-primary sm:w-44 sm:flex-none"
+                    type="date"
+                    value={dataAgenda}
                     // Campo apagado: mantém a data atual, senão a tela ficaria sem o que mostrar.
-                    if (!event.target.value) return;
-                    limparReservaDestacada();
-                    setReservaSelecionadaId(null);
-                    setDataAgenda(event.target.value);
-                  }}
-                />
-              </label>
+                    onChange={(event) => event.target.value && mostrarData(event.target.value)}
+                  />
+                  <button type="button" className={setaDataClassName} aria-label={t("bookings.nextDay")} title={t("bookings.nextDay")} onClick={() => mostrarData(somarDias(dataAgenda, 1))}>
+                    <ChevronRight className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
             </div>
             <DayTimeline
               dayStart={inicioDia}

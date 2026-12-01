@@ -6,6 +6,7 @@ import {
   criarDataLocalSegura,
   criarDataNoFuso,
   getDataNoFuso,
+  somarDias,
   getHorarioNoFuso,
   findConflictingBooking,
   getAwaitingSpan,
@@ -19,7 +20,6 @@ import {
   findConflictingMaintenanceBlock,
   getClasseContador,
   getCorDia,
-  getCorReserva,
   getDiaAbreviado,
   getDuracaoPeriodoEmHoras,
   getFundingAgencyLabel,
@@ -326,12 +326,10 @@ describe("conflitos de reserva e manutencao", () => {
     expect(findConflictingMaintenanceBlock([], inicio, fim)).toBeNull();
   });
 
-  it("atribui cor deterministica por reserva independente da lista", () => {
-    const reservas = [booking("approved", { id: "a" }), booking("approved", { id: "b" })];
-
-    expect(getCorReserva("a")).toBe(getCorReserva("a"));
-    expect(getCorReserva("a")).not.toBe(getCorReserva("b"));
-    expect(getCorReserva("id-fora-da-lista")).toEqual(expect.any(String));
+  it("anda um dia para a frente e para trás, inclusive na virada do mês e do ano", () => {
+    expect(somarDias("2026-11-30", 1)).toBe("2026-12-01");
+    expect(somarDias("2027-01-01", -1)).toBe("2026-12-31");
+    expect(somarDias("2028-02-28", 1)).toBe("2028-02-29");
   });
 
   it("traduz erros conhecidos do backend em mensagens para o usuario", () => {
