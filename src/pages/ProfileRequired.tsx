@@ -7,6 +7,7 @@ import { WorkloadField } from "../components/profile/WorkloadField";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { PasswordInput } from "../components/ui/PasswordInput";
+import { MIN_PASSWORD_LENGTH } from "../lib/accountSecurity";
 import { useAuth } from "../lib/auth";
 import { createMyProfile, setMyPassword } from "../lib/supabaseRepository";
 import {
@@ -90,8 +91,8 @@ export function ProfileRequired() {
     event.preventDefault();
     setAccountError("");
 
-    if (password.length < 8) {
-      setAccountError(t("signup.errPasswordShort"));
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setAccountError(t("signup.errPasswordShort", { count: MIN_PASSWORD_LENGTH }));
       return;
     }
 
@@ -199,7 +200,7 @@ export function ProfileRequired() {
                   <PasswordInput
                     autoComplete="new-password"
                     disabled={accountSubmitting}
-                    minLength={8}
+                    minLength={MIN_PASSWORD_LENGTH}
                     onChange={(event) => setPassword(event.target.value)}
                     required
                     value={password}
@@ -211,7 +212,7 @@ export function ProfileRequired() {
                   <PasswordInput
                     autoComplete="new-password"
                     disabled={accountSubmitting}
-                    minLength={8}
+                    minLength={MIN_PASSWORD_LENGTH}
                     onChange={(event) => setPasswordConfirmation(event.target.value)}
                     required
                     value={passwordConfirmation}

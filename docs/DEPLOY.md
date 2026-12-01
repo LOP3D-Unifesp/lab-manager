@@ -126,6 +126,11 @@ Para um fluxo sem riscos, use o ambiente local com Docker (veja
 
 ## E-mail de convites (SMTP)
 
+O mesmo SMTP também envia os e-mails de recuperação de senha. A configuração com
+`npm run config:remote-auth` publica o template de recuperação, mantém o acesso por convite
+e aplica a política de senha atual para trocas autenticadas. Desative o rastreamento de links
+no serviço de e-mail para que o fragmento do link chegue ao navegador.
+
 O serviço de e-mail padrão do Supabase limita o envio a poucos e-mails por hora. Ao estourar o
 limite, o app mostra o erro *Edge Function returned a non-2xx status code* (nos logs do Auth:
 `429 over_email_send_rate_limit`). Para o ambiente de teste foi configurado o **Brevo** como SMTP
@@ -191,3 +196,13 @@ valide em um banco vazio e execute `npm run test:db`.
 Para a aprovação de feedback, confirme na tela **Projetos** que **Lab Manager** existe no ambiente
 local ao testar o fluxo. Após a validação local e o merge na `main`, confirme que o projeto existe
 também no ambiente remoto e aplique as migrations de aprovação de feedback conforme o fluxo acima.
+
+## Segurança de conta no beta
+
+Após validar localmente e aprovar o PR, faça backup, aplique a migration no Supabase remoto,
+publique as funções `delete-account` e `cleanup-invitations` e aplique a configuração do Auth
+antes da publicação do frontend. Confirme que o Cron horário existente de limpeza de convites
+continua ativo. Ele também retoma exclusões de conta interrompidas.
+
+Com uma conta descartável em uma caixa de teste, valide o convite, o e-mail de recuperação e
+a exclusão antes de enviar os convites do beta.

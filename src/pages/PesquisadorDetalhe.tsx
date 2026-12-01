@@ -152,11 +152,12 @@ export function PesquisadorDetalhe() {
   }
 
   const { directory, profile, projects, skills, slots } = data;
-  const grants = profile.funding_grants;
+  const isMe = me?.id === profile.id;
+  const canReadFunding = isMe || me?.role === "coordinator";
+  const grants = canReadFunding ? profile.funding_grants : [];
   const grantHours = getTotalWeeklyGrantHours(grants);
   const today = new Date().toLocaleDateString("sv-SE");
   const nationality = countryName(profile.nationality_country_code);
-  const isMe = me?.id === profile.id;
 
   return (
     <>
@@ -248,9 +249,9 @@ export function PesquisadorDetalhe() {
 
         <Card className="min-w-0 p-4 sm:p-5 lg:col-span-2">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-            <h3 className="text-lg font-bold text-text">{t("researcher.funding")}</h3>
+            <h3 className="text-lg font-bold text-text">{t(canReadFunding ? "researcher.funding" : "workload.label")}</h3>
             <p className="text-base text-muted">
-              {t("workload.label")}:{" "}
+              {canReadFunding ? `${t("workload.label")}: ` : null}
               <span className="font-bold text-text">
                 {profile.weekly_workload_hours ? t("researcher.hoursPerWeek", { hours: profile.weekly_workload_hours }) : t("common.notInformed")}
               </span>
@@ -303,7 +304,7 @@ export function PesquisadorDetalhe() {
               })}
             </ul>
           ) : (
-            <p className="text-base text-muted">{profile.weekly_workload_hours ? t("workload.volunteer") : t("researchers.noGrant")}</p>
+            canReadFunding ? <p className="text-base text-muted">{profile.weekly_workload_hours ? t("workload.volunteer") : t("researchers.noGrant")}</p> : null
           )}
         </Card>
 

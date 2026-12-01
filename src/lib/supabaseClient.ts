@@ -31,3 +31,15 @@ export const supabase =
 export function supabaseEstaConfigurado() {
   return Boolean(supabase);
 }
+
+export function createRecoveryClient() {
+  if (!supabase || !supabaseUrl || !supabaseAnonKey) return null;
+  return createClient<Database>(supabaseUrl, supabaseAnonKey, {
+    auth: {
+      storageKey: "lab-manager-password-recovery",
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
+}

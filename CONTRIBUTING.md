@@ -29,6 +29,7 @@ ignorada.
 | `npm run build` | Checagem de tipos (TypeScript) e build de produção |
 | `npm run test:db` | Testes de banco (pgTAP), regras de segurança e integridade |
 | `npm run test:concurrency` | Duas reservas simultâneas: apenas uma deve ser aceita |
+| `npm run test:account` | Convite, senha, recuperação no Mailpit e exclusão com conta descartável local |
 | `npm run db:types` | Regenera `src/lib/database.types.ts` a partir do banco local |
 
 Os testes de banco e de concorrência precisam do Supabase local rodando (`npm run db:start`, com o

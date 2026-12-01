@@ -23,6 +23,10 @@ const template = readFileSync(resolve(import.meta.dirname, "../supabase/template
 const config = readFileSync(resolve(import.meta.dirname, "../supabase/config.toml"), "utf8");
 const subject = config.match(/\[auth\.email\.template\.invite\]\s+subject\s*=\s*"([^"]+)"/)?.[1];
 if (!subject) throw new Error("Assunto do convite não encontrado em supabase/config.toml.");
+const recoverySubject = config.match(/\[auth\.email\.template\.recovery\]\s+subject\s*=\s*"([^"]+)"/)?.[1];
+const minimumPasswordLength = Number(config.match(/^minimum_password_length\s*=\s*(\d+)/m)?.[1]);
+if (!recoverySubject || !minimumPasswordLength) throw new Error("Configuração de recuperação ou senha ausente.");
+const recoveryTemplate = readFileSync(resolve(import.meta.dirname, "../supabase/templates/recovery.html"), "utf8");
 
 const endpoint = `https://api.supabase.com/v1/projects/${projectRef}/config/auth`;
 const headers = { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" };
@@ -53,8 +57,12 @@ const response = await fetch(endpoint, {
     site_url: siteUrl,
     uri_allow_list: `${siteUrl}/**`,
     disable_signup: true,
+    password_min_length: minimumPasswordLength,
+    security_update_password_require_current_password: true,
     mailer_subjects_invite: subject,
     mailer_templates_invite_content: template,
+    mailer_subjects_recovery: recoverySubject,
+    mailer_templates_recovery_content: recoveryTemplate,
   }),
 });
 if (!response.ok) throw new Error(`Falha ao atualizar o Auth (${response.status}): ${await response.text()}`);
@@ -64,6 +72,10 @@ console.log(`site_url: ${current.site_url}`);
 console.log(`uri_allow_list: ${current.uri_allow_list}`);
 console.log(`disable_signup: ${current.disable_signup}`);
 console.log(`assunto do convite: ${current.mailer_subjects_invite}`);
+console.log(`assunto da recuperação: ${current.mailer_subjects_recovery}`);
+if (current.password_min_length !== minimumPasswordLength || current.security_update_password_require_current_password !== true) {
+  throw new Error("O Auth remoto não confirmou a política de senha solicitada.");
+}
 if (smtp.smtp_host) {
   console.log(`smtp: ${current.smtp_host}:${current.smtp_port} como ${current.smtp_admin_email} (${current.smtp_sender_name})`);
   console.log(`limite de e-mails/hora: ${current.rate_limit_email_sent}`);
