@@ -197,9 +197,6 @@ Planejada na revisão e deixada para depois, para que o uso real indique a prior
   gerado no navegador, sem compressão.
 - **Chamado ativo só.** *Aguardando peça* só reage a chamados abertos ou em andamento; um chamado já resolvido ou
   cancelado não muda quando a peça é comprada.
-- **`maintenance_blocks` legada.** A tabela de bloqueios de manutenção com data continua existindo e sendo
-  respeitada pelas reservas, mas o app não cria mais bloqueios (a manutenção virou estado do equipamento). Pode ser
-  removida numa limpeza futura, depois de conferir que não há bloqueios em uso.
 - **Consulta a cada 60 s.** Os contadores e avisos usam Realtime; se o canal cair, a consulta periódica mantém tudo
   funcionando, com atraso.
 

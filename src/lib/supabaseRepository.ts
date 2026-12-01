@@ -954,6 +954,18 @@ export async function listMaintenanceBlocks() {
   return (data ?? []) as MaintenanceBlock[];
 }
 
+export async function createMaintenanceBlock(params: { equipmentId: string; startsAt: string; endsAt: string; reason: string; notes: string }) {
+  const { data, error } = await client().rpc("create_maintenance_block", {
+    p_equipment_id: params.equipmentId,
+    p_starts_at: params.startsAt,
+    p_ends_at: params.endsAt,
+    p_reason: params.reason.trim(),
+    p_notes: params.notes.trim() || undefined,
+  });
+  throwIfError(error);
+  return data as MaintenanceBlock;
+}
+
 // Impressora: a duração é o tempo ocupado e `time` traz o detalhamento. Pontos do mesmo formulário.
 export type BookingTimeParams = { print: number; setup: number; buffer: number; cooldown: number };
 
