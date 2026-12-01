@@ -1,5 +1,5 @@
 import { t } from "../../i18n";
-import { Bell, BellOff, BellRing, CalendarCheck, CheckCheck, ListChecks, MessageSquare, ShoppingCart, Wrench } from "lucide-react";
+import { Bell, BellOff, BellRing, CalendarCheck, CheckCheck, ListChecks, MessageSquare, Settings, ShoppingCart, Wrench } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -164,7 +164,8 @@ export function NotificationBell({ align = "right" }: NotificationBellProps) {
       {isOpen ? (
         <div
           className={[
-            "absolute top-[3.25rem] z-50 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-lg border border-border bg-surface shadow-soft",
+            // No celular o sino não fica no canto: o painel se prende às duas bordas da tela para não sair dela.
+            "absolute top-[3.25rem] z-50 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-lg border border-border bg-surface shadow-soft max-sm:fixed max-sm:inset-x-4 max-sm:top-16 max-sm:w-auto",
             align === "left" ? "left-0" : "right-0",
           ].join(" ")}
         >
@@ -182,7 +183,7 @@ export function NotificationBell({ align = "right" }: NotificationBellProps) {
             ) : null}
           </div>
 
-          <div className="max-h-[min(26rem,70vh)] overflow-y-auto pb-1">
+          <div className="max-h-[min(26rem,55vh)] overflow-y-auto pb-1">
             {tudoEmDia ? (
               <div className="px-3 py-4">
                 <p className="text-sm font-semibold text-muted">{t("bell.allGood")}</p>
@@ -241,6 +242,14 @@ export function NotificationBell({ align = "right" }: NotificationBellProps) {
             >
               <Bell className="h-4 w-4" aria-hidden="true" />
               {t("bell.seeAll")}
+            </Link>
+            <Link
+              to="/notificacoes?vista=preferencias"
+              onClick={() => setIsOpen(false)}
+              className="mt-1 flex min-h-11 items-center justify-center gap-2 rounded-md border border-border px-3 text-base font-semibold text-text transition hover:border-primary hover:text-primary"
+            >
+              <Settings className="h-5 w-5" aria-hidden="true" />
+              {t("bell.settings")}
             </Link>
             {desktopState !== "unsupported" ? (
               <div className="mt-1 border-t border-border px-3 py-2">

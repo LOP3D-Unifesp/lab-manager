@@ -7,8 +7,15 @@ import {
   criarDataNoFuso,
   getDataNoFuso,
   getHorarioNoFuso,
-  gerarHorariosReserva,
   findConflictingBooking,
+  getAwaitingSpan,
+  getDayTimelineRange,
+  getInicioAgora,
+  getDiaSemanaNoFuso,
+  getMinutesInDay,
+  isAwaitingCompletion,
+  groupBookingsByEquipmentAndDay,
+  mergePresence,
   findConflictingMaintenanceBlock,
   getClasseContador,
   getCorDia,
@@ -131,28 +138,6 @@ describe("regras de data e duracao", () => {
     expect(getHorarioNoFuso(instante, "Asia/Tokyo")).toBe("22:00");
   });
 
-  it("gera slots de reserva a partir dos turnos ativos e expande para reservas existentes", () => {
-    const periodos = [
-      { starts_at: "08:00", ends_at: "12:00", is_active: true },
-      { starts_at: "14:00", ends_at: "18:00", is_active: true },
-      { starts_at: "22:00", ends_at: "23:00", is_active: false },
-    ];
-
-    const slots = gerarHorariosReserva(periodos, [], "America/Sao_Paulo");
-    expect(slots[0]).toBe("08:00");
-    expect(slots[slots.length - 1]).toBe("18:00");
-    expect(slots).not.toContain("22:00");
-
-    const semTurnos = gerarHorariosReserva([], [], "America/Sao_Paulo");
-    expect(semTurnos[0]).toBe("09:00");
-    expect(semTurnos[semTurnos.length - 1]).toBe("18:00");
-
-    const reservaFora = [
-      { starts_at: "2030-01-01T10:00:00.000Z", ends_at: "2030-01-01T10:30:00.000Z" },
-    ];
-    const expandido = gerarHorariosReserva([], reservaFora, "America/Sao_Paulo");
-    expect(expandido[0]).toBe("07:00");
-  });
 });
 
 describe("regras de dominio", () => {
@@ -441,5 +426,107 @@ describe("perfil e agenda", () => {
     expect(isSameSlot({ weekday: 1, periodo: "manha" }, { weekday: 1, periodo: "manha" })).toBe(true);
     expect(isSameSlot({ weekday: 1, periodo: "manha" }, { weekday: 1, periodo: "tarde" })).toBe(false);
     expect(isSameSlot({ weekday: 1, periodo: "manha" }, { weekday: 2, periodo: "manha" })).toBe(false);
+  });
+});
+
+describe("linha do tempo das reservas", () => {
+  const dia = new Date("2030-01-01T03:00:00Z"); // meia-noite em São Paulo
+  const turnos = [{ starts_at: "09:00:00", ends_at: "18:00:00", is_active: true }];
+
+  it("corta no dia a reserva que atravessa a meia-noite", () => {
+    const noturna = { starts_at: "2029-12-31T21:30:00Z", ends_at: "2030-01-01T09:00:00Z" };
+    expect(getMinutesInDay(noturna, dia)).toEqual({ from: 0, to: 360 });
+  });
+
+  it("ignora o que termina exatamente quando o dia começa", () => {
+    expect(getMinutesInDay({ starts_at: "2029-12-31T21:30:00Z", ends_at: "2030-01-01T03:00:00Z" }, dia)).toBeNull();
+  });
+
+  it("usa os turnos e alarga em horas cheias para caber as reservas do dia", () => {
+    expect(getDayTimelineRange(turnos, [], dia)).toEqual({ from: 540, to: 1080 });
+    const reservas = [
+      { starts_at: "2030-01-01T10:30:00Z", ends_at: "2030-01-01T12:00:00Z" },
+      { starts_at: "2030-01-01T23:00:00Z", ends_at: "2030-01-02T08:00:00Z" },
+    ];
+    expect(getDayTimelineRange(turnos, reservas, dia)).toEqual({ from: 420, to: 1440 });
+  });
+
+  it("pede finalizacao somente do que esta em andamento e ja passou do horario", () => {
+    const depois = new Date("2030-01-01T11:00:00Z");
+    const antes = new Date("2030-01-01T10:59:00Z");
+    expect(isAwaitingCompletion(booking("in_progress"), depois)).toBe(true);
+    expect(isAwaitingCompletion(booking("in_progress"), antes)).toBe(false);
+    expect(isAwaitingCompletion(booking("approved"), depois)).toBe(false);
+    expect(isAwaitingCompletion(booking("completed"), depois)).toBe(false);
+  });
+});
+
+describe("presenca do dia", () => {
+  const turno = (starts_at: string, ends_at: string, work_mode: "onsite" | "remote" | "aula" = "onsite") => ({ starts_at, ends_at, work_mode });
+
+  it("junta turnos contiguos do mesmo modo", () => {
+    expect(mergePresence([
+      turno("13:30:00", "15:30:00"),
+      turno("10:00:00", "12:00:00"),
+      turno("15:30:00", "17:30:00"),
+      turno("19:00:00", "21:00:00"),
+    ])).toEqual([turno("10:00:00", "12:00:00"), turno("13:30:00", "17:30:00"), turno("19:00:00", "21:00:00")]);
+  });
+
+  it("separa modos diferentes", () => {
+    const turnos = [turno("08:00:00", "10:00:00", "aula"), turno("10:00:00", "12:00:00")];
+    expect(mergePresence(turnos)).toEqual(turnos);
+  });
+
+  it("usa o dia da semana do fuso do laboratorio", () => {
+    // 01h de quarta em UTC ainda é terça em São Paulo.
+    expect(getDiaSemanaNoFuso(new Date("2030-01-02T01:00:00Z"), "America/Sao_Paulo")).toBe(2);
+  });
+});
+
+describe("historico por equipamento", () => {
+  it("agrupa por equipamento e dia, com o dia mais recente primeiro", () => {
+    const reserva = (id: string, equipment_id: string, starts_at: string) =>
+      booking("completed", { id, equipment_id, starts_at, equipment: { name: equipment_id } as EquipmentBooking["equipment"] });
+    const grupos = groupBookingsByEquipmentAndDay([
+      reserva("c", "e1", "2030-01-02T15:00:00Z"),
+      reserva("b", "e1", "2030-01-02T12:00:00Z"),
+      reserva("a", "e1", "2030-01-02T01:00:00Z"),
+      reserva("d", "e2", "2030-01-01T12:00:00Z"),
+    ], "America/Sao_Paulo");
+
+    expect(grupos.map((grupo) => grupo.equipmentId)).toEqual(["e1", "e2"]);
+    expect(grupos[0].days.map((dia) => [dia.date, dia.bookings.map((item) => item.id)])).toEqual([
+      ["2030-01-02", ["b", "c"]],
+      ["2030-01-01", ["a"]],
+    ]);
+  });
+});
+
+describe("reservar agora e equipamento ocupado", () => {
+  const dia = new Date("2030-01-01T03:00:00Z"); // meia-noite em São Paulo
+
+  it.each([
+    ["2030-01-01T14:35:20Z", "2030-01-01T14:40:00.000Z"],
+    ["2030-01-01T14:39:30Z", "2030-01-01T14:45:00.000Z"],
+    ["2030-01-01T14:34:00Z", "2030-01-01T14:35:00.000Z"],
+  ])("as %s comeca em %s", (agora, inicio) => {
+    expect(getInicioAgora(new Date(agora)).toISOString()).toBe(inicio);
+  });
+
+  it("ocupa do fim marcado ate o meio-periodo em curso", () => {
+    const reserva = booking("in_progress", { ends_at: "2030-01-01T11:00:00Z" });
+    expect(getAwaitingSpan(reserva, dia, new Date("2030-01-01T14:35:00Z"))).toEqual({ from: 480, to: 720 });
+  });
+
+  it("ocupa desde a meia-noite o que terminou em dias anteriores", () => {
+    const reserva = booking("in_progress", { ends_at: "2029-12-31T20:00:00Z" });
+    expect(getAwaitingSpan(reserva, dia, new Date("2030-01-01T14:00:00Z"))).toEqual({ from: 0, to: 690 });
+  });
+
+  it("so ocupa o dia de hoje e enquanto falta finalizar", () => {
+    const agora = new Date("2030-01-02T14:00:00Z");
+    expect(getAwaitingSpan(booking("in_progress"), dia, agora)).toBeNull();
+    expect(getAwaitingSpan(booking("completed"), dia, new Date("2030-01-01T14:00:00Z"))).toBeNull();
   });
 });

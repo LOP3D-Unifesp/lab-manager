@@ -26,8 +26,6 @@ export const dashboard = {
   "dashboard.presenceToday": { pt: "Presença hoje", en: "Presence today", es: "Presencia hoy" },
   "dashboard.youAreOnList": { pt: "Você está nesta lista: {list}", en: "You are on this list: {list}", es: "Estás en esta lista: {list}" },
   "dashboard.youAreNotOnList": { pt: "Você não está na lista de hoje.", en: "You are not on today's list.", es: "No estás en la lista de hoy." },
-  "dashboard.remoteTag": { pt: "(home office)", en: "(remote)", es: "(teletrabajo)" },
-  "dashboard.onsiteTag": { pt: "(presencial)", en: "(on-site)", es: "(presencial)" },
   "dashboard.you": { pt: "Você", en: "You", es: "Tú" },
   "dashboard.remoteCount": { pt: "{count} em home office", en: "{count} remote", es: "{count} en teletrabajo" },
   "dashboard.onsiteResearchers": { pt: "Pesquisadores presenciais", en: "On-site researchers", es: "Investigadores presenciales" },

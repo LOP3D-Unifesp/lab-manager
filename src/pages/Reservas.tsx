@@ -1,12 +1,15 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { CalendarCheck, Check, Clock, History, Pencil, Plus, Printer as PrinterIcon, Trash2, X } from "lucide-react";
+import { CalendarCheck, Check, Clock, History, Plus, X } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 
-import { BookingLifecycleActions } from "../components/reservas/BookingLifecycleActions";
+import { BookingEquipmentPicker, type EquipmentOption } from "../components/reservas/BookingEquipmentPicker";
+import { DayBookingsList } from "../components/reservas/DayBookingsList";
+import { DayTimeline } from "../components/reservas/DayTimeline";
+import { InProgressBookings } from "../components/reservas/InProgressBookings";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { Alert } from "../components/ui/Alert";
-import { getLocale, localizedName, useT } from "../i18n";
+import { getLocale, useT } from "../i18n";
 import { Field } from "../components/ui/Field";
 import { Input } from "../components/ui/Input";
 import { Modal } from "../components/ui/Modal";
@@ -14,6 +17,7 @@ import { PageHeader } from "../components/ui/PageHeader";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { useAuth } from "../lib/auth";
 import { useCurrentProfile } from "../lib/currentUser";
+import { useLabClock } from "../lib/labClock";
 import {
   formatAmount,
   getSpoolLabel,
@@ -27,21 +31,19 @@ import {
   criarDataNoFuso,
   findConflictingBooking,
   findConflictingMaintenanceBlock,
-  getBookingStatusLabel,
-  getCorReserva,
   getHojeNoFuso,
   getDataNoFuso,
   getHorarioNoFuso,
+  getInicioAgora,
+  INICIO_AGORA,
+  isAwaitingCompletion,
   getMensagemErroReserva,
-  getEquipmentStatusLabel,
   getTimezonePadrao,
-  gerarHorariosReserva,
   intervalosSeCruzam,
   equipmentAcceptsMaterial,
   equipmentUsesMaterial,
   reservaApareceNaAgenda,
   reservaBloqueiaHorario,
-  reservaPodeSerCancelada,
   reservaPodeSerEditada,
   type BookingStatus,
   type LabSchedulePeriod,
@@ -96,6 +98,9 @@ function formatarHorario(valor: string | undefined, timezone: string) {
   }).format(new Date(valor));
 }
 
+const campoClassName =
+  "min-h-11 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-base font-normal text-text outline-none transition focus:border-primary";
+
 export function Reservas() {
   const t = useT();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -118,6 +123,11 @@ export function Reservas() {
   );
   const [schedulePeriods, setSchedulePeriods] = useState<LabSchedulePeriod[]>([]);
   const [dataAgenda, setDataAgenda] = useState(getHojeNoFuso(timezone));
+  const [reservaSelecionadaId, setReservaSelecionadaId] = useState<string | null>(null);
+  // Equipamento clicado na linha do tempo: é escolhido sozinho quando o formulário permitir.
+  const [equipamentoPreferido, setEquipamentoPreferido] = useState("");
+  // Faz a tela se atualizar com o passar do tempo (linha do "agora", horários passados, aguardando finalização).
+  useLabClock();
   const [modalAberto, setModalAberto] = useState(false);
   const [reservaEmEdicao, setReservaEmEdicao] = useState<EquipmentBooking | null>(null);
   const [reservaParaCancelar, setReservaParaCancelar] =
@@ -201,8 +211,8 @@ export function Reservas() {
 
     setDataAgenda(getDataNoFuso(new Date(reserva.starts_at), timezone));
 
-    const elemento = document.getElementById(`reserva-${reservaDestacadaId}`);
-    elemento?.scrollIntoView({ behavior: "smooth", block: "center" });
+    // Espera a lista da nova data aparecer antes de rolar até a reserva.
+    window.setTimeout(() => document.getElementById(`reserva-${reservaDestacadaId}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 100);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reservaDestacadaId, bookings]);
 
@@ -247,52 +257,18 @@ export function Reservas() {
     }, {});
   }, [maintenanceBlocks]);
 
-  const horariosReserva = useMemo(
-    () => gerarHorariosReserva(schedulePeriods, bookings, timezone),
-    [schedulePeriods, bookings, timezone],
-  );
-
   const duracaoMinutos = calcularDuracaoMinutos(novaReserva.duration_hours);
-  const inicioSelecionado =
-    novaReserva.reservation_date && novaReserva.starts_at
+  const hoje = getHojeNoFuso(timezone);
+  const comecaAgora = novaReserva.starts_at === INICIO_AGORA;
+  const inicioSelecionado = comecaAgora
+    ? getInicioAgora(new Date())
+    : novaReserva.reservation_date && novaReserva.starts_at
       ? criarDataNoFuso(novaReserva.reservation_date, novaReserva.starts_at, timezone)
       : null;
   const fimSelecionado =
     inicioSelecionado && duracaoMinutos
       ? new Date(inicioSelecionado.getTime() + duracaoMinutos * 60 * 1000)
       : null;
-
-  const minhasReservasDaData = useMemo(() => {
-    if (!currentProfile) {
-      return [];
-    }
-
-    const inicioDia = criarDataNoFuso(dataAgenda, "00:00", timezone);
-
-    if (!inicioDia) {
-      return [];
-    }
-
-    const fimDia = new Date(inicioDia.getTime() + 24 * 60 * 60 * 1000);
-
-    return bookings
-      .filter((reserva) => {
-        return (
-          reserva.profile_id === currentProfile.id &&
-          reservaApareceNaAgenda(reserva) &&
-          intervalosSeCruzam(
-            inicioDia,
-            fimDia,
-            new Date(reserva.starts_at),
-            new Date(reserva.ends_at),
-          )
-        );
-      })
-      .sort(
-        (a, b) =>
-          new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime(),
-      );
-  }, [bookings, currentProfile, dataAgenda]);
 
   function getEquipamento(equipmentId: string) {
     return equipmentList.find((item) => item.id === equipmentId);
@@ -304,31 +280,12 @@ export function Reservas() {
     return equipmentAcceptsMaterial(equipmentMaterials, equipmentId, materialId);
   }
 
-  function getMateriaisDaImpressora(equipmentId: string) {
-    const materialIds = new Set(
-      equipmentMaterials
-        .filter((item) => item.equipment_id === equipmentId)
-        .map((item) => item.material_id),
-    );
-
-    return materials.filter((material) => materialIds.has(material.id));
-  }
-
   function horarioSelecionadoJaPassou() {
     if (!inicioSelecionado) {
       return false;
     }
 
     return inicioSelecionado.getTime() < Date.now();
-  }
-
-  function horarioJaPassou(data: string, horario: string) {
-    if (!data || !horario) {
-      return false;
-    }
-
-    const dataHorario = criarDataNoFuso(data, horario, timezone);
-    return !dataHorario || dataHorario.getTime() < Date.now();
   }
 
   // Editing a booking whose start already passed is allowed as long as the
@@ -364,75 +321,6 @@ export function Reservas() {
     );
   }
 
-  function getManutencaoNoHorario(equipmentId: string, horario: string) {
-    const inicioHorario = criarDataNoFuso(dataAgenda, horario, timezone);
-    if (!inicioHorario) return null;
-    const fimHorario = new Date(inicioHorario.getTime() + 30 * 60 * 1000);
-    return (manutencoesPorImpressora[equipmentId] ?? []).find((block) =>
-      intervalosSeCruzam(inicioHorario, fimHorario, new Date(block.starts_at), new Date(block.ends_at)),
-    ) ?? null;
-  }
-
-  function getManutencoesDaData(equipmentId: string) {
-    const inicioDia = criarDataNoFuso(dataAgenda, "00:00", timezone);
-    if (!inicioDia) return [];
-    const fimDia = new Date(inicioDia.getTime() + 24 * 60 * 60 * 1000);
-    return (manutencoesPorImpressora[equipmentId] ?? [])
-      .filter((block) => intervalosSeCruzam(inicioDia, fimDia, new Date(block.starts_at), new Date(block.ends_at)))
-      .sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime());
-  }
-
-  function getReservaNoHorario(equipmentId: string, horario: string) {
-    const inicioHorario = criarDataNoFuso(dataAgenda, horario, timezone);
-
-    if (!inicioHorario) {
-      return null;
-    }
-
-    const fimHorario = new Date(inicioHorario.getTime() + 30 * 60 * 1000);
-
-    return (
-      (reservasPorImpressora[equipmentId] ?? []).find((reserva) => {
-        return (
-          reservaBloqueiaHorario(reserva) &&
-          intervalosSeCruzam(
-            inicioHorario,
-            fimHorario,
-            new Date(reserva.starts_at),
-            new Date(reserva.ends_at),
-          )
-        );
-      }) ?? null
-    );
-  }
-
-  function getReservasDaData(equipmentId: string) {
-    const inicioDia = criarDataNoFuso(dataAgenda, "00:00", timezone);
-
-    if (!inicioDia) {
-      return [];
-    }
-
-    const fimDia = new Date(inicioDia.getTime() + 24 * 60 * 60 * 1000);
-
-    return (reservasPorImpressora[equipmentId] ?? [])
-      .filter((reserva) => {
-        return (
-          reservaApareceNaAgenda(reserva) &&
-          intervalosSeCruzam(
-            inicioDia,
-            fimDia,
-            new Date(reserva.starts_at),
-            new Date(reserva.ends_at),
-          )
-        );
-      })
-      .sort(
-        (a, b) =>
-          new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime(),
-      );
-  }
-
   function getNomeResponsavel(profileId?: string) {
     if (!profileId) {
       return t("bookings.noUser");
@@ -451,6 +339,26 @@ export function Reservas() {
     );
   }
 
+  // Clique num horário livre da linha do tempo: abre o formulário com data, início e equipamento.
+  function reservarNoHorario(equipmentId: string, horario: string) {
+    abrirModal();
+    if (!currentProfile) return;
+    setEquipamentoPreferido(equipmentId);
+    setNovaReserva((reserva) => ({
+      ...reserva,
+      reservation_date: dataAgenda,
+      starts_at: horario,
+      equipment_id: "",
+    }));
+  }
+
+  function selecionarReserva(reservaId: string) {
+    setReservaSelecionadaId(reservaId);
+    // A reserva de outro dia que aguarda finalização só está no quadro "Em andamento".
+    const alvo = document.getElementById(`reserva-${reservaId}`) ?? document.getElementById(`andamento-${reservaId}`);
+    alvo?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
   function abrirModal() {
     if (!currentProfile) {
       setErro(t("bookings.errSignIn"));
@@ -464,6 +372,8 @@ export function Reservas() {
 
     setErro("");
     setReservaEmEdicao(null);
+    const hojeNoLab = getHojeNoFuso(timezone);
+    setNovaReserva((reserva) => ({ ...reserva, reservation_date: dataAgenda > hojeNoLab ? dataAgenda : hojeNoLab }));
     setModalAberto(true);
   }
 
@@ -491,6 +401,7 @@ export function Reservas() {
   function fecharModal() {
     setModalAberto(false);
     setReservaEmEdicao(null);
+    setEquipamentoPreferido("");
     setErro("");
     setNovaReserva({
       project_id: "",
@@ -533,8 +444,20 @@ export function Reservas() {
     }
 
     setErro("");
+    setEquipamentoPreferido(equipment.id);
     setNovaReserva((reserva) => ({ ...reserva, equipment_id: equipment.id }));
   }
+
+  // Mudar data, horário, duração ou material limpa o equipamento; o preferido volta assim que couber.
+  useEffect(() => {
+    if (!modalAberto || !equipamentoPreferido || novaReserva.equipment_id || !inicioSelecionado || !fimSelecionado) return;
+    const equipment = getEquipamento(equipamentoPreferido);
+    if (!equipment || equipment.status !== "active") return;
+    if (equipmentUsesMaterial(equipment) && (!novaReserva.material_id || !impressoraAceitaMaterial(equipment.id, novaReserva.material_id))) return;
+    if (!horarioSelecionadoValido() || getReservaConflitante(equipment.id) || getManutencaoConflitante(equipment.id)) return;
+    setNovaReserva((reserva) => ({ ...reserva, equipment_id: equipment.id }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modalAberto, equipamentoPreferido, novaReserva]);
 
   const rolosDisponiveis = getSpoolsForBooking(
     spools,
@@ -542,8 +465,33 @@ export function Reservas() {
     novaReserva.project_id,
     reservaEmEdicao?.spool_id ?? null,
   );
-  const equipamentoEscolhido = getEquipamento(novaReserva.equipment_id);
+  const equipamentoEscolhido = getEquipamento(novaReserva.equipment_id || equipamentoPreferido);
   const usaMaterial = equipmentUsesMaterial(equipamentoEscolhido);
+
+  function getOpcaoDeEquipamento(equipment: Equipment): EquipmentOption {
+    const indisponivel = (label: string, variant: "neutral" | "danger" = "neutral") => ({ equipment, selectable: false, state: { label, variant } });
+
+    if (equipmentUsesMaterial(equipment)) {
+      if (!novaReserva.material_id) return indisponivel(t("bookings.chooseMaterial"));
+      if (!impressoraAceitaMaterial(equipment.id, novaReserva.material_id)) {
+        const material = materials.find((item) => item.id === novaReserva.material_id)?.name ?? "";
+        return indisponivel(t("bookings.materialIncompatible", { material }));
+      }
+    }
+    if (!inicioSelecionado || !fimSelecionado) return { equipment, selectable: false, state: null };
+    if (!horarioSelecionadoValido()) return indisponivel(t("bookings.timePassed"), "danger");
+    const manutencao = getManutencaoConflitante(equipment.id);
+    if (manutencao) return indisponivel(t("bookings.blockedUntil", { time: formatarDataHora(manutencao.ends_at, timezone) }), "danger");
+    const conflito = getReservaConflitante(equipment.id);
+    if (conflito) return indisponivel(t("bookings.busyUntil", { time: formatarDataHora(conflito.ends_at, timezone) }), "danger");
+    // Pode reservar, mas com o aviso de que ninguém confirmou que a impressão anterior saiu da mesa.
+    const aguardando = bookings.some((reserva) => reserva.equipment_id === equipment.id && isAwaitingCompletion(reserva, new Date()));
+    return {
+      equipment,
+      selectable: true,
+      state: aguardando ? { label: t("bookings.awaitingCompletion"), variant: "warning" } : { label: t("bookings.slotFree"), variant: "success" },
+    };
+  }
 
   async function salvarReserva(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -582,7 +530,8 @@ export function Reservas() {
         materialId: usaMaterial ? novaReserva.material_id : null,
         spoolId: usaMaterial ? novaReserva.spool_id || null : null,
         projectId,
-        startsAt: inicioSelecionado.toISOString(),
+        // "Agora" é calculado no momento de salvar: o formulário pode ter ficado aberto por um tempo.
+        startsAt: (comecaAgora ? getInicioAgora(new Date()) : inicioSelecionado).toISOString(),
         durationMinutes: duracaoMinutos,
         notes: novaReserva.notes.trim() || null,
       };
@@ -694,6 +643,21 @@ export function Reservas() {
     Boolean(duracaoMinutos) &&
     horarioSelecionadoValido();
 
+  const agora = new Date();
+  const reservasAguardando = bookings.filter((reserva) => isAwaitingCompletion(reserva, agora));
+  const inicioDia = criarDataNoFuso(dataAgenda, "00:00", timezone);
+  const fimDia = inicioDia ? new Date(inicioDia.getTime() + 24 * 60 * 60 * 1000) : null;
+  const caiNoDia = (item: { starts_at: string; ends_at: string }) =>
+    Boolean(inicioDia && fimDia) && intervalosSeCruzam(inicioDia!, fimDia!, new Date(item.starts_at), new Date(item.ends_at));
+  const reservasDoDia = bookings.filter((reserva) => reservaApareceNaAgenda(reserva) && caiNoDia(reserva));
+  const manutencoesDoDia = maintenanceBlocks.filter(caiNoDia);
+  // Só o horário quando começa e termina na data mostrada; senão, com o dia junto.
+  const formatarIntervalo = (item: { starts_at: string; ends_at: string }) => {
+    const formatar = (valor: string) =>
+      getDataNoFuso(new Date(valor), timezone) === dataAgenda ? formatarHorario(valor, timezone) : formatarDataHora(valor, timezone);
+    return t("bookings.timeRange", { from: formatar(item.starts_at), to: formatar(item.ends_at) });
+  };
+
   return (
     <div>
       <PageHeader
@@ -722,6 +686,23 @@ export function Reservas() {
             </Button>
           </div>
         }
+      />
+
+      {erro && !modalAberto ? (
+        <p className="mb-5 rounded-lg border border-danger bg-danger-soft p-3 text-base font-semibold text-danger">
+          {erro}
+        </p>
+      ) : null}
+
+      <InProgressBookings
+        bookings={bookings}
+        now={agora}
+        canFinish={isCoordinator}
+        disabled={salvando}
+        equipmentName={getNomeImpressora}
+        personName={getNomeResponsavel}
+        formatDateTime={(valor) => formatarDataHora(valor, timezone)}
+        onChangeStatus={alterarStatus}
       />
 
       {isCoordinator && reservasPendentes.length > 0 ? (
@@ -767,264 +748,62 @@ export function Reservas() {
         </section>
       ) : null}
 
-      <section className="mb-5 flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h3 className="text-xl font-bold text-text">{t("bookings.scheduleByEquipment")}</h3>
-          <p className="mt-1 text-base text-muted">
-            {t("bookings.scheduleHint", { from: horariosReserva[0] ?? "", to: horariosReserva[horariosReserva.length - 1] ?? "" })}
-          </p>
-        </div>
-        <label className="grid gap-2 text-base font-semibold text-text sm:w-56">
-          {t("bookings.date")}
-          <input
-            className="min-h-11 rounded-lg border border-border bg-background px-4 text-base font-normal text-text outline-none transition focus:border-primary"
-            type="date"
-            value={dataAgenda}
-            onChange={(event) => {
-              limparReservaDestacada();
-              setDataAgenda(event.target.value);
-            }}
-          />
-        </label>
-      </section>
-
-      {erro ? (
-        <p className="mb-5 rounded-lg border border-danger bg-danger-soft p-3 text-base font-semibold text-danger">
-          {erro}
-        </p>
-      ) : null}
-
-      {currentProfile ? (
-        <section className="mb-5 rounded-lg border border-border bg-surface p-4">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h3 className="text-xl font-bold text-text">
-                {t("bookings.ofPerson", { name: currentProfile.first_name })}
-              </h3>
-              <p className="mt-1 text-base text-muted">
-                {t("bookings.ofPersonHint")}
-              </p>
+      {equipmentList.length > 0 && inicioDia ? (
+        <div className="grid gap-5">
+          <Card className="min-w-0 p-4 sm:p-5">
+            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <h3 className="text-xl font-bold text-text">{t("bookings.timeline")}</h3>
+                <p className="mt-1 text-base text-muted">{t("bookings.timelineHint")}</p>
+              </div>
+              <label className="grid gap-2 text-base font-semibold text-text sm:w-56">
+                {t("bookings.date")}
+                <input
+                  className="min-h-11 rounded-lg border border-border bg-background px-4 text-base font-normal text-text outline-none transition focus:border-primary"
+                  type="date"
+                  value={dataAgenda}
+                  onChange={(event) => {
+                    // Campo apagado: mantém a data atual, senão a tela ficaria sem o que mostrar.
+                    if (!event.target.value) return;
+                    limparReservaDestacada();
+                    setReservaSelecionadaId(null);
+                    setDataAgenda(event.target.value);
+                  }}
+                />
+              </label>
             </div>
-            <StatusBadge
-              label={String(minhasReservasDaData.length)}
-              variant={minhasReservasDaData.length > 0 ? "info" : "neutral"}
+            <DayTimeline
+              dayStart={inicioDia}
+              now={agora}
+              equipment={equipmentList}
+              bookings={reservasDoDia}
+              awaiting={reservasAguardando}
+              maintenance={manutencoesDoDia}
+              periods={schedulePeriods}
+              selectedId={reservaSelecionadaId ?? reservaDestacadaId}
+              personName={getNomeResponsavel}
+              formatRange={formatarIntervalo}
+              onSelectBooking={selecionarReserva}
+              onSelectFree={reservarNoHorario}
             />
-          </div>
-          {minhasReservasDaData.length > 0 ? (
-            <div className="mt-3 grid gap-2 md:grid-cols-2">
-              {minhasReservasDaData.map((reserva) => (
-                <div
-                  key={reserva.id}
-                  id={`reserva-${reserva.id}`}
-                  className={[
-                    "flex items-center justify-between gap-3 rounded-md border bg-background px-3 py-2",
-                    reserva.id === reservaDestacadaId
-                      ? "border-primary ring-2 ring-primary"
-                      : "border-border",
-                  ].join(" ")}
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-base font-bold text-text">
-                      {reserva.project_name}
-                    </p>
-                    <p className="mt-1 text-sm font-semibold text-muted">
-                      {t("bookings.timeRange", { from: formatarHorario(reserva.starts_at, timezone), to: formatarHorario(reserva.ends_at, timezone) })} -{" "}
-                      {reserva.equipment?.name ?? t("bookings.removedEquipment")}
-                      {reserva.material_id ? ` - ${reserva.material?.name ?? t("bookings.removedMaterial")}` : ""}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 gap-1">
-                    {reservaPodeSerEditada(reserva) ? (
-                      <button
-                        type="button"
-                        title={t("bookings.edit")}
-                        aria-label={t("bookings.editNamed", { name: reserva.project_name })}
-                        onClick={() => abrirEdicao(reserva)}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted transition hover:bg-primary-soft hover:text-primary"
-                      >
-                        <Pencil className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    ) : null}
-                    {reservaPodeSerCancelada(reserva) ? (
-                      <button
-                        type="button"
-                        title={t("bookings.cancel")}
-                        aria-label={t("bookings.cancelNamed", { name: reserva.project_name })}
-                        onClick={() => setReservaParaCancelar(reserva)}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted transition hover:bg-danger-soft hover:text-danger-dark"
-                      >
-                        <Trash2 className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    ) : null}
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : null}
-        </section>
-      ) : null}
+          </Card>
 
-      {equipmentList.length > 0 ? (
-        <section className="grid gap-4 xl:grid-cols-2">
-          {equipmentList.map((equipment) => {
-            const reservasDaData = getReservasDaData(equipment.id);
-            const materiaisDaImpressora = getMateriaisDaImpressora(equipment.id);
-
-            return (
-              <Card key={equipment.id}>
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div>
-                    <h3 className="text-2xl font-bold text-text">
-                      {equipment.name}
-                    </h3>
-                    <p className="mt-1 text-base font-semibold text-muted">
-                      {equipment.model ?? t("bookings.modelNotInformed")}
-                    </p>
-                    <p className="mt-1 line-clamp-2 text-xs font-semibold leading-5 text-muted">
-                      {t("bookings.materials")}{" "}
-                      {materiaisDaImpressora.length > 0
-                        ? materiaisDaImpressora
-                            .map((material) => material.name)
-                            .join(", ")
-                        : t("bookings.noCompatibleMaterial")}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-end gap-2">
-                    <StatusBadge
-                      label={getEquipmentStatusLabel(equipment.status)}
-                      variant={equipment.status === "active" ? "success" : "warning"}
-                    />
-                  </div>
-                </div>
-
-                <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-6">
-                  {horariosReserva.map((horario) => {
-                    const reserva = getReservaNoHorario(equipment.id, horario);
-                    const manutencao = getManutencaoNoHorario(equipment.id, horario);
-
-                    return (
-                      <div
-                        key={horario}
-                        className={[
-                          "min-h-16 rounded-md border px-2 py-2 text-left",
-                          manutencao
-                            ? "border-amber-500 bg-amber-100 text-amber-950"
-                            : reserva
-                            ? getCorReserva(reserva.id)
-                            : "border-border bg-background",
-                        ].join(" ")}
-                      >
-                        <p
-                          className={[
-                            "text-sm font-bold",
-                            reserva || manutencao ? "" : "text-text",
-                          ].join(" ")}
-                        >
-                          {horario}
-                        </p>
-                        <p className="mt-1 truncate text-xs font-semibold opacity-80">
-                          {manutencao
-                            ? t("bookings.maintenanceDash", { reason: manutencao.reason })
-                            : reserva
-                            ? `${reserva.project_name} - ${getNomeResponsavel(
-                                reserva.profile_id,
-                              )}`
-                            : t("bookings.free")}
-                        </p>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {reservasDaData.length > 0 ? (
-                  <div className="mt-4 grid gap-2 border-t border-border pt-3">
-                    {reservasDaData.map((reserva) => (
-                      <div
-                        key={reserva.id}
-                        id={`reserva-${reserva.id}`}
-                        className={[
-                          "flex flex-col gap-2 rounded-md border px-3 py-2 sm:flex-row sm:items-center sm:justify-between",
-                          getCorReserva(reserva.id),
-                          reserva.id === reservaDestacadaId ? "ring-2 ring-primary" : "",
-                        ].join(" ")}
-                      >
-                        <div className="min-w-0">
-                          <span className="block truncate text-sm font-bold">
-                            {reserva.project_name}
-                          </span>
-                          <span className="block text-xs font-semibold opacity-80">
-                            {t("bookings.timeRange", { from: formatarHorario(reserva.starts_at, timezone), to: formatarHorario(reserva.ends_at, timezone) })} -{" "}
-                            {reserva.material_id ? `${reserva.material?.name ?? t("bookings.removedMaterial")} - ` : ""}
-                            {getBookingStatusLabel(reserva.status)}
-                          </span>
-                          {reserva.status === "rejected" && reserva.rejected_reason ? (
-                            <span className="block truncate text-xs font-semibold opacity-80">
-                              {t("bookings.reason", { reason: reserva.rejected_reason })}
-                            </span>
-                          ) : null}
-                          <span className="block truncate text-xs font-semibold opacity-80">
-                            {getNomeResponsavel(reserva.profile_id)}
-                          </span>
-                        </div>
-                        <div className="flex shrink-0 items-center gap-1 self-end sm:self-center">
-                          {podeGerenciarReserva(reserva) && reservaPodeSerEditada(reserva) ? (
-                            <button
-                              type="button"
-                              title={t("bookings.edit")}
-                              aria-label={t("bookings.editNamed", { name: reserva.project_name })}
-                              onClick={() => abrirEdicao(reserva)}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-current opacity-70 transition hover:bg-surface/60 hover:opacity-100"
-                            >
-                              <Pencil className="h-4 w-4" aria-hidden="true" />
-                            </button>
-                          ) : null}
-                          {podeGerenciarReserva(reserva) && reservaPodeSerCancelada(reserva) ? (
-                            <button
-                              type="button"
-                              title={t("bookings.cancel")}
-                              aria-label={t("bookings.cancelNamed", { name: reserva.project_name })}
-                              onClick={() => setReservaParaCancelar(reserva)}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-current opacity-70 transition hover:bg-surface/60 hover:opacity-100"
-                            >
-                              <Trash2 className="h-4 w-4" aria-hidden="true" />
-                            </button>
-                          ) : null}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-
-                {getManutencoesDaData(equipment.id).length > 0 ? (
-                  <div className="mt-4 grid gap-2 border-t border-border pt-3">
-                    {getManutencoesDaData(equipment.id).map((block) => (
-                      <div
-                        key={block.id}
-                        className="flex items-center justify-between gap-3 rounded-md border border-amber-400 bg-amber-50 px-3 py-2 text-amber-950"
-                      >
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-bold">{t("bookings.maintenanceColon", { reason: block.reason })}</p>
-                          <p className="text-xs font-semibold opacity-80">
-                            {t("bookings.timeRange", { from: formatarHorario(block.starts_at, timezone), to: formatarHorario(block.ends_at, timezone) })}
-                          </p>
-                          {block.notes ? <p className="mt-1 text-xs">{block.notes}</p> : null}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-
-                {isCoordinator ? (
-                  <BookingLifecycleActions
-                    bookings={reservasDaData}
-                    disabled={salvando}
-                    onChangeStatus={alterarStatus}
-                  />
-                ) : null}
-              </Card>
-            );
-          })}
-        </section>
+          <DayBookingsList
+            bookings={reservasDoDia}
+            maintenance={manutencoesDoDia}
+            now={agora}
+            currentProfileId={currentProfile?.id}
+            isCoordinator={isCoordinator}
+            disabled={salvando}
+            selectedId={reservaSelecionadaId ?? reservaDestacadaId}
+            equipmentName={getNomeImpressora}
+            personName={getNomeResponsavel}
+            formatRange={formatarIntervalo}
+            onEdit={abrirEdicao}
+            onCancel={setReservaParaCancelar}
+            onChangeStatus={alterarStatus}
+          />
+        </div>
       ) : (
         <Card>
           <div className="flex items-center gap-3 text-muted">
@@ -1037,351 +816,214 @@ export function Reservas() {
       )}
 
       {modalAberto ? (
-        <Modal sheet wide title={reservaEmEdicao ? t("bookings.edit") : t("bookings.create")} description={t("bookings.formHint")} onClose={fecharModal}>
-
-            <form className="mt-5 grid gap-5" onSubmit={salvarReserva}>
-              <div className="grid items-start gap-4 md:grid-cols-[1.4fr_1fr] xl:grid-cols-[1.3fr_0.8fr_0.8fr_0.8fr]">
-                <label className="grid gap-2 text-base font-semibold text-text">
-                  {t("bookings.project")}
-                  <select
-                    className="min-h-11 min-w-0 rounded-lg border border-border bg-background px-4 text-base font-normal text-text outline-none transition focus:border-primary"
-                    required
-                    value={novaReserva.project_id}
-                    onChange={(event) =>
-                      setNovaReserva((reserva) => ({
-                        ...reserva,
-                        project_id: event.target.value,
-                        spool_id: "",
-                      }))
-                    }
-                  >
-                    <option value="" disabled>
-                      {projetosDisponiveis.length > 0 ? t("bookings.select") : t("bookings.noProjectAvailable")}
+        <Modal sheet title={reservaEmEdicao ? t("bookings.edit") : t("bookings.create")} onClose={fecharModal}>
+          <form className="grid gap-6" onSubmit={salvarReserva}>
+            <div className="grid items-start gap-4 sm:grid-cols-2">
+              <label className="grid gap-1.5 text-base font-semibold text-text sm:col-span-2">
+                {t("bookings.project")}
+                <select
+                  className={campoClassName}
+                  required
+                  value={novaReserva.project_id}
+                  onChange={(event) => setNovaReserva((reserva) => ({ ...reserva, project_id: event.target.value, spool_id: "" }))}
+                >
+                  <option value="" disabled>
+                    {projetosDisponiveis.length > 0 ? t("bookings.select") : t("bookings.noProjectAvailable")}
+                  </option>
+                  {projetosDisponiveis.map((projeto) => (
+                    <option key={projeto.id} value={projeto.id}>
+                      {projeto.name}
                     </option>
-                    {projetosDisponiveis.map((projeto) => (
-                      <option key={projeto.id} value={projeto.id}>
-                        {projeto.name}
+                  ))}
+                </select>
+                {projetosDisponiveis.length === 0 ? (
+                  <span className="text-sm font-normal text-muted">{t("bookings.noProjectHint")}</span>
+                ) : null}
+              </label>
+
+              <label className="grid gap-1.5 text-base font-semibold text-text">
+                {t("bookings.material")}
+                <select
+                  className={campoClassName}
+                  required={usaMaterial}
+                  value={novaReserva.material_id}
+                  onChange={(event) => {
+                    setErro("");
+                    setNovaReserva((reserva) => ({ ...reserva, material_id: event.target.value, spool_id: "", equipment_id: "" }));
+                  }}
+                >
+                  <option value="" disabled={usaMaterial || !equipamentoEscolhido}>
+                    {equipamentoEscolhido && !usaMaterial ? t("bookings.notApplicable") : t("bookings.select")}
+                  </option>
+                  {materiaisAtivos.map((material) => (
+                    <option key={material.id} value={material.id}>
+                      {material.name}
+                    </option>
+                  ))}
+                </select>
+                {equipamentoEscolhido && !usaMaterial ? (
+                  <span className="text-sm font-normal text-muted">{t("bookings.noMaterialNeeded")}</span>
+                ) : null}
+              </label>
+
+              {/* Sempre à vista (desligado até haver projeto e material), para não parecer que a opção sumiu. */}
+              {equipamentoEscolhido && !usaMaterial ? null : (
+                <label className="grid gap-1.5 text-base font-semibold text-text">
+                  {t("bookings.spool")}
+                  <select
+                    className={[campoClassName, "disabled:cursor-not-allowed disabled:text-muted"].join(" ")}
+                    disabled={!novaReserva.material_id || !novaReserva.project_id}
+                    value={novaReserva.spool_id}
+                    onChange={(event) => setNovaReserva((reserva) => ({ ...reserva, spool_id: event.target.value }))}
+                  >
+                    <option value="">{t("bookings.noSpool")}</option>
+                    {rolosDisponiveis.map((rolo) => (
+                      <option key={rolo.id} value={rolo.id}>
+                        {getSpoolLabel(rolo)}
+                        {rolo.project_id ? t("bookings.ofProject") : t("bookings.generalStock")}
                       </option>
                     ))}
                   </select>
-                  {projetosDisponiveis.length === 0 ? (
-                    <span className="text-sm font-normal text-muted">
-                      {t("bookings.noProjectHint")}
-                    </span>
+                  {!novaReserva.material_id || !novaReserva.project_id ? (
+                    <span className="text-sm font-normal text-muted">{t("bookings.spoolNeedsChoice")}</span>
+                  ) : rolosDisponiveis.length === 0 ? (
+                    <span className="text-sm font-normal text-muted">{t("bookings.noSpoolsHint")}</span>
                   ) : null}
                 </label>
+              )}
+            </div>
 
-                <label className="grid gap-2 text-base font-semibold text-text">
-                  {t("bookings.material")}
-                  <select
-                    className="min-h-11 rounded-lg border border-border bg-background px-4 text-base font-normal text-text outline-none transition focus:border-primary"
-                    required={usaMaterial}
-                    value={novaReserva.material_id}
-                    onChange={(event) => {
-                      setErro("");
-                      setNovaReserva((reserva) => ({
-                        ...reserva,
-                        material_id: event.target.value,
-                        spool_id: "",
-                        equipment_id: "",
-                      }));
-                    }}
-                  >
-                    <option value="" disabled={usaMaterial || !equipamentoEscolhido}>
-                      {equipamentoEscolhido && !usaMaterial ? t("bookings.notApplicable") : t("bookings.select")}
-                    </option>
-                    {materiaisAtivos.map((material) => (
-                      <option key={material.id} value={material.id}>
-                        {material.name}
-                      </option>
-                    ))}
-                  </select>
-                  <span className="text-sm font-normal text-muted">
-                    {equipamentoEscolhido && !usaMaterial
-                      ? t("bookings.noMaterialNeeded")
-                      : t("bookings.materialRequired")}
-                  </span>
-                </label>
-
-                {novaReserva.material_id && novaReserva.project_id ? (
-                  <label className="grid gap-2 text-base font-semibold text-text">
-                    {t("bookings.spool")}
-                    <select
-                      className="min-h-11 rounded-lg border border-border bg-background px-4 text-base font-normal text-text outline-none transition focus:border-primary"
-                      value={novaReserva.spool_id}
-                      onChange={(event) => setNovaReserva((reserva) => ({ ...reserva, spool_id: event.target.value }))}
-                    >
-                      <option value="">{t("bookings.noSpool")}</option>
-                      {rolosDisponiveis.map((rolo) => (
-                        <option key={rolo.id} value={rolo.id}>
-                          {getSpoolLabel(rolo)}
-                          {rolo.project_id ? t("bookings.ofProject") : t("bookings.generalStock")}
-                        </option>
-                      ))}
-                    </select>
-                    <span className="text-sm font-normal text-muted">
-                      {rolosDisponiveis.length > 0
-                        ? t("bookings.spoolsHint")
-                        : t("bookings.noSpoolsHint")}
-                    </span>
-                  </label>
-                ) : null}
-
-                <label className="grid gap-2 text-base font-semibold text-text">
+            <div className="grid gap-2">
+              <div className="grid items-start gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,0.7fr)]">
+                <label className="grid gap-1.5 text-base font-semibold text-text">
                   {t("bookings.date")}
                   <input
-                    className="min-h-11 min-w-0 rounded-lg border border-border bg-background px-4 text-base font-normal text-text outline-none transition focus:border-primary"
+                    className={campoClassName}
                     required
                     type="date"
                     value={novaReserva.reservation_date}
                     onChange={(event) => {
                       const proximaData = event.target.value;
-                      const horarioAtualIndisponivel = horarioJaPassou(
-                        proximaData,
-                        novaReserva.starts_at,
-                      );
-
                       setErro("");
                       setNovaReserva((reserva) => ({
                         ...reserva,
                         reservation_date: proximaData,
-                        starts_at: horarioAtualIndisponivel
-                          ? ""
-                          : reserva.starts_at,
+                        // "Agora" só existe hoje.
+                        starts_at: reserva.starts_at === INICIO_AGORA && proximaData !== hoje ? "" : reserva.starts_at,
                         equipment_id: "",
                       }));
                     }}
                   />
                 </label>
 
-                <label className="grid gap-2 text-base font-semibold text-text">
-                  {t("bookings.start")}
-                  <select
-                    className="min-h-11 rounded-lg border border-border bg-background px-4 text-base font-normal text-text outline-none transition focus:border-primary"
-                    required
-                    value={novaReserva.starts_at}
-                    onChange={(event) => {
-                      setErro("");
-                      setNovaReserva((reserva) => ({
-                        ...reserva,
-                        starts_at: event.target.value,
-                        equipment_id: "",
-                      }));
-                    }}
-                  >
-                    <option value="" disabled>
-                      {t("bookings.select")}
-                    </option>
-                    {horariosReserva.map((horario) => {
-                      const passou =
-                        horarioJaPassou(novaReserva.reservation_date, horario) &&
-                        horario !== getHorarioNoFuso(
-                          new Date(reservaEmEdicao?.starts_at ?? 0),
-                          timezone,
-                        );
+                <div className="grid gap-1.5 text-base font-semibold text-text">
+                  <label htmlFor="reserva-inicio">{t("bookings.start")}</label>
+                  <div className="flex gap-2">
+                    {/* Campo de hora do próprio aparelho: relógio no celular e no tablet, digitação no computador. */}
+                    <input
+                      id="reserva-inicio"
+                      className={campoClassName}
+                      required
+                      type="time"
+                      value={comecaAgora ? getHorarioNoFuso(getInicioAgora(new Date()), timezone) : novaReserva.starts_at}
+                      onChange={(event) => {
+                        setErro("");
+                        setNovaReserva((reserva) => ({ ...reserva, starts_at: event.target.value, equipment_id: "" }));
+                      }}
+                    />
+                    {novaReserva.reservation_date === hoje ? (
+                      <button
+                        type="button"
+                        aria-pressed={comecaAgora}
+                        className={[
+                          "min-h-11 shrink-0 rounded-lg border px-4 text-base font-semibold transition",
+                          comecaAgora ? "border-primary bg-primary-soft text-primary-dark" : "border-border bg-surface text-muted hover:border-primary hover:text-primary",
+                        ].join(" ")}
+                        onClick={() => {
+                          setErro("");
+                          setNovaReserva((reserva) => ({ ...reserva, starts_at: INICIO_AGORA, equipment_id: "" }));
+                        }}
+                      >
+                        {t("bookings.now")}
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
 
-                      return (
-                        <option key={horario} value={horario} disabled={passou}>
-                          {passou ? t("bookings.unavailableSlot", { time: horario }) : horario}
-                        </option>
-                      );
-                    })}
-                  </select>
-                </label>
-
-                <label className="grid gap-2 text-base font-semibold text-text">
+                <label className="grid gap-1.5 text-base font-semibold text-text">
                   {t("bookings.durationHours")}
                   <input
-                    className="min-h-11 min-w-0 rounded-lg border border-border bg-background px-4 text-base font-normal text-text outline-none transition focus:border-primary"
+                    className={campoClassName}
+                    inputMode="decimal"
                     min="0.5"
                     max="24"
                     step="0.5"
                     type="number"
+                    placeholder={t("bookings.durationPlaceholder")}
                     required
                     value={novaReserva.duration_hours}
                     onChange={(event) => {
                       setErro("");
-                      setNovaReserva((reserva) => ({
-                        ...reserva,
-                        duration_hours: event.target.value,
-                        equipment_id: "",
-                      }));
+                      setNovaReserva((reserva) => ({ ...reserva, duration_hours: event.target.value, equipment_id: "" }));
                     }}
                   />
                 </label>
               </div>
 
-              <label className="grid gap-2 text-base font-semibold text-text">
-                {t("bookings.notes")}
-                <textarea
-                  className="min-h-20 rounded-lg border border-border bg-background px-4 py-3 text-base font-normal text-text outline-none transition focus:border-primary"
-                  value={novaReserva.notes}
-                  onChange={(event) => setNovaReserva((reserva) => ({ ...reserva, notes: event.target.value }))}
-                  placeholder={t("bookings.notesPlaceholder")}
-                />
-              </label>
-
               {inicioSelecionado && fimSelecionado ? (
-                <p
-                  className={[
-                    "rounded-lg border px-4 py-3 text-sm font-semibold",
-                    horarioSelecionadoJaPassou()
-                      ? "border-danger bg-danger-soft text-danger"
-                      : "border-border bg-background text-muted",
-                  ].join(" ")}
-                >
+                <p className={["text-sm font-semibold", horarioSelecionadoValido() ? "text-muted" : "text-danger"].join(" ")}>
                   {t("bookings.window")}{" "}
                   {t("bookings.timeRange", { from: formatarDataHora(inicioSelecionado.toISOString(), timezone), to: formatarDataHora(fimSelecionado.toISOString(), timezone) })}
-                  {horarioSelecionadoJaPassou()
-                    ? t("bookings.windowPast")
-                    : ""}
+                  {horarioSelecionadoValido() ? "" : t("bookings.windowPast")}
                 </p>
               ) : null}
+            </div>
 
-              <section>
-                <div className="mb-3 flex items-center gap-2">
-                  <PrinterIcon
-                    className="h-5 w-5 text-primary"
-                    aria-hidden="true"
+            <fieldset className="grid min-w-0 gap-2">
+              <legend className="mb-2 text-base font-semibold text-text">{t("bookings.equipment")}</legend>
+              {impressorasAtivas.length === 0 ? (
+                <p className="text-base text-muted">{t("bookings.registerEquipmentFirst")}</p>
+              ) : (
+                <>
+                  {inicioSelecionado && fimSelecionado ? null : <p className="text-sm text-muted">{t("bookings.pickTimeFirst")}</p>}
+                  <BookingEquipmentPicker
+                    options={impressorasAtivas.map(getOpcaoDeEquipamento)}
+                    selectedId={novaReserva.equipment_id}
+                    preferredId={equipamentoPreferido}
+                    onSelect={selecionarImpressora}
                   />
-                  <h4 className="text-xl font-bold text-text">
-                    {t("bookings.availability")}
-                  </h4>
-                </div>
+                </>
+              )}
+            </fieldset>
 
-                {impressorasAtivas.length > 0 ? (
-                  <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                    {impressorasAtivas.map((equipment) => {
-                      const reservasDaImpressora =
-                        reservasPorImpressora[equipment.id] ?? [];
-                      const usaMaterialAqui = equipmentUsesMaterial(equipment);
-                      const compativel = !usaMaterialAqui
-                        ? true
-                        : novaReserva.material_id
-                          ? impressoraAceitaMaterial(
-                              equipment.id,
-                              novaReserva.material_id,
-                            )
-                          : false;
-                      const conflito = getReservaConflitante(equipment.id);
-                      const manutencao = getManutencaoConflitante(equipment.id);
-                      const disponivel =
-                        compativel &&
-                        !conflito &&
-                        !manutencao &&
-                        horarioSelecionadoValido();
-                      const selecionada = novaReserva.equipment_id === equipment.id;
-                      const materiaisDaImpressora =
-                        getMateriaisDaImpressora(equipment.id);
+            <label className="grid gap-1.5 text-base font-semibold text-text">
+              {t("bookings.notes")}
+              <textarea
+                className="min-h-20 rounded-lg border border-border bg-background px-3 py-2 text-base font-normal text-text outline-none transition focus:border-primary"
+                rows={2}
+                value={novaReserva.notes}
+                onChange={(event) => setNovaReserva((reserva) => ({ ...reserva, notes: event.target.value }))}
+                placeholder={t("bookings.notesPlaceholder")}
+              />
+            </label>
 
-                      return (
-                        <label
-                          key={equipment.id}
-                          className={[
-                            "grid cursor-pointer gap-3 rounded-lg border p-4 transition",
-                            selecionada
-                              ? "border-primary bg-primary-soft"
-                              : "border-border bg-surface",
-                            disponivel
-                              ? "hover:border-primary"
-                              : "cursor-not-allowed opacity-65",
-                          ].join(" ")}
-                          onClick={() => selecionarImpressora(equipment)}
-                        >
-                          <div className="flex items-start justify-between gap-3">
-                            <div>
-                              <p className="text-lg font-bold text-text">
-                                {equipment.name}
-                              </p>
-                              <p className="mt-1 text-sm font-semibold text-muted">
-                                {equipment.model ?? t("bookings.modelNotInformed")}
-                              </p>
-                            </div>
-                            <input
-                              checked={selecionada}
-                              className="mt-1 h-5 w-5 accent-primary"
-                              disabled={!disponivel}
-                              name="equipment_id"
-                              onChange={() => selecionarImpressora(equipment)}
-                              type="radio"
-                            />
-                          </div>
-
-                          <div className="flex flex-wrap gap-2">
-                            <StatusBadge label={t("bookings.available")} variant="success" />
-                            {equipment.type ? <StatusBadge label={localizedName(equipment.type)} variant="neutral" /> : null}
-                            {usaMaterialAqui ? (
-                              <StatusBadge
-                                label={
-                                  novaReserva.material_id
-                                    ? compativel
-                                      ? t("bookings.materialOk")
-                                      : t("bookings.materialIncompatible")
-                                    : t("bookings.chooseMaterial")
-                                }
-                                variant={compativel ? "info" : "neutral"}
-                              />
-                            ) : null}
-                            {horarioSelecionadoJaPassou() ? (
-                              <StatusBadge
-                                label={t("bookings.timePassed")}
-                                variant="danger"
-                              />
-                            ) : null}
-                            <StatusBadge
-                              label={manutencao ? t("bookings.inMaintenance") : conflito ? t("bookings.slotBusy") : t("bookings.slotFree")}
-                              variant={conflito || manutencao ? "danger" : "success"}
-                            />
-                          </div>
-
-                          {usaMaterialAqui ? (
-                            <p className="line-clamp-2 text-xs font-semibold leading-5 text-muted">
-                              {t("bookings.materials")}{" "}
-                              {materiaisDaImpressora.length > 0
-                                ? materiaisDaImpressora
-                                    .map((material) => material.name)
-                                    .join(", ")
-                                : t("bookings.noCompatibleMaterial")}
-                            </p>
-                          ) : null}
-
-                          <p className="text-sm font-semibold text-muted">
-                            {manutencao
-                              ? t("bookings.blockedUntil", { time: formatarDataHora(manutencao.ends_at, timezone) })
-                              : conflito
-                              ? t("bookings.busyUntil", { time: formatarDataHora(conflito.ends_at, timezone) })
-                              : t("bookings.registeredCount", { count: reservasDaImpressora.length })}
-                          </p>
-                        </label>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <p className="rounded-lg border border-dashed border-border bg-background p-4 text-base text-muted">
-                    {t("bookings.registerEquipmentFirst")}
-                  </p>
-                )}
-              </section>
-
+            {/* Botões sempre à vista, mesmo com a lista de equipamentos longa. */}
+            <div className="sticky -bottom-5 -mx-5 -mb-5 grid gap-3 border-t border-border bg-surface px-5 py-4 sm:-bottom-8 sm:-mx-9 sm:-mb-8 sm:px-9">
               {erro ? (
-                <p className="rounded-lg border border-danger bg-danger-soft p-3 text-lg font-semibold text-danger">
-                  {erro}
-                </p>
+                <p className="rounded-lg border border-danger bg-danger-soft p-3 text-base font-semibold text-danger">{erro}</p>
               ) : null}
-
-              <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <div className="flex justify-end gap-3">
                 <Button variant="ghost" onClick={fecharModal}>
                   {t("common.cancel")}
                 </Button>
-                <Button
-                  type="submit"
-                  variant="success"
-                  disabled={!formularioReservaCompleto || salvando}
-                >
-                  {salvando ? t("common.saving") : reservaEmEdicao ? t("bookings.update") : t("bookings.saveBooking")}
-                </Button>
+                <div className="grid flex-1 sm:flex-none">
+                  <Button type="submit" variant="success" disabled={!formularioReservaCompleto || salvando}>
+                    {salvando ? t("common.saving") : reservaEmEdicao ? t("bookings.update") : t("bookings.saveBooking")}
+                  </Button>
+                </div>
               </div>
-            </form>
+            </div>
+          </form>
         </Modal>
       ) : null}
 

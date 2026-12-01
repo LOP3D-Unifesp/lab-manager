@@ -267,6 +267,7 @@ O usuário visualiza quem está previsto para estar no laboratório no período 
 - A consulta deve considerar a disponibilidade semanal cadastrada pelos pesquisadores.
 - A consulta deve exibir apenas informações necessárias para organização do laboratório.
 - A ausência de disponibilidade cadastrada não deve ser interpretada como presença.
+- Em **Pesquisadores**, o status é o do momento, no fuso do laboratório: **Presente**, **Remoto** ou **Em aula** só durante o turno; antes de um turno do mesmo dia, o horário dele (**Chega às 19h**); depois do último, **Ausente**.
 
 **Estados de erro:**  
 - Data ou período de consulta inválido.
@@ -565,7 +566,7 @@ A reserva própria é cancelada, permanece no histórico e deixa de bloquear o h
 ### Fluxo 14a - Sino, pendências e preferências de aviso
 
 - O sino mostra **Pendências** (o que está em aberto: reservas, chamados, compras e sugestões para quem decide ou resolve, e as tarefas da própria pessoa urgentes, atrasadas ou para hoje) e **Novidades** (avisos de eventos).
-- Em **Meu perfil > Notificações**, desligar **No sino** de um assunto tira as pendências dele (e a contagem no número vermelho) e deixa de criar novos avisos; os avisos antigos continuam no histórico. Os selos do menu não mudam.
+- Em **Notificações > Preferências** (também em **Configurar notificações**, no rodapé do sino), desligar **No sino** de um assunto tira as pendências dele (e a contagem no número vermelho) e deixa de criar novos avisos; os avisos antigos continuam no histórico. Os selos do menu não mudam.
 - Mudança de situação de uma tarefa avisa quem a criou e os responsáveis, nunca quem fez a mudança.
 - O aviso no computador (com o app aberto ou fechado) traz o assunto, o contexto (projeto, quem, prazo, horário ou valor) e um trecho da descrição. Esse texto aparece também na tela de bloqueio, conforme a configuração do aparelho.
 - Depois de uma atualização do sistema, o aparelho passa a usar os textos novos quando o app é aberto ou depois do próximo push. Um tipo de aviso que ele ainda não conhece aparece como **Nova notificação**, com o assunto, o projeto e o trecho.
@@ -719,6 +720,10 @@ Coordenador.
 
 **Regras de negócio:**
 - As transições permitidas são `Aprovada → Em andamento → Concluída` ou `Falhou`.
+- A tela **Reservas** mostra uma **linha do tempo** do dia (um equipamento por linha) e a lista das reservas da data. Clicar num horário livre abre a nova reserva já com equipamento, data e início; no horário em curso, a reserva começa **agora** (próximo múltiplo de 5 minutos). Equipamento fora de operação aparece ocupado de hoje em diante, e o que está aguardando finalização fica ocupado até agora.
+- Reservas **Concluídas** ou com **Falha** continuam na linha do tempo, apagadas, mas não impedem uma nova reserva no mesmo horário.
+- Tudo que está **Em andamento**, de qualquer data, aparece no topo de **Reservas**. Passado o horário, fica **Aguardando finalização** até a coordenação marcar **Concluída** ou **Falhou**; o sistema não encerra sozinho.
+- O **Histórico** tem a visão em lista e a visão **Por equipamento**, com filtro por tipo e equipamento e as reservas separadas por dia.
 - Essas mudanças só são aceitas a partir de 1 hora antes do horário da reserva.
 - Reservas encerradas permanecem no **Histórico de reservas**.
 

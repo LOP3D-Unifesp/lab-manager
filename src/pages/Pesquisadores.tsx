@@ -9,22 +9,11 @@ import { Card } from "../components/ui/Card";
 import { PageHeader } from "../components/ui/PageHeader";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { useCurrentProfile } from "../lib/currentUser";
-import { usePesquisadoresCadastrados, type StatusPresenca } from "../lib/pesquisadores";
+import { comparePresenca, getPresencaLabel, getPresencaVariant, usePesquisadoresCadastrados } from "../lib/pesquisadores";
 
 type Visualizacao = "cards" | "lista";
 type Ordenacao = "alfabetica" | "vinculo" | "presenca";
 const TODOS_VINCULOS = "Todos";
-
-function getStatusVariant(status: StatusPresenca) {
-  const variants: Record<StatusPresenca, "success" | "info" | "warning" | "neutral"> = {
-    Presente: "success",
-    Remoto: "info",
-    "Em aula": "warning",
-    Ausente: "neutral",
-  };
-
-  return variants[status];
-}
 
 // Copia o e-mail para a área de transferência e mostra um "ok" por 2 segundos.
 function CopyEmailButton({ email }: { email: string }) {
@@ -93,7 +82,7 @@ export function Pesquisadores() {
 
     if (ordenacao === "presenca") {
       return (
-        a.status.localeCompare(b.status, getLocale()) ||
+        comparePresenca(a.presenca, b.presenca) ||
         a.nome.localeCompare(b.nome, getLocale())
       );
     }
@@ -217,10 +206,7 @@ export function Pesquisadores() {
                 </div>
                 <div className="mt-auto grid gap-2 border-t border-border pt-3">
                   <div>
-                    <StatusBadge
-                      label={t(`presence.${pesquisador.status}` as Parameters<typeof t>[0])}
-                      variant={getStatusVariant(pesquisador.status)}
-                    />
+                    <StatusBadge label={getPresencaLabel(pesquisador.presenca)} variant={getPresencaVariant(pesquisador.presenca)} />
                   </div>
                   <div className="relative z-10 flex min-w-0 items-center gap-1">
                     <span className="min-w-0 select-text truncate text-sm font-semibold text-muted" title={pesquisador.email}>
@@ -278,10 +264,7 @@ export function Pesquisadores() {
                       {pesquisador.email}
                     </td>
                     <td className="whitespace-nowrap px-5 py-3">
-                      <StatusBadge
-                        label={t(`presence.${pesquisador.status}` as Parameters<typeof t>[0])}
-                        variant={getStatusVariant(pesquisador.status)}
-                      />
+                      <StatusBadge label={getPresencaLabel(pesquisador.presenca)} variant={getPresencaVariant(pesquisador.presenca)} />
                     </td>
                   </tr>
                 ))}
