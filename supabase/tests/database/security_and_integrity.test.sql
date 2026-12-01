@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(579);
+select plan(604);
 
 -- Keep the suite repeatable even after a developer has completed the local wizard.
 update public.lab_settings
@@ -3274,6 +3274,175 @@ select is(
   ]) as f),
   false,
   'visitors cannot book'
+);
+
+-- Fila sem clique: início automático, pendente que vence, "Está livre", "Retirei a peça", atraso e resultado por informar.
+set local role postgres;
+insert into public.equipment
+select (jsonb_populate_record(e, jsonb_build_object('id', v.id::uuid, 'name', v.name, 'status', 'active'))).*
+from public.equipment e, (values
+  ('00000000-0000-0000-0000-00000000be05', 'pgtap fila a'),
+  ('00000000-0000-0000-0000-00000000be06', 'pgtap fila b'),
+  ('00000000-0000-0000-0000-00000000be07', 'pgtap fila c'),
+  ('00000000-0000-0000-0000-00000000be08', 'pgtap fila d'),
+  ('00000000-0000-0000-0000-00000000be09', 'pgtap fila e')
+) as v(id, name)
+where e.id = '20000000-0000-0000-0000-000000000001';
+insert into public.equipment_bookings (id, equipment_id, profile_id, project_name, starts_at, ends_at, estimated_duration_minutes, status, created_at)
+values
+  ('00000000-0000-0000-0000-00000000bd01', '00000000-0000-0000-0000-00000000be05', '00000000-0000-0000-0000-000000000102', 'pgtap fila anterior a',
+   now() - interval '3 hours', now() - interval '1 hour', 120, 'in_progress', now() - interval '1 day'),
+  ('00000000-0000-0000-0000-00000000bd02', '00000000-0000-0000-0000-00000000be05', '00000000-0000-0000-0000-000000000103', 'pgtap fila proxima a',
+   now() - interval '30 minutes', now() + interval '90 minutes', 120, 'approved', now() - interval '1 day'),
+  ('00000000-0000-0000-0000-00000000bd08', '00000000-0000-0000-0000-00000000be05', '00000000-0000-0000-0000-000000000102', 'pgtap fila terceira a',
+   now() + interval '2 hours', now() + interval '3 hours', 60, 'approved', now() - interval '1 day'),
+  ('00000000-0000-0000-0000-00000000bd03', '00000000-0000-0000-0000-00000000be06', '00000000-0000-0000-0000-000000000102', 'pgtap fila anterior b',
+   now() - interval '3 hours', now() - interval '1 hour', 120, 'in_progress', now() - interval '1 day'),
+  ('00000000-0000-0000-0000-00000000bd04', '00000000-0000-0000-0000-00000000be06', '00000000-0000-0000-0000-000000000103', 'pgtap fila proxima b',
+   now() - interval '30 minutes', now() + interval '90 minutes', 120, 'approved', now() - interval '1 day'),
+  ('00000000-0000-0000-0000-00000000bd05', '00000000-0000-0000-0000-00000000be07', '00000000-0000-0000-0000-000000000102', 'pgtap fila livre',
+   now() - interval '10 minutes', now() + interval '50 minutes', 60, 'approved', now() - interval '1 day'),
+  ('00000000-0000-0000-0000-00000000bd06', '00000000-0000-0000-0000-00000000be08', '00000000-0000-0000-0000-000000000102', 'pgtap fila pendente vencida',
+   now() - interval '5 minutes', now() + interval '55 minutes', 60, 'pending', now() - interval '1 day'),
+  ('00000000-0000-0000-0000-00000000bd07', '00000000-0000-0000-0000-00000000be09', '00000000-0000-0000-0000-000000000102', 'pgtap fila pendente proxima',
+   now() + interval '20 minutes', now() + interval '80 minutes', 60, 'pending', now() - interval '1 day');
+select set_config('request.jwt.claims', '', true);
+delete from public.notification_preferences where profile_id in ('00000000-0000-0000-0000-000000000101', '00000000-0000-0000-0000-000000000102', '00000000-0000-0000-0000-000000000103');
+select private.run_booking_queue();
+select private.run_booking_queue();
+select is(
+  (select status::text from public.equipment_bookings where id = '00000000-0000-0000-0000-00000000bd05'),
+  'in_progress',
+  'an approved booking starts by itself when the machine is free'
+);
+select is(
+  (select status::text || '|' || (busy_notified_at is not null) from public.equipment_bookings where id = '00000000-0000-0000-0000-00000000bd02'),
+  'approved|true',
+  'an approved booking waits when the previous one was not released'
+);
+select is(
+  (select count(*)::int from public.notifications where entity_id = '00000000-0000-0000-0000-00000000bd02' and type = 'booking_machine_busy' and recipient_id = '00000000-0000-0000-0000-000000000103'),
+  1,
+  'the next person is told once that the machine is still busy'
+);
+select is(
+  (select count(*)::int from public.notifications where entity_id = '00000000-0000-0000-0000-00000000bd01' and type = 'booking_finish_due' and recipient_id = '00000000-0000-0000-0000-000000000102'),
+  1,
+  'the previous person is asked to close the booking'
+);
+select is(
+  (select status::text || '|' || cancel_reason from public.equipment_bookings where id = '00000000-0000-0000-0000-00000000bd06'),
+  'cancelled|not_approved',
+  'a pending booking whose time came without a decision is cancelled'
+);
+select is(
+  (select count(*)::int from public.notifications where entity_id = '00000000-0000-0000-0000-00000000bd06' and type = 'booking_expired' and recipient_id = '00000000-0000-0000-0000-000000000102'),
+  1,
+  'the owner is told the pending booking expired'
+);
+select is(
+  (select status::text || '|' || (pending_warned_at is not null) from public.equipment_bookings where id = '00000000-0000-0000-0000-00000000bd07'),
+  'pending|true',
+  'a pending booking close to its time is kept and flagged'
+);
+select is(
+  (select count(*)::int from public.notifications where entity_id = '00000000-0000-0000-0000-00000000bd07' and type = 'booking_pending_due' and recipient_id = '00000000-0000-0000-0000-000000000101'),
+  1,
+  'the coordinator is warned once about a pending booking about to start'
+);
+
+set local role authenticated;
+select pg_temp.act_as('102');
+select throws_ok(
+  $$ select public.release_machine('00000000-0000-0000-0000-00000000bd04', 'free') $$,
+  'P0001', 'booking_forbidden',
+  'only the person waiting can release the machine'
+);
+select pg_temp.act_as('103');
+select lives_ok(
+  $$ select public.release_machine('00000000-0000-0000-0000-00000000bd02', 'free') $$,
+  'the next person says the machine is free'
+);
+select is(
+  (select status::text || '|' || release_kind || '|' || (released_by = '00000000-0000-0000-0000-000000000103') from public.equipment_bookings where id = '00000000-0000-0000-0000-00000000bd01'),
+  'completed|unreported|true',
+  'the previous booking closes with an unreported result and who released it'
+);
+select is(
+  (select status::text from public.equipment_bookings where id = '00000000-0000-0000-0000-00000000bd02'),
+  'in_progress',
+  'the waiting booking starts'
+);
+set local role postgres;
+select is(
+  (select count(*)::int from public.notifications where entity_id = '00000000-0000-0000-0000-00000000bd01' and type = 'booking_released' and recipient_id = '00000000-0000-0000-0000-000000000102'),
+  1,
+  'the previous owner is told the machine was released'
+);
+set local role authenticated;
+select lives_ok(
+  $$ select public.release_machine('00000000-0000-0000-0000-00000000bd04', 'picked_up') $$,
+  'the next person can take the part out of the machine'
+);
+select is(
+  (select release_kind from public.equipment_bookings where id = '00000000-0000-0000-0000-00000000bd03'),
+  'picked_up',
+  'the pickup is recorded'
+);
+select throws_ok(
+  $$ select public.release_machine('00000000-0000-0000-0000-00000000bd02', 'free') $$,
+  'P0001', 'invalid_booking_status_transition',
+  'a booking that already started cannot release the machine again'
+);
+select throws_ok(
+  $$ select public.report_booking_delay('00000000-0000-0000-0000-00000000bd02', now() - interval '1 hour') $$,
+  'P0001', 'invalid_interval',
+  'the new forecast must be in the future'
+);
+select lives_ok(
+  $$ select public.report_booking_delay('00000000-0000-0000-0000-00000000bd02', now() + interval '5 hours') $$,
+  'the person using the machine informs a delay'
+);
+set local role postgres;
+select is(
+  (select count(*)::int from public.notifications where entity_id = '00000000-0000-0000-0000-00000000bd08' and type = 'booking_delay' and recipient_id = '00000000-0000-0000-0000-000000000102'),
+  1,
+  'only the next person is told about the delay'
+);
+set local role authenticated;
+select pg_temp.act_as('102');
+select lives_ok(
+  $$ select public.update_released_booking('00000000-0000-0000-0000-00000000bd01', 'failed', 'machine', 'bico entupido', 'caixa 3') $$,
+  'the owner completes the result of a booking released by someone else'
+);
+select is(
+  (select status::text || '|' || failure_reason || '|' || pickup_location || '|' || (result_confirmed_at is not null) from public.equipment_bookings where id = '00000000-0000-0000-0000-00000000bd01'),
+  'failed|machine|caixa 3|true',
+  'the corrected result is stored'
+);
+select throws_ok(
+  $$ select public.update_released_booking('00000000-0000-0000-0000-00000000bd05', 'completed') $$,
+  'P0001', 'invalid_booking_status_transition',
+  'a booking that was not released by someone else keeps the normal flow'
+);
+select pg_temp.act_as('103');
+select lives_ok(
+  $$ select public.set_booking_status('00000000-0000-0000-0000-00000000bd02', 'completed') $$,
+  'finishing earlier closes the booking'
+);
+set local role postgres;
+select is(
+  (select count(*)::int from public.notifications where entity_id = '00000000-0000-0000-0000-00000000bd08' and type = 'booking_machine_free' and recipient_id = '00000000-0000-0000-0000-000000000102'),
+  1,
+  'the next person is told when the machine frees up early'
+);
+select is(
+  (select bool_or(has_function_privilege('anon', f, 'execute')) from unnest(array[
+    'public.release_machine(uuid,text)', 'public.report_booking_delay(uuid,timestamptz)',
+    'public.update_released_booking(uuid,public.booking_status,text,text,text)'
+  ]) as f),
+  false,
+  'visitors cannot use the queue functions'
 );
 
 select * from finish();

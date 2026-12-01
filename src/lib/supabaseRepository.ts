@@ -927,6 +927,7 @@ export async function listBookings() {
       estimated_duration_minutes, status, notes, cancelled_at, cancelled_by,
       rejected_reason, rejected_at, rejected_by, approved_at, approved_by, failure_reason, failure_notes, retry_of,
       print_minutes, setup_minutes, buffer_minutes, cooldown_minutes, pickup_location,
+      release_kind, released_by, released_at, result_confirmed_at, expected_free_at, cancel_reason,
       equipment:equipment!equipment_bookings_equipment_id_fkey(id, name, model, location, status, notes, type_id, asset_tag, created_at, updated_at, type:equipment_types(id, name, name_en, name_es, uses_material, is_active)),
       material:materials!equipment_bookings_material_id_fkey(id, name, description, is_active, cooldown_minutes),
       approved_by_profile:profiles!equipment_bookings_approved_by_fkey(full_name),
@@ -1038,6 +1039,33 @@ export async function reportBookingFailure(bookingId: string, reason: FailureRea
 
 export async function extendBooking(bookingId: string, extraMinutes: number) {
   const { error } = await client().rpc("extend_booking", { p_booking_id: bookingId, p_extra_minutes: extraMinutes });
+  throwIfError(error);
+}
+
+// "Está livre" ou "Retirei a peça": libera a máquina e começa a reserva de quem esperava.
+export async function releaseMachine(bookingId: string, kind: "free" | "picked_up") {
+  const { error } = await client().rpc("release_machine", { p_booking_id: bookingId, p_kind: kind });
+  throwIfError(error);
+}
+
+// Nova previsão de quando a máquina fica livre; nulo limpa o aviso.
+export async function reportBookingDelay(bookingId: string, expectedFreeAt: string | null) {
+  const { error } = await client().rpc("report_booking_delay", { p_booking_id: bookingId, p_expected_free_at: expectedFreeAt as string });
+  throwIfError(error);
+}
+
+// O dono completa o resultado e o local da peça de uma reserva que outra pessoa liberou.
+export async function updateReleasedBooking(
+  bookingId: string,
+  result: { status: "completed" | "failed"; failureReason?: FailureReason | null; failureNotes?: string | null; pickupLocation?: string | null },
+) {
+  const { error } = await client().rpc("update_released_booking", {
+    p_booking_id: bookingId,
+    p_status: result.status,
+    p_failure_reason: result.failureReason ?? undefined,
+    p_failure_notes: result.failureNotes ?? undefined,
+    p_pickup_location: result.pickupLocation ?? undefined,
+  });
   throwIfError(error);
 }
 

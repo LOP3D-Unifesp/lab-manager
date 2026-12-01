@@ -24,7 +24,7 @@ export function BookingFiltersBar({ equipment, onChange, projects, types, value 
   return (
     <div role="group" aria-label={t("bookingFilter.label")} className="mb-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
       {types.length > 1 ? (
-        <label className="grid gap-1 text-sm font-semibold text-muted">
+        <label className="grid gap-1 text-base font-semibold text-muted">
           {t("bookingFilter.type")}
           <select
             className={selectClassName}
@@ -47,7 +47,7 @@ export function BookingFiltersBar({ equipment, onChange, projects, types, value 
       ) : null}
 
       {equipment.length > 1 ? (
-        <label className="grid gap-1 text-sm font-semibold text-muted">
+        <label className="grid gap-1 text-base font-semibold text-muted">
           {t("bookings.equipment")}
           <select className={selectClassName} value={value.equipmentId} onChange={(event) => onChange({ ...value, equipmentId: event.target.value })}>
             <option value="">{t("bookingFilter.allEquipment")}</option>
@@ -61,7 +61,7 @@ export function BookingFiltersBar({ equipment, onChange, projects, types, value 
       ) : null}
 
       {projects.length > 0 ? (
-        <label className="grid gap-1 text-sm font-semibold text-muted">
+        <label className="grid gap-1 text-base font-semibold text-muted">
           {t("bookings.project")}
           <select className={selectClassName} value={value.projectId} onChange={(event) => onChange({ ...value, projectId: event.target.value })}>
             <option value="">{t("bookingFilter.allProjects")}</option>

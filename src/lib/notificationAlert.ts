@@ -98,6 +98,11 @@ function lines(notification: Pick<AppNotification, "type" | "params">): Array<st
     ];
   }
 
+  // Fila das máquinas: o aviso diz de qual reserva se trata e, quando há, a outra pessoa envolvida.
+  if (["booking_machine_busy", "booking_machine_free", "booking_finish_due", "booking_released", "booking_delay", "booking_expired", "booking_pending_due"].includes(type)) {
+    return [text(params, "equipment"), text(params, "project"), text(params, "previous") ?? text(params, "next") ?? text(params, "by")];
+  }
+
   if (type === "project_join_request") return [join(text(params, "requester"), text(params, "project")), text(params, "description")];
   if (type === "project_join_decision") return [text(params, "project"), by(text(params, "by"))];
   if (type === "feedback_new") return [text(params, "author"), text(params, "description")];

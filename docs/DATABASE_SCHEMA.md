@@ -105,6 +105,7 @@ Status do MVP implementado:
 | `20261021_task_timer_checkin` | Pausa automática com resposta: `lab_settings.timer_checkin_minutes` (60) e `timer_checkin_since` substituem o aviso e o limite em horas (colunas antigas sem uso); `project_task_time_entries.ack_at`; a rotina roda a cada minuto, encerra no limite e avisa; RPCs `close_my_expired_timers`, `answer_timer_check` e `update_timer_checkin`. O limite novo vale a partir de quando é salvo, sem corte retroativo. `project_task_time_entries.carried_seconds` guarda o que a pessoa já tinha contado sem parar (sessão atual, só para exibição): segue ao continuar em até 10 minutos e ao trocar entre andamento e revisão. |
 | `20261022_personal_task_order` | `task_board_orders`: a ordem manual dos cartoes passa a ser de cada pessoa (secao 3.22). |
 | `20261023_booking_failures` | `equipment_bookings.failure_reason`, `failure_notes` e `retry_of`; quem reservou passa a iniciar e encerrar a propria reserva (`set_booking_status`); RPCs `report_booking_failure`, `link_booking_retry` e `extend_booking`; aviso `booking_failed` (secao 3.23). |
+| `20261025_booking_queue` | `equipment_bookings.release_kind`, `released_by`, `released_at`, `result_confirmed_at`, `expected_free_at`, `busy_notified_at`, `pending_warned_at`, `cancel_reason`; `release_machine`, `report_booking_delay`, `update_released_booking`; `private.run_booking_queue()` a cada minuto (secao 3.25). |
 | `20261024_booking_occupied_time` | `materials.cooldown_minutes`; `equipment_bookings.print_minutes`, `setup_minutes`, `buffer_minutes`, `cooldown_minutes`, `pickup_location`; `create_booking` e `update_booking` aceitam o detalhamento; reservas de ate 30 dias fora das impressoras; lembretes `booking_reminder` e `booking_return` (secao 3.24). |
 
 Resumo dos objetos que mais mudam o entendimento do schema:
@@ -1208,7 +1209,7 @@ Finalidade: historico e "lido" no banco (valem em qualquer aparelho), aviso com 
 O texto nao e guardado: so o tipo e os dados do evento (`params`), e o cliente monta a frase na lingua de quem le.
 
 - `notifications`: `recipient_id` (`ON DELETE CASCADE`), `type` (`booking_pending`, `booking_approved`,
-  `booking_rejected`, `booking_cancelled`, `booking_failed`, `booking_reminder`, `booking_return`, `request_new`, `request_resolved`, `request_status`, `feedback_new`,
+  `booking_rejected`, `booking_cancelled`, `booking_failed`, `booking_reminder`, `booking_return`, `booking_machine_busy`, `booking_machine_free`, `booking_finish_due`, `booking_released`, `booking_delay`, `booking_expired`, `booking_pending_due`, `request_new`, `request_resolved`, `request_status`, `feedback_new`,
   `purchase_new`, `purchase_status`, `project_join_request`, `project_join_decision`, `task_assigned`,
   `task_timer_reminder`, `task_status`, `task_comment`, `task_mention`), `params` (jsonb), `link`
   (caminho do app), `entity_id`, `created_at` e `read_at`. Cada pessoa le e apaga as proprias e so altera `read_at`
@@ -1302,6 +1303,22 @@ projeto decidem. `projects` e `project_members` continuam legiveis so por membro
 - `private.send_booking_reminders()` roda a cada 5 minutos (`pg_cron`): `booking_reminder` 1h antes do inicio, nas
   impressoras com reserva feita com mais de 1h de antecedencia; `booking_return` 3h antes do fim das reservas de mais de 24h.
   `reminded_at` e `return_reminded_at` evitam repetir; mudar o horario libera o lembrete de novo.
+
+### 3.25 Fila da maquina sem clique
+
+- `private.run_booking_queue()` (`pg_cron`, a cada minuto): avisa a coordenacao (`booking_pending_due`) das pendentes que comecam em
+  ate 30 minutos; cancela as pendentes cujo horario chegou (`cancel_reason = 'not_approved'`, aviso `booking_expired` ao dono);
+  passa para `in_progress` as aprovadas cujo horario chegou e que nao tem outra `in_progress` no mesmo equipamento; se tem, avisa
+  uma vez (`busy_notified_at`) quem espera (`booking_machine_busy`) e o dono da anterior (`booking_finish_due`).
+- `release_machine(booking, 'free' | 'picked_up')`: dono da reserva que espera (ou coordenacao), reserva aprovada e a partir de 1h antes
+  do inicio. Fecha a `in_progress` anterior como `completed` com `release_kind` (`unreported` ou `picked_up`), `released_by` e
+  `released_at`, avisa o dono (`booking_released`) e inicia a reserva. `picked_up` so em equipamento que usa material.
+- `report_booking_delay(booking, expected_free_at)`: dono da reserva em andamento (ou coordenacao); grava a nova previsao (ate 30 dias,
+  nula limpa) sem esticar `ends_at` (a restricao de sobreposicao nao deixa) e avisa so a proxima aprovada em ate 12h (`booking_delay`).
+- `update_released_booking(...)`: o dono de uma reserva liberada por outra pessoa informa concluida ou falha (com motivo) e o local da
+  peca; grava `result_confirmed_at`.
+- Terminar antes do fim previsto (ou depois, com a proxima ja esperando) avisa a proxima aprovada (`booking_machine_free`).
+- `set_booking_status` continua aceitando iniciar manualmente (o site antigo funciona), mas a tela nao tem mais o botao.
 
 ## 4. Relacionamentos principais
 

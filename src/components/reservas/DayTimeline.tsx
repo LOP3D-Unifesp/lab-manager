@@ -93,7 +93,7 @@ export function DayTimeline({ awaiting, bookings, dayStart, equipment, formatRan
           <div data-names className="sticky left-0 z-20 w-28 shrink-0 bg-surface sm:w-36" />
           <div className="relative h-6 flex-1">
             {hours.map((minute) => (
-              <span key={minute} className="absolute top-0 border-l border-border pl-1 text-xs font-bold text-muted" style={{ left: left(minute) }}>
+              <span key={minute} className="absolute top-0 border-l border-border pl-1 text-sm font-bold text-muted" style={{ left: left(minute) }}>
                 {Math.floor(minute / 60)}h
               </span>
             ))}
@@ -116,7 +116,7 @@ export function DayTimeline({ awaiting, bookings, dayStart, equipment, formatRan
                 <span className="truncate text-sm font-bold text-text" title={item.name}>
                   {item.name}
                 </span>
-                <span className="truncate text-xs font-semibold text-muted">
+                <span className="truncate text-sm font-semibold text-muted">
                   {active ? (item.model ?? "") : t(`equipmentStatus.${item.status}`)}
                 </span>
               </div>
@@ -208,12 +208,12 @@ export function DayTimeline({ awaiting, bookings, dayStart, equipment, formatRan
                       style={{ left: left(inDay.from), width: width(inDay.to - inDay.from) }}
                       onClick={() => onSelectBooking(booking.id)}
                     >
-                      <span className="flex min-w-0 items-center gap-1 text-xs font-bold">
+                      <span className="flex min-w-0 items-center gap-1 text-sm font-bold">
                         <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: getProjectColor(booking.project_id) }} />
                         {Icon ? <Icon className="h-3 w-3 shrink-0" aria-hidden="true" /> : null}
                         <span className="truncate">{booking.project_name}</span>
                       </span>
-                      <span className="truncate text-[11px] font-semibold opacity-80">{personName(booking.profile_id)}</span>
+                      <span className="truncate text-xs font-semibold opacity-80">{personName(booking.profile_id)}</span>
                     </button>
                   );
                 })}

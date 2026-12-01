@@ -10,6 +10,14 @@ const TEXTS = {
   booking_failed: { pt: "Impressão falhou", en: "Print failed", es: "La impresión falló" },
   booking_reminder: { pt: "Leve o arquivo fatiado", en: "Bring the sliced file", es: "Lleva el archivo laminado" },
   booking_return: { pt: "Hora de devolver", en: "Time to return it", es: "Hora de devolver" },
+  booking_machine_busy: { pt: "A máquina ainda não foi liberada", en: "The machine has not been released yet", es: "La máquina aún no fue liberada" },
+  booking_machine_free: { pt: "A máquina ficou livre", en: "The machine is free", es: "La máquina quedó libre" },
+  booking_finish_due: { pt: "Marque o resultado da sua reserva", en: "Mark the result of your booking", es: "Marca el resultado de tu reserva" },
+  booking_released: { pt: "Liberaram a máquina da sua reserva", en: "Your booking's machine was released", es: "Liberaron la máquina de tu reserva" },
+  booking_picked_up: { pt: "Retiraram a sua peça da máquina", en: "Your part was taken out of the machine", es: "Retiraron tu pieza de la máquina" },
+  booking_delay: { pt: "A máquina vai atrasar", en: "The machine will be late", es: "La máquina se va a retrasar" },
+  booking_expired: { pt: "Reserva cancelada: não foi aprovada a tempo", en: "Booking cancelled: not approved in time", es: "Reserva cancelada: no se aprobó a tiempo" },
+  booking_pending_due: { pt: "Reserva pendente perto do horário", en: "Pending booking close to its time", es: "Reserva pendiente cerca del horario" },
   request_new: { pt: "Novo chamado de manutenção", en: "New maintenance request", es: "Nueva solicitud de mantenimiento" },
   request_urgent: { pt: "Chamado urgente", en: "Urgent maintenance request", es: "Solicitud urgente de mantenimiento" },
   request_resolved: { pt: "Chamado resolvido", en: "Maintenance request resolved", es: "Solicitud de mantenimiento resuelta" },
@@ -57,6 +65,7 @@ function textKey(type, params) {
     if (["approved", "rejected", "purchased", "delivered", "cancelled"].includes(params.status)) return "purchase_" + params.status;
     return params.status === "requested" ? "purchase_reopened" : "purchase_updated";
   }
+  if (type === "booking_released" && params.kind === "picked_up") return "booking_picked_up";
   if (type === "project_join_decision") return params.approved === true ? "project_join_approved" : "project_join_rejected";
   if (type === "task_status") {
     return ["todo", "in_progress", "review", "done"].includes(params.status) ? "task_" + params.status : "task_updated";
@@ -172,6 +181,10 @@ function bodyLines(type, params) {
       join(formatPeriod(params), text(params, "project"), showAuthor ? text(params, "author") : null),
       reason,
     ];
+  }
+
+  if (["booking_machine_busy", "booking_machine_free", "booking_finish_due", "booking_released", "booking_delay", "booking_expired", "booking_pending_due"].includes(type)) {
+    return [text(params, "equipment"), text(params, "project"), text(params, "previous") || text(params, "next") || text(params, "by")];
   }
 
   if (type === "project_join_request") return [join(text(params, "requester"), text(params, "project")), text(params, "description")];
