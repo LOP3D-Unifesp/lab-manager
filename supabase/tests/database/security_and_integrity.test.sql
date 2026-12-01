@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(604);
+select plan(609);
 
 -- Keep the suite repeatable even after a developer has completed the local wizard.
 update public.lab_settings
@@ -3443,6 +3443,37 @@ select is(
   ]) as f),
   false,
   'visitors cannot use the queue functions'
+);
+
+
+-- Dados do arquivo fatiado guardados na reserva.
+set local role authenticated;
+select pg_temp.act_as('102');
+select lives_ok(
+  $$ select public.set_booking_file_info('00000000-0000-0000-0000-00000000bd05', '{"plate":1,"weight_g":13.6,"filament":"PLA","support":false}'::jsonb) $$,
+  'the owner stores the data read from the sliced file'
+);
+select is(
+  (select file_info->>'filament' from public.equipment_bookings where id = '00000000-0000-0000-0000-00000000bd05'),
+  'PLA',
+  'the file data is kept on the booking'
+);
+select throws_ok(
+  $$ select public.set_booking_file_info('00000000-0000-0000-0000-00000000bd05', '{"arquivo":"C:/segredo/peca.3mf"}'::jsonb) $$,
+  'P0001', 'invalid_file_info',
+  'only the known fields are accepted, never a file name or path'
+);
+select pg_temp.act_as('103');
+select throws_ok(
+  $$ select public.set_booking_file_info('00000000-0000-0000-0000-00000000bd05', '{"plate":1}'::jsonb) $$,
+  'P0001', 'booking_forbidden',
+  'somebody else cannot change the file data'
+);
+set local role postgres;
+select is(
+  (select has_function_privilege('anon', 'public.set_booking_file_info(uuid,jsonb)', 'execute')),
+  false,
+  'visitors cannot store file data'
 );
 
 select * from finish();

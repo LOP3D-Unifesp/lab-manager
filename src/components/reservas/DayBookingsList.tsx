@@ -37,6 +37,8 @@ type Props = {
   /** Reservas que já ganharam uma nova tentativa. */
   retriedIds: Set<string>;
   onRetry: (booking: EquipmentBooking) => void;
+  /** Nova reserva igual a uma que terminou bem, começando agora. */
+  onRepeat: (booking: EquipmentBooking) => void;
 };
 
 const iconButtonClassName = "inline-flex h-11 w-11 items-center justify-center rounded-md text-muted transition hover:bg-background hover:text-text";
@@ -72,9 +74,10 @@ export function DayBookingsList(props: Props) {
     const falha = describeFailure(booking);
     const imprime = props.prints(booking.equipment_id);
     const podeRefazer = imprime && booking.status === "failed" && booking.profile_id === currentProfileId && !props.retriedIds.has(booking.id);
+    const podeRepetir = booking.status === "completed" && booking.profile_id === currentProfileId;
     const expanded = openId === booking.id || selectedId === booking.id;
     const naoUsou = booking.status === "approved" && new Date(booking.starts_at).getTime() <= props.now.getTime();
-    const temAcoes = next.length > 0 || podeRefazer || (manages && (reservaPodeSerEditada(booking) || reservaPodeSerCancelada(booking)));
+    const temAcoes = next.length > 0 || podeRefazer || podeRepetir || (manages && (reservaPodeSerEditada(booking) || reservaPodeSerCancelada(booking)));
 
     return (
       <li key={booking.id} id={`reserva-${booking.id}`} className={["rounded-lg border bg-surface", selectedId === booking.id ? "border-primary ring-1 ring-primary" : "border-border"].join(" ")}>
@@ -111,6 +114,12 @@ export function DayBookingsList(props: Props) {
                   <Button className="min-h-11" variant="secondary" disabled={props.disabled} aria-label={t("failure.retryNamed", { name: booking.project_name })} onClick={() => props.onRetry(booking)}>
                     <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" />
                     {t("failure.retry")}
+                  </Button>
+                ) : null}
+                {podeRepetir ? (
+                  <Button className="min-h-11" variant="secondary" disabled={props.disabled} aria-label={t("bookings.repeatNamed", { name: booking.project_name })} onClick={() => props.onRepeat(booking)}>
+                    <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" />
+                    {t("bookings.repeat")}
                   </Button>
                 ) : null}
                 {manages && reservaPodeSerEditada(booking) ? (

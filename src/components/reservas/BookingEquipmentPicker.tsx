@@ -6,6 +6,8 @@ export type EquipmentOption = {
   selectable: boolean;
   /** Situação no horário pedido; vazia enquanto não há o que informar. */
   state: { label: string; variant: StatusVariant } | null;
+  /** Destaque curto sob o nome, como "combina com o arquivo". */
+  hint?: string;
 };
 
 const stateClassName: Record<StatusVariant, string> = {
@@ -27,7 +29,7 @@ type Props = {
 export function BookingEquipmentPicker({ onSelect, options, selectedId }: Props) {
   return (
     <div className="grid gap-2 sm:grid-cols-2">
-      {options.map(({ equipment, selectable, state }) => {
+      {options.map(({ equipment, hint, selectable, state }) => {
         const selected = selectedId === equipment.id;
         return (
           <label
@@ -49,6 +51,7 @@ export function BookingEquipmentPicker({ onSelect, options, selectedId }: Props)
             <span className="min-w-0 flex-1">
               <span className={["block truncate text-base font-bold", selectable ? "text-text" : "text-muted"].join(" ")}>{equipment.name}</span>
               {equipment.model ? <span className="block truncate text-sm text-muted">{equipment.model}</span> : null}
+              {hint ? <span className="block truncate text-sm font-semibold text-success-dark">{hint}</span> : null}
             </span>
             {state ? <span className={["max-w-[9rem] text-right text-sm font-semibold leading-tight", stateClassName[state.variant]].join(" ")}>{state.label}</span> : null}
           </label>
