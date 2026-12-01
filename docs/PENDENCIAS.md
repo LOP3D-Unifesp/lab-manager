@@ -154,8 +154,6 @@ com duas contas (coordenadora e pesquisador):
 
 **Segurança e privacidade (revisar)**
 
-- Qualquer usuário ativo lê o **valor mensal e o nome do contrato** das bolsas (`profile_funding_grants`); a tela de
-  perfil não mostra, mas o banco permite. Se for sensível, restringir por RLS ou por função.
 - Pedidos de compra visíveis a todos incluem valores estimados e pagos (escolha feita em `20260929`).
 
 **Outros**

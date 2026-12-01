@@ -19,7 +19,7 @@ export const cadastro = {
   "signup.country": { pt: "País", en: "Country", es: "País" },
   "signup.bioPlaceholder": { pt: "Conte um pouco sobre você.", en: "Tell us a little about yourself.", es: "Cuéntanos un poco sobre ti." },
   "signup.createProfile": { pt: "Criar perfil", en: "Create profile", es: "Crear perfil" },
-  "signup.errPasswordShort": { pt: "A senha deve ter pelo menos 8 caracteres.", en: "The password must have at least 8 characters.", es: "La contraseña debe tener al menos 8 caracteres." },
+  "signup.errPasswordShort": { pt: "A senha deve ter pelo menos {count} caracteres.", en: "The password must have at least {count} characters.", es: "La contraseña debe tener al menos {count} caracteres." },
   "signup.errPasswordMismatch": { pt: "As senhas não coincidem.", en: "The passwords do not match.", es: "Las contraseñas no coinciden." },
   "signup.errSetPassword": { pt: "Não foi possível definir a senha.", en: "Could not set the password.", es: "No se pudo definir la contraseña." },
   "signup.errReadUser": { pt: "Não foi possível ler o usuário autenticado.", en: "Could not read the authenticated user.", es: "No se pudo leer el usuario autenticado." },

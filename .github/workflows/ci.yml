@@ -42,5 +42,6 @@ jobs:
       - run: npm run setup:local
       - run: npm run test:db
       - run: npm run test:concurrency
+      - run: npm run test:account
       - run: npm run db:types
       - run: git diff --exit-code -- src/lib/database.types.ts

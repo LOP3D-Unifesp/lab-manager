@@ -30,6 +30,10 @@ export function Privacy() {
           <Card><ShieldCheck className="h-6 w-6 text-primary" /><h2 className="mt-3 text-xl font-bold">{t("privacy.afterTitle")}</h2><p className="mt-2 leading-7 text-muted">{t("privacy.afterBody")}</p></Card>
         </div>
         <Card className="mt-4"><h2 className="text-xl font-bold">{t("privacy.contactTitle")}</h2><p className="mt-2 leading-7 text-muted">{t("privacy.contactBody")} {lab?.privacy_contact_email ? <a className="font-semibold text-primary underline" href={`mailto:${lab.privacy_contact_email}`}>{lab.privacy_contact_email}</a> : t("privacy.contactFallback")}.</p><p className="mt-3 text-sm text-muted">{t("privacy.legalBasis")}</p></Card>
+        <Card className="mt-4">
+          <h2 className="text-xl font-bold">{t("privacy.accountTitle")}</h2>
+          <p className="mt-2 leading-7 text-muted">{t("privacy.accountBody")}</p>
+        </Card>
         <p className="mt-6"><Link className="font-semibold text-primary underline" to="/login">{t("privacy.backToLogin")}</Link></p>
       </article>
       </div>

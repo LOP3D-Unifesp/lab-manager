@@ -11,7 +11,7 @@ import { ThemeToggle } from "../components/ui/ThemeToggle";
 import { useT } from "../i18n";
 import { useAuth } from "../lib/auth";
 import { getSafeInternalRedirect } from "../lib/navigation";
-import { supabaseConfigurationError } from "../lib/supabaseClient";
+import { supabase, supabaseConfigurationError } from "../lib/supabaseClient";
 
 export function Login() {
   const { authConfigured, loading, session, signIn } = useAuth();
@@ -22,6 +22,9 @@ export function Login() {
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [recovering, setRecovering] = useState(false);
+  const [recoverySent, setRecoverySent] = useState(false);
+  const accountNotice = location.state?.accountNotice;
 
   const redirectTo = getSafeInternalRedirect(
     typeof location.state === "object" &&
@@ -42,10 +45,15 @@ export function Login() {
     setSubmitting(true);
 
     try {
-      await signIn(email.trim(), password);
+      if (recovering) {
+        await supabase?.auth.resetPasswordForEmail(email.trim());
+      } else {
+        await signIn(email.trim(), password);
+      }
     } catch {
-      setErrorMessage(t("login.invalidCredentials"));
+      if (!recovering) setErrorMessage(t("login.invalidCredentials"));
     } finally {
+      if (recovering) setRecoverySent(true);
       setSubmitting(false);
     }
   }
@@ -83,10 +91,12 @@ export function Login() {
               <Lock className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-3xl font-bold">{t("login.title")}</h2>
+              <h2 className="text-3xl font-bold">{t(recovering ? "security.reset" : "login.title")}</h2>
+              {!recovering ? (
               <p className="mt-1 text-base text-muted">
                 {t("login.subtitle")}
               </p>
+              ) : null}
             </div>
           </div>
 
@@ -97,7 +107,14 @@ export function Login() {
             </p>
           ) : null}
 
-          <form className="mt-6 grid gap-5" onSubmit={handleSubmit}>
+          {accountNotice === "deleted" || accountNotice === "password" ? (
+            <p role="status" className="rounded-lg bg-success-soft p-3 text-success-dark">
+              {t(accountNotice === "deleted" ? "security.deletionAccepted" : "security.passwordUpdated")}
+            </p>
+          ) : null}
+          {recoverySent ? <p role="status" className="mt-4 text-muted">{t("security.recoverySent")}</p> : null}
+
+          {recoverySent ? null : <form className="mt-6 grid gap-5" onSubmit={handleSubmit}>
             <label className="grid gap-2 text-base font-semibold">
               {t("login.email")}
               <input
@@ -111,7 +128,7 @@ export function Login() {
               />
             </label>
 
-            <label className="grid gap-2 text-base font-semibold">
+            {!recovering ? <label className="grid gap-2 text-base font-semibold">
               {t("login.password")}
               <input
                 autoComplete="current-password"
@@ -122,7 +139,7 @@ export function Login() {
                 type="password"
                 value={password}
               />
-            </label>
+            </label> : null}
 
             {errorMessage ? (
               <p className="rounded-lg border border-danger bg-danger-soft p-3 text-base font-semibold text-danger">
@@ -137,9 +154,17 @@ export function Login() {
               type="submit"
             >
               <LogIn className="mr-2 h-5 w-5" aria-hidden="true" />
-              {submitting ? t("login.submitting") : t("login.submit")}
+              {t(submitting ? "common.saving" : recovering ? "security.sendRecovery" : "login.submit")}
             </Button>
-          </form>
+          </form>}
+          <Button className="mt-3" variant="ghost" disabled={!authConfigured || submitting} onClick={() => {
+            setRecovering(!recovering);
+            setRecoverySent(false);
+            setErrorMessage("");
+            setPassword("");
+          }}>
+            {t(recovering ? "security.backToLogin" : "security.forgot")}
+          </Button>
         </Card>
       </section>
       </div>

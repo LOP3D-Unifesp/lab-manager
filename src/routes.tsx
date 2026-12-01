@@ -17,6 +17,7 @@ import { Equipamentos } from "./pages/Equipamentos";
 import { Habilidades } from "./pages/Habilidades";
 import { HistoricoReservas } from "./pages/HistoricoReservas";
 import { Login } from "./pages/Login";
+import { RecoverPassword } from "./pages/RecoverPassword";
 import { InstallationWizard } from "./pages/InstallationWizard";
 import { Inventario } from "./pages/Inventario";
 import { Compras } from "./pages/Compras";
@@ -120,6 +121,7 @@ export const router = createBrowserRouter([
     element: <Login />,
   },
   { path: "/convite/aceitar", element: <AcceptInvitation /> },
+  { path: "/recuperar-senha", element: <RecoverPassword /> },
   { path: "/privacidade", element: <Privacy /> },
   {
     path: "/",
