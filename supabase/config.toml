@@ -246,8 +246,9 @@ otp_length = 6
 # Number of seconds before the email OTP expires (defaults to 1 hour).
 otp_expiry = 259200
 
+# Sem variáveis no assunto: o Auth escapa o texto ali e "LO&P3D" chegava como "LO&amp;P3D".
 [auth.email.template.invite]
-subject = "Convite para {{ .Data.lab_acronym }}"
+subject = "Convite para o Lab Manager"
 content_path = "./supabase/templates/invite.html"
 
 [auth.email.template.recovery]
