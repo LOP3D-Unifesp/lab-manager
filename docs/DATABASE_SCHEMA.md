@@ -105,6 +105,7 @@ Status do MVP implementado:
 | `20261021_task_timer_checkin` | Pausa automática com resposta: `lab_settings.timer_checkin_minutes` (60) e `timer_checkin_since` substituem o aviso e o limite em horas (colunas antigas sem uso); `project_task_time_entries.ack_at`; a rotina roda a cada minuto, encerra no limite e avisa; RPCs `close_my_expired_timers`, `answer_timer_check` e `update_timer_checkin`. O limite novo vale a partir de quando é salvo, sem corte retroativo. `project_task_time_entries.carried_seconds` guarda o que a pessoa já tinha contado sem parar (sessão atual, só para exibição): segue ao continuar em até 10 minutos e ao trocar entre andamento e revisão. |
 | `20261022_personal_task_order` | `task_board_orders`: a ordem manual dos cartoes passa a ser de cada pessoa (secao 3.22). |
 | `20261023_booking_failures` | `equipment_bookings.failure_reason`, `failure_notes` e `retry_of`; quem reservou passa a iniciar e encerrar a propria reserva (`set_booking_status`); RPCs `report_booking_failure`, `link_booking_retry` e `extend_booking`; aviso `booking_failed` (secao 3.23). |
+| `20261026_booking_file_info` | `equipment_bookings.file_info` (jsonb, campos fixos lidos do arquivo fatiado) e `set_booking_file_info` (secao 3.26). |
 | `20261025_booking_queue` | `equipment_bookings.release_kind`, `released_by`, `released_at`, `result_confirmed_at`, `expected_free_at`, `busy_notified_at`, `pending_warned_at`, `cancel_reason`; `release_machine`, `report_booking_delay`, `update_released_booking`; `private.run_booking_queue()` a cada minuto (secao 3.25). |
 | `20261024_booking_occupied_time` | `materials.cooldown_minutes`; `equipment_bookings.print_minutes`, `setup_minutes`, `buffer_minutes`, `cooldown_minutes`, `pickup_location`; `create_booking` e `update_booking` aceitam o detalhamento; reservas de ate 30 dias fora das impressoras; lembretes `booking_reminder` e `booking_return` (secao 3.24). |
 
@@ -1319,6 +1320,12 @@ projeto decidem. `projects` e `project_members` continuam legiveis so por membro
   peca; grava `result_confirmed_at`.
 - Terminar antes do fim previsto (ou depois, com a proxima ja esperando) avisa a proxima aprovada (`booking_machine_free`).
 - `set_booking_status` continua aceitando iniciar manualmente (o site antigo funciona), mas a tela nao tem mais o botao.
+
+### 3.26 Dados do arquivo fatiado
+
+- `equipment_bookings.file_info` (jsonb, ate 2000 bytes): `plate`, `weight_g`, `filament`, `color`, `printer_model`, `nozzle_mm`, `layer_mm`,
+  `bed_type`, `support`. O navegador le o `.gcode.3mf` e envia so esses campos; arquivo, nome, caminho e miniatura nunca chegam ao banco.
+- `set_booking_file_info(booking, info)`: dono da reserva ou coordenacao; recusa chaves desconhecidas (`invalid_file_info`).
 
 ## 4. Relacionamentos principais
 

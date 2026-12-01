@@ -22,6 +22,7 @@ import { ReleasedResultModal } from "../components/reservas/ReleasedResultModal"
 import { FailureModal } from "../components/reservas/FailureModal";
 import { InProgressBookings } from "../components/reservas/InProgressBookings";
 import { OccupiedTimeFields, type OccupiedField } from "../components/reservas/OccupiedTimeFields";
+import { SlicedFilePicker } from "../components/reservas/SlicedFilePicker";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { Alert } from "../components/ui/Alert";
@@ -53,6 +54,7 @@ import {
 } from "../lib/inventory";
 import { countOpenRequests, type MaintenanceRequest } from "../lib/maintenanceRequests";
 import { isProjectOpen, type Project } from "../lib/projects";
+import { matchesPrinterModel, matchMaterialByType, toBookingFileInfo, type Project3mf } from "../lib/gcode3mf";
 import {
   calcularDuracaoEmprestimo,
   calcularDuracaoMinutos,
@@ -109,6 +111,7 @@ import {
   recordBookingUsage,
   rejectBooking,
   releaseMachine,
+  setBookingFileInfo,
   setBookingStatus,
   updateBooking,
 } from "../lib/supabaseRepository";
@@ -232,6 +235,10 @@ export function Reservas() {
   // Chamados existentes, carregados só quando a pessoa vai abrir um a partir da falha.
   const [chamadosParaFalha, setChamadosParaFalha] = useState<MaintenanceRequest[] | null>(null);
   const [reservaParaEstender, setReservaParaEstender] = useState<EquipmentBooking | null>(null);
+  // Arquivo fatiado lido no navegador (só os dados): a mesa escolhida e se todas viram reservas em fila.
+  const [arquivo, setArquivo] = useState<Project3mf | null>(null);
+  const [mesa, setMesa] = useState(1);
+  const [todasAsMesas, setTodasAsMesas] = useState(false);
   const [reservaComAtraso, setReservaComAtraso] = useState<EquipmentBooking | null>(null);
   const [resultadoParaInformar, setResultadoParaInformar] = useState<EquipmentBooking | null>(null);
   // Tipo de equipamento mostrado na lista do formulário; vazio mostra todos.
@@ -509,6 +516,8 @@ export function Reservas() {
   }
 
   function abrirModal() {
+    setArquivo(null);
+    setTodasAsMesas(false);
     if (!currentProfile) {
       setErro(t("bookings.errSignIn"));
       return;
@@ -554,7 +563,7 @@ export function Reservas() {
   }
 
   // Nova tentativa de uma impressão que falhou: o formulário abre preenchido, começando agora.
-  function refazerReserva(reserva: EquipmentBooking, trocarMaquina: boolean) {
+  function refazerReserva(reserva: EquipmentBooking, trocarMaquina: boolean, ligar = true) {
     setFalha(null);
     abrirModal();
     if (!currentProfile) return;
@@ -563,7 +572,7 @@ export function Reservas() {
       projeto && reserva.material_id
         ? getSpoolsForBooking(spools, reserva.material_id, projeto.id, null).find((item) => item.id === reserva.spool_id)
         : undefined;
-    setRefazendo(reserva.id);
+    setRefazendo(ligar ? reserva.id : null);
     setMaquinaComFalha(trocarMaquina ? reserva.equipment_id : null);
     setNovaReserva({
       ...reservaVazia,
@@ -596,6 +605,27 @@ export function Reservas() {
     setErro("");
     setNovaReserva(reservaVazia);
     setTipoDoFormulario("");
+    setArquivo(null);
+    setTodasAsMesas(false);
+  }
+
+  // Preenche tempo e material com os dados de uma mesa do arquivo fatiado.
+  function aplicarMesa(projeto: Project3mf, indice: number) {
+    const plate = projeto.plates.find((item) => item.index === indice);
+    if (!plate) return;
+    const minutos = plate.printMinutes <= 24 * 60 ? plate.printMinutes : null;
+    const material = matchMaterialByType(equipamentoEscolhido ? materiaisDoEquipamento : materiaisAtivos, plate.filaments[0]?.type);
+    setErro("");
+    setMesa(indice);
+    setNovaReserva((reserva) => ({
+      ...reserva,
+      print_hours: minutos && Math.floor(minutos / 60) > 0 ? String(Math.floor(minutos / 60)) : "",
+      print_minutes: minutos && minutos % 60 > 0 ? String(minutos % 60) : "",
+      preparo: null,
+      folga: null,
+      resfriamento: null,
+      ...(material && material.id !== reserva.material_id ? { material_id: material.id, spool_id: "", resfriamento: null } : {}),
+    }));
   }
 
   // A escolha vale a qualquer momento e não se perde ao mudar os outros campos; o que impedir a reserva aparece na
@@ -612,7 +642,20 @@ export function Reservas() {
     setNovaReserva((reserva) => {
       const aceita = !reserva.material_id || !equipmentUsesMaterial(equipment) || equipmentAcceptsMaterial(equipmentMaterials, equipment.id, reserva.material_id);
       // O material e o rolo escolhidos antes não servem para o equipamento novo.
-      return { ...reserva, equipment_id: equipment.id, ...(aceita ? {} : { material_id: "", spool_id: "", resfriamento: null }) };
+      // Com um arquivo fatiado lido e sem material escolhido, o material do arquivo entra se só um dos da máquina combina.
+      const doArquivo =
+        arquivo && !reserva.material_id
+          ? matchMaterialByType(
+              materiaisAtivos.filter((material) => equipmentAcceptsMaterial(equipmentMaterials, equipment.id, material.id)),
+              arquivo.plates.find((item) => item.index === mesa)?.filaments[0]?.type,
+            )
+          : null;
+      return {
+        ...reserva,
+        equipment_id: equipment.id,
+        ...(aceita ? {} : { material_id: "", spool_id: "", resfriamento: null }),
+        ...(doArquivo ? { material_id: doArquivo.id, spool_id: "", resfriamento: null } : {}),
+      };
     });
   }
 
@@ -699,8 +742,44 @@ export function Reservas() {
       let semLigacao = false;
       if (reservaEmEdicao) {
         await updateBooking(reservaEmEdicao.id, bookingParams);
+      } else if (arquivo && todasAsMesas && arquivo.plates.length > 1) {
+        // Uma reserva por mesa, uma depois da outra na mesma máquina. Confere tudo antes de criar a primeira.
+        const planos = arquivo.plates.map((plate) => {
+          const tempo = {
+            print: plate.printMinutes,
+            setup: campoDeMinutos(novaReserva.preparo, PREPARO_PADRAO_MINUTOS),
+            buffer: campoDeMinutos(novaReserva.folga, sugerirFolga(plate.printMinutes)),
+            cooldown: campoDeMinutos(novaReserva.resfriamento, materialEscolhido?.cooldown_minutes ?? 0),
+          };
+          return { plate, tempo, total: calcularTempoOcupado(tempo) };
+        });
+        const longa = planos.find((plano) => plano.total === null);
+        if (longa) {
+          setErro(t("file.errPlate", { n: longa.plate.index }));
+          return;
+        }
+        let comeco = bookingParams.startsAt;
+        let feitas = 0;
+        try {
+          for (const plano of planos) {
+            const criada = await createBooking({ ...bookingParams, startsAt: comeco, durationMinutes: plano.total!, time: plano.tempo });
+            feitas += 1;
+            await setBookingFileInfo(criada.id, toBookingFileInfo(arquivo, plano.plate)).catch(() => undefined);
+            comeco = criada.ends_at;
+          }
+        } catch (error) {
+          setDataAgenda(novaReserva.reservation_date);
+          await carregarDados();
+          fecharModal();
+          setErro(`${t("file.partial", { done: feitas, total: planos.length })} ${getMensagemErroReserva(error)}`);
+          return;
+        }
       } else {
         const criada = await createBooking(bookingParams);
+        if (arquivo) {
+          const plate = arquivo.plates.find((item) => item.index === mesa);
+          if (plate) await setBookingFileInfo(criada.id, toBookingFileInfo(arquivo, plate)).catch(() => undefined);
+        }
         if (refazendo) {
           // A reserva já existe: se a ligação falhar, não dá para pedir que a pessoa salve de novo.
           await linkBookingRetry(criada.id, refazendo).catch(() => {
@@ -828,6 +907,11 @@ export function Reservas() {
     .sort((a, b) => a.name.localeCompare(b.name, getLocale()));
 
   const opcoesDeEquipamento = modalAberto ? impressorasAtivas.map(getOpcaoDeEquipamento) : [];
+  // Com um arquivo fatiado lido, as máquinas cujo modelo combina com o dele vêm primeiro e ficam marcadas.
+  const opcoesDoFormulario = opcoesDeEquipamento
+    .filter((opcao) => !tipoDoFormulario || opcao.equipment.type_id === tipoDoFormulario)
+    .map((opcao) => (arquivo && equipmentUsesMaterial(opcao.equipment) && matchesPrinterModel(opcao.equipment, arquivo.printerModel) ? { ...opcao, hint: t("file.compatible") } : opcao))
+    .sort((a, b) => Number(Boolean(b.hint)) - Number(Boolean(a.hint)));
   const equipamentoComProblema = opcoesDeEquipamento.find((opcao) => opcao.equipment.id === novaReserva.equipment_id && !opcao.selectable);
 
   const formularioReservaCompleto =
@@ -849,6 +933,21 @@ export function Reservas() {
   const reservasAguardando = bookings.filter((reserva) => isAwaitingCompletion(reserva, agora));
   const reservasEsperandoMaquina = getReservasEsperandoMaquina(bookings, agora);
   const resultadosPorInformar = getResultadosPorInformar(bookings, currentProfile?.id);
+
+  // Arquivo fatiado: as mesas que viram reserva, avisos e máquinas cujo modelo combina com o do arquivo.
+  const mesasDoArquivo = arquivo ? (todasAsMesas ? arquivo.plates : arquivo.plates.filter((item) => item.index === mesa)) : [];
+  const avisosDoArquivo: string[] = [];
+  if (arquivo) {
+    if (equipamentoEscolhido && arquivo.printerModel && !matchesPrinterModel(equipamentoEscolhido, arquivo.printerModel)) {
+      avisosDoArquivo.push(t("file.warnMachine", { model: arquivo.printerModel }));
+    }
+    if (mesasDoArquivo.some((item) => item.printMinutes > 24 * 60)) avisosDoArquivo.push(t("file.warnTooLong"));
+    const roloEscolhido = rolosDisponiveis.find((item) => item.id === novaReserva.spool_id);
+    const pesoTotal = mesasDoArquivo.reduce((soma, item) => soma + (item.weightGrams ?? 0), 0);
+    if (roloEscolhido && pesoTotal > 0 && roloEscolhido.current_amount < pesoTotal) {
+      avisosDoArquivo.push(t("file.warnSpool", { left: formatAmount(roloEscolhido.current_amount, roloEscolhido.unit), need: formatAmount(pesoTotal, roloEscolhido.unit) }));
+    }
+  }
   const inicioDia = criarDataNoFuso(dataAgenda, "00:00", timezone);
   const fimDia = inicioDia ? new Date(inicioDia.getTime() + 24 * 60 * 60 * 1000) : null;
   const caiNoDia = (item: { starts_at: string; ends_at: string }) =>
@@ -1073,6 +1172,7 @@ export function Reservas() {
             onChangeStatus={alterarStatus}
             retriedIds={reservasRefeitas}
             onRetry={(reserva) => refazerReserva(reserva, false)}
+            onRepeat={(reserva) => refazerReserva(reserva, false, false)}
           />
         </div>
       ) : (
@@ -1113,6 +1213,30 @@ export function Reservas() {
               </label>
             </div>
 
+            {!reservaEmEdicao && (!modoDefinido || modoImpressao) ? (
+              <SlicedFilePicker
+                project={arquivo}
+                plateIndex={mesa}
+                allPlates={todasAsMesas}
+                warnings={avisosDoArquivo}
+                preparoMinutos={campoDeMinutos(novaReserva.preparo, PREPARO_PADRAO_MINUTOS)}
+                onLoaded={(projeto) => {
+                  setArquivo(projeto);
+                  setTodasAsMesas(false);
+                  // Arquivo fatiado é de impressora: o formulário passa para esse tipo se nenhuma máquina foi escolhida.
+                  const tipoImpressora = equipmentList.find((item) => equipmentUsesMaterial(item) && item.status === "active")?.type_id;
+                  if (tipoImpressora && !equipamentoEscolhido) setTipoDoFormulario(tipoImpressora);
+                  aplicarMesa(projeto, projeto.plates[0].index);
+                }}
+                onClear={() => {
+                  setArquivo(null);
+                  setTodasAsMesas(false);
+                }}
+                onPlate={(indice) => arquivo && aplicarMesa(arquivo, indice)}
+                onAllPlates={setTodasAsMesas}
+              />
+            ) : null}
+
             <fieldset className="grid min-w-0 gap-2">
               <legend className="mb-2 text-base font-semibold text-text">{t("bookings.equipment")}</legend>
               {impressorasAtivas.length === 0 ? (
@@ -1139,7 +1263,7 @@ export function Reservas() {
                     </div>
                   ) : null}
                   <BookingEquipmentPicker
-                    options={opcoesDeEquipamento.filter((opcao) => !tipoDoFormulario || opcao.equipment.type_id === tipoDoFormulario)}
+                    options={opcoesDoFormulario}
                     selectedId={novaReserva.equipment_id}
                     onSelect={selecionarImpressora}
                   />

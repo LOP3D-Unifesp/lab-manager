@@ -764,6 +764,9 @@ Quem reservou ou a coordenação.
 **Reservar:**
 - O formulário segue a ordem **Projeto**, **Equipamento** (com filtro por tipo), **Material e item do estoque** (só quando o equipamento usa material, e só os que ele aceita) e **data, início e tempo**.
 - Impressora: informa o **tempo de impressão** do fatiador (horas e minutos, até 24h). O sistema soma **30 min de preparo**, **folga** (10% da impressão) e o **resfriamento do material** e mostra "Máquina ocupada por 1h30", arredondado para meia hora. Os três valores podem ser ajustados. Há ainda **Onde deixar a peça** (opcional) e o aviso "chegue com o arquivo fatiado", repetido por notificação 1 hora antes.
+- **Ler arquivo fatiado**: na impressora, o botão lê um `.gcode.3mf` (Bambu Studio ou Orca) no próprio navegador e preenche o tempo de impressão e o material (quando só um cadastro combina), mostrando miniatura, peso e modelo. O arquivo não é enviado nem guardado; só ficam na reserva peso, tipo e cor do material, modelo da impressora, bico, camada, tipo de mesa e suportes (para entender falhas depois). Avisa se o arquivo foi fatiado para outro modelo, se o rolo escolhido tem menos material que o arquivo e se uma mesa passa de 24 h; sugere as máquinas cujo modelo combina. Projeto só salvo, sem fatiar, não serve.
+- Arquivo com várias mesas: escolha uma ou **Reservar as N mesas em fila**, que cria uma reserva por mesa, uma logo depois da outra na mesma máquina, cada uma com o seu preparo. Se alguma falhar, avisa quantas foram criadas.
+- **Repetir reserva**: nas reservas concluídas de quem reservou, abre o formulário preenchido igual, começando agora, sem ligar à anterior.
 - Outros equipamentos: duração em horas ou **Mais de um dia** (viagem, evento) com data e hora de devolução, até 30 dias, com lembrete perto da devolução.
 - O resfriamento é cadastrado no **material** (Inventário). Nos indicadores, as horas de uso de uma impressora contam só o tempo de impressão.
 

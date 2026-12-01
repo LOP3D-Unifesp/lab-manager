@@ -2,6 +2,7 @@ import type { TimeEntry, TimeReportRow } from "./taskTime";
 import type { TaskComment } from "./taskComments";
 import { getLocale, t } from "../i18n";
 import { supabase } from "./supabaseClient";
+import type { BookingFileInfo } from "./gcode3mf";
 import type { MyTimerEntry } from "./timerCheck";
 import type { AppNotification, NotificationGroup } from "./notifications";
 import type { FeedbackKind, FeedbackReport, FeedbackStatus } from "./feedback";
@@ -1039,6 +1040,12 @@ export async function reportBookingFailure(bookingId: string, reason: FailureRea
 
 export async function extendBooking(bookingId: string, extraMinutes: number) {
   const { error } = await client().rpc("extend_booking", { p_booking_id: bookingId, p_extra_minutes: extraMinutes });
+  throwIfError(error);
+}
+
+// Guarda só os campos lidos do arquivo fatiado; falhar aqui não impede a reserva.
+export async function setBookingFileInfo(bookingId: string, info: BookingFileInfo) {
+  const { error } = await client().rpc("set_booking_file_info", { p_booking_id: bookingId, p_file_info: info });
   throwIfError(error);
 }
 
