@@ -3,7 +3,7 @@ import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
 import { CalendarDays, Save, UserRoundCog, Utensils } from "lucide-react";
 
 import { ProfileGrantsCard } from "../components/profile/ProfileGrantsCard";
-import { AccountSecurityCard } from "../components/profile/AccountSecurityCard";
+import { AccountSecurityActions } from "../components/profile/AccountSecurityActions";
 import { WorkloadField } from "../components/profile/WorkloadField";
 import { Avatar } from "../components/ui/Avatar";
 import { Button } from "../components/ui/Button";
@@ -594,6 +594,7 @@ export function MeuPerfil() {
                 </dd>
               </div>
             </dl>
+            <AccountSecurityActions />
           </Card>
         </section>
 
@@ -996,7 +997,6 @@ export function MeuPerfil() {
           </Button>
         </div>
       </form>
-      <AccountSecurityCard />
     </div>
   );
 }

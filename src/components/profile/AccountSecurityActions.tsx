@@ -6,11 +6,10 @@ import { useT } from "../../i18n";
 import { MIN_PASSWORD_LENGTH } from "../../lib/accountSecurity";
 import { supabase } from "../../lib/supabaseClient";
 import { Button } from "../ui/Button";
-import { Card } from "../ui/Card";
 import { Modal } from "../ui/Modal";
 import { PasswordInput } from "../ui/PasswordInput";
 
-export function AccountSecurityCard() {
+export function AccountSecurityActions() {
   const t = useT();
   const navigate = useNavigate();
   const [action, setAction] = useState<"password" | "delete" | null>(null);
@@ -28,6 +27,8 @@ export function AccountSecurityCard() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // Modal events follow the React tree even when rendered in a portal.
+    event.stopPropagation();
     if (!supabase || submitting) return;
     const fields = new FormData(event.currentTarget);
     const currentPassword = String(fields.get("currentPassword") ?? "");
@@ -89,11 +90,10 @@ export function AccountSecurityCard() {
   }
 
   return (
-    <Card className="mt-5">
-      <h2 className="text-xl font-bold">{t("security.title")}</h2>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Button variant="secondary" onClick={() => setAction("password")}>{t("security.change")}</Button>
-        <Button variant="ghostDanger" onClick={() => setAction("delete")}>{t("security.delete")}</Button>
+    <>
+      <div className="mt-5 flex flex-col items-start gap-2 border-t border-border pt-4">
+        <Button type="button" variant="secondary" onClick={() => setAction("password")}>{t("security.change")}</Button>
+        <Button type="button" variant="ghostDanger" onClick={() => setAction("delete")}>{t("security.delete")}</Button>
       </div>
       {action ? (
         <Modal title={title} description={deleting ? t("security.deleteEffects") : undefined} onClose={close} trackInputs={false}>
@@ -120,7 +120,7 @@ export function AccountSecurityCard() {
           </form>
         </Modal>
       ) : null}
-    </Card>
+    </>
   );
 }
 

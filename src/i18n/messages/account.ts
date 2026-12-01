@@ -16,7 +16,6 @@ export const account = {
   "login.notConfigured": { pt: "Supabase não está configurado. Execute npm run setup:local.", en: "Supabase is not configured. Run npm run setup:local.", es: "Supabase no está configurado. Ejecuta npm run setup:local." },
   "login.submitting": { pt: "Entrando...", en: "Signing in...", es: "Entrando..." },
   "login.submit": { pt: "Entrar", en: "Sign in", es: "Entrar" },
-  "security.title": { pt: "Segurança da conta", en: "Account security", es: "Seguridad de la cuenta" },
   "security.change": { pt: "Alterar senha", en: "Change password", es: "Cambiar contraseña" },
   "security.currentPassword": { pt: "Senha atual", en: "Current password", es: "Contraseña actual" },
   "security.newPassword": { pt: "Nova senha", en: "New password", es: "Nueva contraseña" },

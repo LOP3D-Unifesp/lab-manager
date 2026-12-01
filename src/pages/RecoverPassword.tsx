@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
-import { NewPasswordFields } from "../components/profile/AccountSecurityCard";
+import { NewPasswordFields } from "../components/profile/AccountSecurityActions";
 import { BrandStripe } from "../components/ui/BrandMark";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
