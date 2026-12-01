@@ -17,7 +17,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     <ThemeProvider>
     <AuthProvider>
       <LocaleBoundary>
-        <RouterProvider router={router} future={{ v7_startTransition: true }} />
+        <RouterProvider router={router} />
       </LocaleBoundary>
     </AuthProvider>
     </ThemeProvider>
