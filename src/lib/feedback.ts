@@ -48,6 +48,8 @@ export type FeedbackReport = {
   photo_paths: string[];
   user_agent: string | null;
   status: FeedbackStatus;
+  task_id: string | null;
+  task: { project_id: string } | null;
   coordinator_note: string | null;
   created_at: string;
   author_name: string | null;
@@ -56,6 +58,7 @@ export type FeedbackReport = {
 
 export const FEEDBACK_MIN_LENGTH = 3;
 export const FEEDBACK_MAX_LENGTH = 4000;
+export const FEEDBACK_TASK_PROJECT_NAME = "Lab Manager";
 
 // Devolve a mensagem de erro, ou null se o texto serve.
 export function validateFeedbackMessage(message: string) {
@@ -73,6 +76,10 @@ export function buildFeedbackContext(pagePath: string, userAgent: string) {
 // Pendente = ainda pede atenção (nova, vista ou planejada).
 export function isFeedbackPending(status: FeedbackStatus) {
   return status === "new" || status === "seen" || status === "planned";
+}
+
+export function canApproveFeedback(report: FeedbackReport) {
+  return report.task_id === null && (report.kind === "suggestion" || report.kind === "bug") && isFeedbackPending(report.status);
 }
 
 export type FeedbackFilters = {
@@ -105,6 +112,9 @@ export function sortFeedback(reports: FeedbackReport[]) {
 export function getFeedbackErrorMessage(error: unknown) {
   const text = error instanceof Error ? error.message : String(error ?? "");
   if (text.includes("feedback_reports_message_check")) return t("feedback.errCheck");
-  if (text.includes("row-level security")) return t("feedback.errRls");
+  if (text.includes("row-level security") || text.includes("feedback_approval_forbidden")) return t("feedback.errRls");
+  if (text.includes("feedback_approval_project_missing")) return t("feedback.errTaskProjectMissing");
+  if (text.includes("feedback_approval_title_required")) return t("feedback.errTaskTitle");
+  if (text.includes("feedback_approval_not_found") || text.includes("feedback_approval_ineligible")) return t("feedback.errApprovalUnavailable");
   return text || t("feedback.errFallback");
 }

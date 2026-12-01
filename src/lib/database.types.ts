@@ -223,14 +223,14 @@ isOneToOne: false
                   ]
                 },"feedback_reports": {
                   Row: {
-                    "coordinator_note": string | null,"created_at": string,"created_by": string | null,"id": string,"kind": Database["public"]['Enums']["feedback_kind"],"message": string,"page_path": string | null,"photo_paths": (string)[],"status": Database["public"]['Enums']["feedback_status"],"updated_at": string,"user_agent": string | null
+                    "coordinator_note": string | null,"created_at": string,"created_by": string | null,"id": string,"kind": Database["public"]['Enums']["feedback_kind"],"message": string,"page_path": string | null,"photo_paths": (string)[],"status": Database["public"]['Enums']["feedback_status"],"task_id": string | null,"updated_at": string,"user_agent": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "coordinator_note"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["feedback_kind"],"message": string,"page_path"?: string | null,"photo_paths"?: (string)[],"status"?: Database["public"]['Enums']["feedback_status"],"updated_at"?: string,"user_agent"?: string | null
+                    "coordinator_note"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["feedback_kind"],"message": string,"page_path"?: string | null,"photo_paths"?: (string)[],"status"?: Database["public"]['Enums']["feedback_status"],"task_id"?: string | null,"updated_at"?: string,"user_agent"?: string | null
                   }
                   Update: {
-                    "coordinator_note"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["feedback_kind"],"message"?: string,"page_path"?: string | null,"photo_paths"?: (string)[],"status"?: Database["public"]['Enums']["feedback_status"],"updated_at"?: string,"user_agent"?: string | null
+                    "coordinator_note"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["feedback_kind"],"message"?: string,"page_path"?: string | null,"photo_paths"?: (string)[],"status"?: Database["public"]['Enums']["feedback_status"],"task_id"?: string | null,"updated_at"?: string,"user_agent"?: string | null
                   }
                   Relationships: [
                     {
@@ -238,6 +238,12 @@ isOneToOne: false
       columns: ["created_by"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "feedback_reports_task_id_fkey"
+      columns: ["task_id"]
+isOneToOne: false
+      referencedRelation: "project_tasks"
       referencedColumns: ["id"]
     }
                   ]
@@ -973,6 +979,11 @@ isOneToOne: false
           Functions: {
             "answer_timer_check":
 { Args: { "p_entry_id": string,"p_resume": boolean }; Returns: undefined
+                           },
+"approve_feedback_to_task":
+{ Args: { "p_feedback_id": string,"p_title": string }; Returns: string
+                           } |
+{ Args: { "p_coordinator_note": string,"p_feedback_id": string,"p_title": string }; Returns: string
                            },
 "cancel_booking":
 { Args: { "p_booking_id": string }; Returns: {

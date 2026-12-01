@@ -1,5 +1,5 @@
 import { getLocale, t } from "../i18n";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { MessageSquare } from "lucide-react";
 
@@ -10,6 +10,8 @@ import { PageHeader } from "../components/ui/PageHeader";
 import { PhotoGallery } from "../components/ui/PhotoGallery";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import {
+  FEEDBACK_TASK_PROJECT_NAME,
+  canApproveFeedback,
   feedbackKindOptions,
   feedbackStatusOptions,
   filterFeedback,
@@ -23,7 +25,7 @@ import {
   type FeedbackReport,
   type FeedbackStatus,
 } from "../lib/feedback";
-import { getFeedbackPhotoUrls, listFeedback, updateFeedback } from "../lib/supabaseRepository";
+import { approveFeedbackToTask, getFeedbackPhotoUrls, listFeedback, updateFeedback } from "../lib/supabaseRepository";
 
 const selectClassName =
   "min-h-11 min-w-0 rounded-lg border border-border bg-surface px-4 text-base outline-none transition focus:border-primary";
@@ -34,19 +36,33 @@ function formatDate(value: string) {
   );
 }
 
-function FeedbackCard({ onSaved, report }: { report: FeedbackReport; onSaved: (message?: string) => Promise<void> }) {
-  const [status, setStatus] = useState<FeedbackStatus>(report.status);
-  const [note, setNote] = useState(report.coordinator_note ?? "");
+function FeedbackCard({ onSaved, report }: { onSaved: (aprovou: boolean) => Promise<void>; report: FeedbackReport }) {
+  const [statusEditado, setStatusEditado] = useState<FeedbackStatus | null>(null);
+  const [noteEditada, setNoteEditada] = useState<string | null>(null);
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
+  const [titulo, setTitulo] = useState(() => report.message.trim().split(/\r?\n/, 1)[0].trim());
+  const status = statusEditado ?? report.status;
+  const note = noteEditada ?? report.coordinator_note ?? "";
+  const temAprovacao = report.kind !== "other";
+  const podeAprovar = canApproveFeedback(report);
+  const criarTarefa = temAprovacao && status === "planned" && report.task_id === null;
   const alterado = status !== report.status || note.trim() !== (report.coordinator_note ?? "");
+  const podeSalvar = !salvando && (criarTarefa ? podeAprovar && Boolean(titulo.trim()) : alterado);
 
   async function salvar() {
+    if (!podeSalvar) return;
     try {
       setSalvando(true);
       setErro("");
-      await updateFeedback(report.id, { status, coordinator_note: note.trim() || null });
-      await onSaved();
+      if (criarTarefa) {
+        await approveFeedbackToTask(report.id, titulo, note);
+      } else {
+        await updateFeedback(report.id, { status, coordinator_note: note.trim() || null });
+      }
+      await onSaved(criarTarefa);
+      setStatusEditado(null);
+      setNoteEditada(null);
     } catch (error) {
       setErro(getFeedbackErrorMessage(error));
     } finally {
@@ -60,7 +76,10 @@ function FeedbackCard({ onSaved, report }: { report: FeedbackReport; onSaved: (m
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge label={getFeedbackKindLabel(report.kind)} variant={getFeedbackKindVariant(report.kind)} />
-            <StatusBadge label={getFeedbackStatusLabel(report.status)} variant={getFeedbackStatusVariant(report.status)} />
+            <StatusBadge
+              label={report.status === "planned" && report.task_id ? t("feedback.approved") : getFeedbackStatusLabel(report.status)}
+              variant={getFeedbackStatusVariant(report.status)}
+            />
           </div>
           <p className="text-sm text-muted">
             {report.author_name ?? t("feedback.removedPerson")} · {formatDate(report.created_at)}
@@ -88,15 +107,23 @@ function FeedbackCard({ onSaved, report }: { report: FeedbackReport; onSaved: (m
           {report.user_agent ? <span className="block max-w-full truncate" title={report.user_agent}>{report.user_agent}</span> : null}
         </p>
 
-        <div className="grid items-start gap-3 border-t border-border pt-3 sm:grid-cols-[200px_1fr_auto]">
+        {report.task && report.task_id ? (
+          <Link className="w-fit font-semibold text-primary underline" to={`/projetos/${report.task.project_id}?tarefa=${report.task_id}&aba=details`}>
+            {t("feedback.openTask")}
+          </Link>
+        ) : null}
+        <form className="grid items-start gap-3 border-t border-border pt-3 sm:grid-cols-[200px_1fr_auto]" onSubmit={(event) => { event.preventDefault(); void salvar(); }}>
           <label className="grid gap-1 text-sm font-semibold text-text">
             {t("feedback.status")}
-            <select className={selectClassName} value={status} onChange={(e) => setStatus(e.target.value as FeedbackStatus)}>
-              {feedbackStatusOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
+            <select className={selectClassName} disabled={salvando} value={status} onChange={(e) => setStatusEditado(e.target.value as FeedbackStatus)}>
+              {feedbackStatusOptions.map((option) => {
+                const aprovada = temAprovacao && option.value === "planned";
+                return (
+                  <option key={option.value} value={option.value} disabled={aprovada && !podeAprovar && report.task_id === null}>
+                    {aprovada ? t("feedback.approved") : option.label}
+                  </option>
+                );
+              })}
             </select>
           </label>
           <label className="grid gap-1 text-sm font-semibold text-text">
@@ -104,17 +131,25 @@ function FeedbackCard({ onSaved, report }: { report: FeedbackReport; onSaved: (m
             <textarea
               className="min-h-11 min-w-0 rounded-lg border border-border bg-background px-4 py-2.5 text-base font-normal text-text outline-none transition focus:border-primary"
               rows={2}
+              disabled={salvando}
               value={note}
-              onChange={(e) => setNote(e.target.value)}
+              onChange={(e) => setNoteEditada(e.target.value)}
             />
           </label>
-          <div className="sm:pt-6">
-            <Button disabled={!alterado || salvando} onClick={salvar}>
+          {criarTarefa ? (
+            <label className="grid gap-1 text-sm font-semibold text-text sm:col-span-2 sm:row-start-2">
+              {t("feedback.taskTitle")}
+              <input className={selectClassName} disabled={salvando} required value={titulo} onChange={(event) => setTitulo(event.target.value)} />
+              <span className="font-normal text-muted">{t("feedback.taskDestination", { project: FEEDBACK_TASK_PROJECT_NAME })}</span>
+            </label>
+          ) : null}
+          <div className="sm:col-start-3 sm:row-start-1 sm:pt-6">
+            <Button disabled={!podeSalvar} type="submit">
               {salvando ? t("common.saving") : t("common.save")}
             </Button>
           </div>
-        </div>
-        {erro ? <p className="text-sm font-semibold text-danger">{erro}</p> : null}
+        </form>
+        {erro ? <p role="alert" className="text-sm font-semibold text-danger">{erro}</p> : null}
       </div>
     </Card>
   );
@@ -124,26 +159,45 @@ export function Feedback() {
   const [reports, setReports] = useState<FeedbackReport[] | null>(null);
   const [erro, setErro] = useState("");
   const [filtros, setFiltros] = useState<FeedbackFilters>({ kind: "all", status: "pending", search: "" });
+  const ultimaConsulta = useRef(0);
 
   const carregar = useCallback(async () => {
+    const consulta = ++ultimaConsulta.current;
     try {
-      setReports(await listFeedback());
+      const itens = await listFeedback();
+      if (consulta !== ultimaConsulta.current) return;
+      setReports(itens);
+      setErro("");
     } catch (error) {
-      setErro(getFeedbackErrorMessage(error));
-      setReports((current) => current ?? []);
+      if (consulta === ultimaConsulta.current) setErro(getFeedbackErrorMessage(error));
+      throw error;
     }
   }, []);
 
   useEffect(() => {
-    void carregar();
+    const atualizar = () => { void carregar().catch(() => undefined); };
+    const aoVoltar = () => { if (document.visibilityState === "visible") atualizar(); };
+
+    window.addEventListener(FEEDBACK_CHANGED_EVENT, atualizar);
+    document.addEventListener("visibilitychange", aoVoltar);
+    atualizar();
+
+    return () => {
+      ultimaConsulta.current += 1;
+      window.removeEventListener(FEEDBACK_CHANGED_EVENT, atualizar);
+      document.removeEventListener("visibilitychange", aoVoltar);
+    };
   }, [carregar]);
 
   const visiveis = useMemo(() => sortFeedback(filterFeedback(reports ?? [], filtros)), [reports, filtros]);
   const novas = (reports ?? []).filter((report) => report.status === "new").length;
 
-  async function aoSalvar() {
-    await carregar();
+  async function aoSalvar(aprovou: boolean) {
     window.dispatchEvent(new Event(FEEDBACK_CHANGED_EVENT));
+    await carregar();
+    if (aprovou) {
+      setFiltros((current) => current.status === "new" || current.status === "seen" ? { ...current, status: "planned" } : current);
+    }
   }
 
   return (
@@ -183,7 +237,7 @@ export function Feedback() {
           <option value="all">{t("feedback.allStatuses")}</option>
           {feedbackStatusOptions.map((option) => (
             <option key={option.value} value={option.value}>
-              {option.label}
+              {option.value === "planned" ? t("feedback.approvedOrPlanned") : option.label}
             </option>
           ))}
         </select>
@@ -213,7 +267,7 @@ export function Feedback() {
 
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
         {visiveis.map((report) => (
-          <FeedbackCard key={`${report.id}-${report.status}-${report.coordinator_note ?? ""}`} report={report} onSaved={aoSalvar} />
+          <FeedbackCard key={report.id} report={report} onSaved={aoSalvar} />
         ))}
       </div>
     </>

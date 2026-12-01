@@ -38,7 +38,10 @@ Docker Desktop aberto).
 
 - Cada mudança de schema ganha uma **migration nova** em `supabase/migrations/` (nunca edite uma
   migration já mergeada na `main`).
-- Rode `npm run setup:local` (recria o banco local) e `npm run test:db`.
+- No Supabase local já configurado, rode `supabase migration up` e `npm run test:db`. O primeiro
+  comando aplica as migrations pendentes e preserva os dados existentes.
+- Use `npm run setup:local` apenas para a primeira instalação ou quando a recriação do banco local
+  for intencional. O comando executa `supabase db reset` e apaga os dados do banco local.
 - Rode `npm run db:types` e commite o `database.types.ts` atualizado: o CI falha se ele divergir do
   banco.
 - A saída de `db:types` depende da versão do Supabase CLI. O projeto usa a **3.2.0**
