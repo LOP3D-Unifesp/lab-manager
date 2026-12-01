@@ -47,16 +47,13 @@ export function parseRichText(text: string): Block[] {
       const content = parseInline((bullet ?? numbered)![1]);
       if (last && last.type === "list" && last.ordered === ordered) last.items.push(content);
       else blocks.push({ type: "list", ordered, items: [content] });
-    } else if (line.trim() === "") {
-      // Linha em branco separa os blocos.
-      if (last) blocks.push({ type: "paragraph", lines: [] });
-    } else if (last && last.type === "paragraph") {
-      last.lines.push(parseInline(line));
     } else {
-      blocks.push({ type: "paragraph", lines: [parseInline(line)] });
+      const content = line.trim() ? parseInline(line) : [];
+      if (last?.type === "paragraph") last.lines.push(content);
+      else blocks.push({ type: "paragraph", lines: [content] });
     }
   }
-  return blocks.filter((block) => block.type !== "paragraph" || block.lines.length > 0);
+  return blocks;
 }
 
 // ---------------------------------------------------------------------------
@@ -75,21 +72,26 @@ export type DomLike = {
 const TEXT_NODE = 3;
 const BLOCK_TAGS = new Set(["DIV", "P", "UL", "OL", "LI"]);
 
+function formatLines(text: string, opening: string, closing = opening): string {
+  return text.split("\n").map((line) => (line.trim() ? `${opening}${line}${closing}` : line)).join("\n");
+}
+
 function serializeInline(node: DomLike): string {
-  if (node.nodeType === TEXT_NODE) return (node.textContent ?? "").replace(/\u00a0/g, " ").replace(/\u200b/g, "").replace(/\n/g, " ");
+  // O navegador pode guardar as quebras do texto colado dentro do mesmo nó.
+  if (node.nodeType === TEXT_NODE) return (node.textContent ?? "").replace(/\u00a0/g, " ").replace(/\u200b/g, "").replace(/\r\n?/g, "\n");
   const inner = Array.from(node.childNodes).map(serializeInline).join("");
   switch (node.nodeName) {
     case "B":
     case "STRONG":
-      return inner.trim() ? `**${inner}**` : inner;
+      return formatLines(inner, "**");
     case "I":
     case "EM":
-      return inner.trim() ? `*${inner}*` : inner;
+      return formatLines(inner, "*");
     case "CODE":
-      return inner ? `\`${inner}\`` : inner;
+      return formatLines(inner, "`");
     case "A": {
       const href = node.getAttribute?.("href") ?? "";
-      return /^https?:\/\//.test(href) && inner ? `[${inner}](${href})` : inner;
+      return /^https?:\/\//.test(href) ? formatLines(inner, "[", `](${href})`) : inner;
     }
     case "BR":
       return "\n";
