@@ -124,8 +124,6 @@ export function Reservas() {
   const [schedulePeriods, setSchedulePeriods] = useState<LabSchedulePeriod[]>([]);
   const [dataAgenda, setDataAgenda] = useState(getHojeNoFuso(timezone));
   const [reservaSelecionadaId, setReservaSelecionadaId] = useState<string | null>(null);
-  // Equipamento clicado na linha do tempo: é escolhido sozinho quando o formulário permitir.
-  const [equipamentoPreferido, setEquipamentoPreferido] = useState("");
   // Faz a tela se atualizar com o passar do tempo (linha do "agora", horários passados, aguardando finalização).
   useLabClock();
   const [modalAberto, setModalAberto] = useState(false);
@@ -299,28 +297,6 @@ export function Reservas() {
     return !horarioSelecionadoJaPassou() || inicioMantidoOriginal;
   }
 
-  function getReservaConflitante(equipmentId: string) {
-    if (!inicioSelecionado || !fimSelecionado) {
-      return null;
-    }
-
-    return findConflictingBooking(
-      reservasPorImpressora[equipmentId] ?? [],
-      inicioSelecionado,
-      fimSelecionado,
-      reservaEmEdicao?.id,
-    );
-  }
-
-  function getManutencaoConflitante(equipmentId: string) {
-    if (!inicioSelecionado || !fimSelecionado) return null;
-    return findConflictingMaintenanceBlock(
-      manutencoesPorImpressora[equipmentId] ?? [],
-      inicioSelecionado,
-      fimSelecionado,
-    );
-  }
-
   function getNomeResponsavel(profileId?: string) {
     if (!profileId) {
       return t("bookings.noUser");
@@ -343,12 +319,11 @@ export function Reservas() {
   function reservarNoHorario(equipmentId: string, horario: string) {
     abrirModal();
     if (!currentProfile) return;
-    setEquipamentoPreferido(equipmentId);
     setNovaReserva((reserva) => ({
       ...reserva,
       reservation_date: dataAgenda,
       starts_at: horario,
-      equipment_id: "",
+      equipment_id: equipmentId,
     }));
   }
 
@@ -401,7 +376,6 @@ export function Reservas() {
   function fecharModal() {
     setModalAberto(false);
     setReservaEmEdicao(null);
-    setEquipamentoPreferido("");
     setErro("");
     setNovaReserva({
       project_id: "",
@@ -415,49 +389,12 @@ export function Reservas() {
     });
   }
 
+  // A escolha vale a qualquer momento e não se perde ao mudar os outros campos; o que impedir a reserva aparece na
+  // própria linha do equipamento e junto dos botões.
   function selecionarImpressora(equipment: Equipment) {
-    if (equipmentUsesMaterial(equipment)) {
-      if (!novaReserva.material_id) {
-        setErro(t("bookings.errPickMaterial"));
-        return;
-      }
-
-      if (!impressoraAceitaMaterial(equipment.id, novaReserva.material_id)) {
-        setErro(t("bookings.errMaterialUnsupported"));
-        return;
-      }
-    }
-
-    if (!horarioSelecionadoValido()) {
-      setErro(t("bookings.errPastSlot"));
-      return;
-    }
-
-    if (getReservaConflitante(equipment.id)) {
-      setErro(t("bookings.errNotFree"));
-      return;
-    }
-
-    if (getManutencaoConflitante(equipment.id)) {
-      setErro(t("bookings.errBlocked"));
-      return;
-    }
-
     setErro("");
-    setEquipamentoPreferido(equipment.id);
     setNovaReserva((reserva) => ({ ...reserva, equipment_id: equipment.id }));
   }
-
-  // Mudar data, horário, duração ou material limpa o equipamento; o preferido volta assim que couber.
-  useEffect(() => {
-    if (!modalAberto || !equipamentoPreferido || novaReserva.equipment_id || !inicioSelecionado || !fimSelecionado) return;
-    const equipment = getEquipamento(equipamentoPreferido);
-    if (!equipment || equipment.status !== "active") return;
-    if (equipmentUsesMaterial(equipment) && (!novaReserva.material_id || !impressoraAceitaMaterial(equipment.id, novaReserva.material_id))) return;
-    if (!horarioSelecionadoValido() || getReservaConflitante(equipment.id) || getManutencaoConflitante(equipment.id)) return;
-    setNovaReserva((reserva) => ({ ...reserva, equipment_id: equipment.id }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [modalAberto, equipamentoPreferido, novaReserva]);
 
   const rolosDisponiveis = getSpoolsForBooking(
     spools,
@@ -465,32 +402,38 @@ export function Reservas() {
     novaReserva.project_id,
     reservaEmEdicao?.spool_id ?? null,
   );
-  const equipamentoEscolhido = getEquipamento(novaReserva.equipment_id || equipamentoPreferido);
+  const equipamentoEscolhido = getEquipamento(novaReserva.equipment_id);
   const usaMaterial = equipmentUsesMaterial(equipamentoEscolhido);
 
   function getOpcaoDeEquipamento(equipment: Equipment): EquipmentOption {
-    const indisponivel = (label: string, variant: "neutral" | "danger" = "neutral") => ({ equipment, selectable: false, state: { label, variant } });
+    const indisponivel = (label: string): EquipmentOption => ({ equipment, selectable: false, state: { label, variant: "danger" } });
+    const livre = (label: string): EquipmentOption => ({ equipment, selectable: true, state: { label, variant: "success" } });
 
-    if (equipmentUsesMaterial(equipment)) {
-      if (!novaReserva.material_id) return indisponivel(t("bookings.chooseMaterial"));
-      if (!impressoraAceitaMaterial(equipment.id, novaReserva.material_id)) {
-        const material = materials.find((item) => item.id === novaReserva.material_id)?.name ?? "";
-        return indisponivel(t("bookings.materialIncompatible", { material }));
-      }
+    if (equipmentUsesMaterial(equipment) && novaReserva.material_id && !impressoraAceitaMaterial(equipment.id, novaReserva.material_id)) {
+      const material = materials.find((item) => item.id === novaReserva.material_id)?.name ?? "";
+      return indisponivel(t("bookings.materialIncompatible", { material }));
     }
-    if (!inicioSelecionado || !fimSelecionado) return { equipment, selectable: false, state: null };
-    if (!horarioSelecionadoValido()) return indisponivel(t("bookings.timePassed"), "danger");
-    const manutencao = getManutencaoConflitante(equipment.id);
-    if (manutencao) return indisponivel(t("bookings.blockedUntil", { time: formatarDataHora(manutencao.ends_at, timezone) }), "danger");
-    const conflito = getReservaConflitante(equipment.id);
-    if (conflito) return indisponivel(t("bookings.busyUntil", { time: formatarDataHora(conflito.ends_at, timezone) }), "danger");
+    // Sem início ainda não há o que conferir. Sem duração, confere o primeiro meio-período.
+    if (!inicioSelecionado || !horarioSelecionadoValido()) return { equipment, selectable: true, state: null };
+    const fim = fimSelecionado ?? new Date(inicioSelecionado.getTime() + 30 * 60 * 1000);
+    const manutencao = findConflictingMaintenanceBlock(manutencoesPorImpressora[equipment.id] ?? [], inicioSelecionado, fim);
+    if (manutencao) return indisponivel(t("bookings.blockedUntil", { time: formatarDataHora(manutencao.ends_at, timezone) }));
+    const conflito = findConflictingBooking(reservasPorImpressora[equipment.id] ?? [], inicioSelecionado, fim, reservaEmEdicao?.id);
+    if (conflito) return indisponivel(t("bookings.busyUntil", { time: formatarDataHora(conflito.ends_at, timezone) }));
     // Pode reservar, mas com o aviso de que ninguém confirmou que a impressão anterior saiu da mesa.
-    const aguardando = bookings.some((reserva) => reserva.equipment_id === equipment.id && isAwaitingCompletion(reserva, new Date()));
-    return {
-      equipment,
-      selectable: true,
-      state: aguardando ? { label: t("bookings.awaitingCompletion"), variant: "warning" } : { label: t("bookings.slotFree"), variant: "success" },
-    };
+    if (bookings.some((reserva) => reserva.equipment_id === equipment.id && isAwaitingCompletion(reserva, new Date()))) {
+      return { equipment, selectable: true, state: { label: t("bookings.awaitingCompletion"), variant: "warning" } };
+    }
+    if (fimSelecionado) return livre(t("bookings.slotFree"));
+    // Sem duração: diz até quando dá para usar, para ajudar a escolher o tempo.
+    const proximo = [
+      ...(reservasPorImpressora[equipment.id] ?? []).filter((reserva) => reservaBloqueiaHorario(reserva) && reserva.id !== reservaEmEdicao?.id),
+      ...(manutencoesPorImpressora[equipment.id] ?? []),
+    ]
+      .map((item) => new Date(item.starts_at))
+      .filter((inicio) => inicio > inicioSelecionado)
+      .sort((a, b) => a.getTime() - b.getTime())[0];
+    return livre(proximo ? t("bookings.freeUntil", { time: formatarDataHora(proximo.toISOString(), timezone) }) : t("bookings.slotFree"));
   }
 
   async function salvarReserva(event: FormEvent<HTMLFormElement>) {
@@ -634,7 +577,11 @@ export function Reservas() {
     .filter((projeto) => isProjectOpen(projeto.status) || projeto.id === reservaEmEdicao?.project_id)
     .sort((a, b) => a.name.localeCompare(b.name, getLocale()));
 
+  const opcoesDeEquipamento = modalAberto ? impressorasAtivas.map(getOpcaoDeEquipamento) : [];
+  const equipamentoComProblema = opcoesDeEquipamento.find((opcao) => opcao.equipment.id === novaReserva.equipment_id && !opcao.selectable);
+
   const formularioReservaCompleto =
+    !equipamentoComProblema &&
     novaReserva.project_id.length > 0 &&
     (!usaMaterial || novaReserva.material_id.length > 0) &&
     novaReserva.reservation_date.length > 0 &&
@@ -849,7 +796,7 @@ export function Reservas() {
                   value={novaReserva.material_id}
                   onChange={(event) => {
                     setErro("");
-                    setNovaReserva((reserva) => ({ ...reserva, material_id: event.target.value, spool_id: "", equipment_id: "" }));
+                    setNovaReserva((reserva) => ({ ...reserva, material_id: event.target.value, spool_id: "" }));
                   }}
                 >
                   <option value="" disabled={usaMaterial || !equipamentoEscolhido}>
@@ -910,7 +857,6 @@ export function Reservas() {
                         reservation_date: proximaData,
                         // "Agora" só existe hoje.
                         starts_at: reserva.starts_at === INICIO_AGORA && proximaData !== hoje ? "" : reserva.starts_at,
-                        equipment_id: "",
                       }));
                     }}
                   />
@@ -928,7 +874,7 @@ export function Reservas() {
                       value={comecaAgora ? getHorarioNoFuso(getInicioAgora(new Date()), timezone) : novaReserva.starts_at}
                       onChange={(event) => {
                         setErro("");
-                        setNovaReserva((reserva) => ({ ...reserva, starts_at: event.target.value, equipment_id: "" }));
+                        setNovaReserva((reserva) => ({ ...reserva, starts_at: event.target.value }));
                       }}
                     />
                     {novaReserva.reservation_date === hoje ? (
@@ -941,7 +887,7 @@ export function Reservas() {
                         ].join(" ")}
                         onClick={() => {
                           setErro("");
-                          setNovaReserva((reserva) => ({ ...reserva, starts_at: INICIO_AGORA, equipment_id: "" }));
+                          setNovaReserva((reserva) => ({ ...reserva, starts_at: INICIO_AGORA }));
                         }}
                       >
                         {t("bookings.now")}
@@ -964,12 +910,15 @@ export function Reservas() {
                     value={novaReserva.duration_hours}
                     onChange={(event) => {
                       setErro("");
-                      setNovaReserva((reserva) => ({ ...reserva, duration_hours: event.target.value, equipment_id: "" }));
+                      setNovaReserva((reserva) => ({ ...reserva, duration_hours: event.target.value }));
                     }}
                   />
                 </label>
               </div>
 
+              {inicioSelecionado && !fimSelecionado && !horarioSelecionadoValido() ? (
+                <p className="text-sm font-semibold text-danger">{t("bookings.errPastBooking")}</p>
+              ) : null}
               {inicioSelecionado && fimSelecionado ? (
                 <p className={["text-sm font-semibold", horarioSelecionadoValido() ? "text-muted" : "text-danger"].join(" ")}>
                   {t("bookings.window")}{" "}
@@ -985,11 +934,10 @@ export function Reservas() {
                 <p className="text-base text-muted">{t("bookings.registerEquipmentFirst")}</p>
               ) : (
                 <>
-                  {inicioSelecionado && fimSelecionado ? null : <p className="text-sm text-muted">{t("bookings.pickTimeFirst")}</p>}
+                  {inicioSelecionado ? null : <p className="text-sm text-muted">{t("bookings.pickTimeFirst")}</p>}
                   <BookingEquipmentPicker
-                    options={impressorasAtivas.map(getOpcaoDeEquipamento)}
+                    options={opcoesDeEquipamento}
                     selectedId={novaReserva.equipment_id}
-                    preferredId={equipamentoPreferido}
                     onSelect={selecionarImpressora}
                   />
                 </>
@@ -1011,6 +959,10 @@ export function Reservas() {
             <div className="sticky -bottom-5 -mx-5 -mb-5 grid gap-3 border-t border-border bg-surface px-5 py-4 sm:-bottom-8 sm:-mx-9 sm:-mb-8 sm:px-9">
               {erro ? (
                 <p className="rounded-lg border border-danger bg-danger-soft p-3 text-base font-semibold text-danger">{erro}</p>
+              ) : equipamentoComProblema ? (
+                <p role="status" className="text-sm font-semibold text-danger">
+                  {t("bookings.equipmentProblem", { equipment: equipamentoComProblema.equipment.name, reason: equipamentoComProblema.state?.label ?? "" })}
+                </p>
               ) : null}
               <div className="flex justify-end gap-3">
                 <Button variant="ghost" onClick={fecharModal}>

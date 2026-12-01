@@ -19,26 +19,23 @@ const stateClassName: Record<StatusVariant, string> = {
 type Props = {
   options: EquipmentOption[];
   selectedId: string;
-  /** Equipamento já pedido (pela linha do tempo, por exemplo), marcado de leve até dar para selecionar. */
-  preferredId: string;
   onSelect: (equipment: Equipment) => void;
 };
 
-// Uma linha por equipamento, com uma única informação: dá ou não para reservar, e por quê. Os disponíveis vêm primeiro.
-export function BookingEquipmentPicker({ onSelect, options, preferredId, selectedId }: Props) {
-  const sorted = [...options].sort((a, b) => Number(b.selectable) - Number(a.selectable));
-
+// Uma linha por equipamento, com uma única informação: dá ou não para reservar, e por quê. A ordem não muda, para a
+// escolha não saltar de lugar enquanto os outros campos são preenchidos.
+export function BookingEquipmentPicker({ onSelect, options, selectedId }: Props) {
   return (
     <div className="grid gap-2 sm:grid-cols-2">
-      {sorted.map(({ equipment, selectable, state }) => {
+      {options.map(({ equipment, selectable, state }) => {
         const selected = selectedId === equipment.id;
         return (
           <label
             key={equipment.id}
             className={[
               "flex min-h-14 min-w-0 items-center gap-3 rounded-lg border px-3 py-2 transition",
-              selected ? "border-primary bg-primary-soft" : !selectedId && preferredId === equipment.id ? "border-primary" : "border-border",
-              selectable ? "cursor-pointer hover:border-primary" : "cursor-not-allowed bg-background",
+              selected ? (selectable ? "border-primary bg-primary-soft" : "border-danger bg-danger-soft") : "border-border",
+              selectable ? "cursor-pointer hover:border-primary" : selected ? "" : "cursor-not-allowed bg-background",
             ].join(" ")}
           >
             <input
