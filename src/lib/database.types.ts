@@ -889,6 +889,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"task_board_orders": {
+                  Row: {
+                    "profile_id": string,"status": Database["public"]['Enums']["task_status"],"task_ids": (string)[],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "profile_id": string,"status": Database["public"]['Enums']["task_status"],"task_ids"?: (string)[],"updated_at"?: string
+                  }
+                  Update: {
+                    "profile_id"?: string,"status"?: Database["public"]['Enums']["task_status"],"task_ids"?: (string)[],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "task_board_orders_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {

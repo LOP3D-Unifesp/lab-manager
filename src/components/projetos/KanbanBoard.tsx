@@ -1,6 +1,20 @@
 import { getLocale, useT } from "../../i18n";
 import { useState } from "react";
-import { Archive, ArchiveRestore, CalendarDays, ChevronDown, ChevronUp, ListChecks, MessageSquare, Trash2 } from "lucide-react";
+import {
+  Archive,
+  ArchiveRestore,
+  ArrowLeft,
+  ArrowRight,
+  CalendarDays,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  ListChecks,
+  MessageSquare,
+  Trash2,
+  Undo2,
+  type LucideIcon,
+} from "lucide-react";
 
 import {
   getChecklistProgress,
@@ -10,6 +24,7 @@ import {
   groupTasksByStatus,
   isTaskOverdue,
   taskStatusOptions,
+  type PersonalOrder,
   type ProjectTask,
   type TaskPriority,
   type TaskSort,
@@ -44,24 +59,39 @@ function formatDueDate(value: string) {
   return new Intl.DateTimeFormat(getLocale(), { day: "2-digit", month: "2-digit", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`));
 }
 
+// A cor do cartão fica só para o que pede atenção: esta etiqueta e a data atrasada.
 const priorityClasses: Record<TaskPriority, string> = {
-  urgent: "border-danger bg-danger-soft text-danger-dark",
-  high: "border-warning bg-warning-soft text-warning-dark",
+  urgent: "border-transparent bg-danger-soft text-danger-dark",
+  high: "border-transparent bg-warning-soft text-warning-dark",
   normal: "border-transparent bg-transparent text-muted hover:border-border",
   low: "border-transparent bg-transparent text-muted hover:border-border",
 };
 
-// Faixa colorida na lateral do cartão só para o que pede atenção.
-const priorityAccent: Record<TaskPriority, string> = {
-  urgent: "border-l-[3px] border-l-danger",
-  high: "border-l-[3px] border-l-warning",
-  normal: "",
-  low: "",
+type StepButton = {
+  to: TaskStatus;
+  label: "tasks.stepBack" | "tasks.stepStart" | "tasks.stepReview" | "tasks.stepDone" | "tasks.stepReopen";
+  icon: LucideIcon;
+  /** Avançar fica à direita, com o ícone depois do texto; voltar fica à esquerda e mais discreto. */
+  forward?: boolean;
+};
+
+// Botões no topo do cartão: voltar uma coluna à esquerda, avançar à direita.
+const stepButtons: Record<TaskStatus, StepButton[]> = {
+  todo: [{ to: "in_progress", label: "tasks.stepStart", icon: ArrowRight, forward: true }],
+  in_progress: [
+    { to: "todo", label: "tasks.stepBack", icon: ArrowLeft },
+    { to: "review", label: "tasks.stepReview", icon: ArrowRight, forward: true },
+  ],
+  review: [
+    { to: "in_progress", label: "tasks.stepBack", icon: ArrowLeft },
+    { to: "done", label: "tasks.stepDone", icon: Check, forward: true },
+  ],
+  done: [{ to: "review", label: "tasks.stepReopen", icon: Undo2 }],
 };
 
 type KanbanBoardProps = {
   tasks: ProjectTask[];
-  /** `antesDe`: cartão à frente do qual a tarefa entra na coluna (null/ausente = no fim). */
+  /** `antesDe`: cartão à frente do qual a tarefa foi posta (null = fim); ausente quando só a coluna muda. */
   onMove: (task: ProjectTask, status: TaskStatus, antesDe?: string | null) => void;
   /** Avisa quando um arrasto começa/termina (o quadro ao vivo espera o arrasto acabar para recarregar). */
   onDragChange?: (arrastando: boolean) => void;
@@ -81,11 +111,13 @@ type KanbanBoardProps = {
   showProject?: boolean;
   /** Fora da ordem manual, arrastar só troca a coluna: a posição dentro dela é automática. */
   sort?: TaskSort;
+  /** A ordem manual de quem está vendo. */
+  personalOrder?: PersonalOrder;
 };
 
-export function KanbanBoard({ canDelete, onArchive, onDelete, onDragChange, onMove, onOpen, onPriorityChange, onToggleChecklistItem, onToggleTimer, showProject = false, sort = "manual", tasks }: KanbanBoardProps) {
+export function KanbanBoard({ canDelete, onArchive, onDelete, onDragChange, onMove, onOpen, onPriorityChange, onToggleChecklistItem, onToggleTimer, personalOrder, showProject = false, sort = "manual", tasks }: KanbanBoardProps) {
   const t = useT();
-  const groups = groupTasksByStatus(tasks, sort);
+  const groups = groupTasksByStatus(tasks, sort, personalOrder);
   const manual = sort === "manual";
   const today = todayLocal();
   const [arrastando, setArrastando] = useState<string | null>(null);
@@ -107,7 +139,7 @@ export function KanbanBoard({ canDelete, onArchive, onDelete, onDragChange, onMo
     if (!task || !alvo || alvo.antesDe === task.id) return;
     if (!manual) {
       // A posição é automática: só a troca de coluna grava alguma coisa.
-      if (task.status !== alvo.status) onMove(task, alvo.status, null);
+      if (task.status !== alvo.status) onMove(task, alvo.status);
       return;
     }
     const coluna = groups[alvo.status];
@@ -204,15 +236,38 @@ export function KanbanBoard({ canDelete, onArchive, onDelete, onDragChange, onMo
                   setDestino((atual) => (atual?.status === column.value && atual.antesDe === antesDe ? atual : { status: column.value, antesDe }));
                 }}
                 className={[
-                  "group relative grid gap-2 rounded-lg border bg-surface p-3 shadow-sm transition hover:shadow-md",
-                  arquivada ? "" : priorityAccent[task.priority],
+                  "group relative grid grid-cols-[minmax(0,1fr)] gap-2 rounded-lg border border-border bg-surface p-3 shadow-sm transition hover:shadow-md",
                   arquivada ? "opacity-70" : "cursor-grab",
                   arrastando === task.id ? "opacity-50" : "",
-                  atrasada ? "border-danger" : "border-border",
                 ].join(" ")}
               >
                 {marcaAntes ? <span aria-hidden="true" className="pointer-events-none absolute -top-2 left-0 right-0 h-1 rounded-full bg-primary" /> : null}
                 {marcaFim ? <span aria-hidden="true" className="pointer-events-none absolute -bottom-2 left-0 right-0 h-1 rounded-full bg-primary" /> : null}
+                {/* Um toque leva o cartão à coluna vizinha, sem arrastar nem abrir a tarefa. */}
+                {arquivada ? null : (
+                  <div className="-mx-1.5 -mt-1 flex justify-between gap-2">
+                    {stepButtons[task.status].map((step) => {
+                      const acao = t(step.label);
+                      const colunaDestino = getTaskStatusLabel(step.to);
+                      return (
+                        <button
+                          key={step.to}
+                          type="button"
+                          aria-label={t("tasks.stepAria", { action: acao, title: task.title, column: colunaDestino })}
+                          title={t("tasks.stepHint", { column: colunaDestino })}
+                          className={[
+                            "inline-flex min-h-9 items-center gap-1.5 rounded-md px-1.5 text-sm transition hover:bg-background hover:text-primary",
+                            step.forward ? "ml-auto flex-row-reverse font-semibold text-text" : "text-muted",
+                          ].join(" ")}
+                          onClick={() => onMove(task, step.to)}
+                        >
+                          <step.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          {acao}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
                 <div className="flex items-start justify-between gap-2">
                   <button
                     type="button"
@@ -256,8 +311,9 @@ export function KanbanBoard({ canDelete, onArchive, onDelete, onDragChange, onMo
                 {(showProject && task.project_name) || task.due_on ? (
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     {showProject && task.project_name ? (
-                      <span className="w-fit max-w-full truncate rounded-full border px-2 py-0.5 text-xs font-semibold" style={getProjectColor(task.project_id)}>
-                        {task.project_name}
+                      <span className="flex min-w-0 max-w-full items-center gap-1.5 text-sm text-muted">
+                        <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: getProjectColor(task.project_id) }} />
+                        <span className="truncate">{task.project_name}</span>
                       </span>
                     ) : null}
                     {task.due_on ? (

@@ -20,6 +20,7 @@ import type {
   Project,
   ProjectFunding,
   ProjectStatus,
+  PersonalOrder,
   ProjectTask,
   TaskPriority,
   TaskStatus,
@@ -1379,13 +1380,30 @@ export async function deleteProjectTask(id: string) {
 }
 
 // Coloca a tarefa na coluna `status`, antes de `beforeId` (null = no fim), e renumera a coluna no banco.
-export async function moveProjectTask(taskId: string, status: TaskStatus, beforeId: string | null) {
-  const { error } = await client().rpc("move_project_task", {
-    p_task_id: taskId,
-    p_status: status,
-    ...(beforeId ? { p_before_task_id: beforeId } : {}),
-  });
+export async function moveProjectTask(taskId: string, status: TaskStatus) {
+  const { error } = await client().rpc("move_project_task", { p_task_id: taskId, p_status: status });
   throwIfError(error);
+}
+
+// A ordem manual que a pessoa montou nos quadros (cada um vê só a própria).
+export async function listMyTaskOrder(profileId: string): Promise<PersonalOrder> {
+  const { data, error } = await client().from("task_board_orders").select("status, task_ids").eq("profile_id", profileId);
+  throwIfError(error);
+  return Object.fromEntries((data ?? []).map((row) => [row.status, row.task_ids])) as PersonalOrder;
+}
+
+// Só `task_ids` pode ser alterado (grant de coluna), então atualiza e, se ainda não havia linha, cria.
+export async function saveMyTaskOrder(profileId: string, status: TaskStatus, taskIds: string[]) {
+  const { data, error } = await client()
+    .from("task_board_orders")
+    .update({ task_ids: taskIds })
+    .eq("profile_id", profileId)
+    .eq("status", status)
+    .select("status");
+  throwIfError(error);
+  if (data && data.length > 0) return;
+  const { error: insertError } = await client().from("task_board_orders").insert({ profile_id: profileId, status, task_ids: taskIds });
+  throwIfError(insertError);
 }
 
 // Os meus timers ligados e as pausas automáticas que ainda esperam resposta.

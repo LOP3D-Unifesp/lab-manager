@@ -13,7 +13,6 @@ import { ProjectFormModal } from "../components/projetos/ProjectFormModal";
 import { TaskFilterBar } from "../components/projetos/TaskFilterBar";
 import { TaskModal, type TaskModalTab } from "../components/projetos/TaskModal";
 import { useTaskBoard } from "../components/projetos/useTaskBoard";
-import { useTaskSort } from "../components/projetos/useTaskSort";
 import { Avatar } from "../components/ui/Avatar";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
@@ -92,7 +91,6 @@ export function ProjetoDetalhe() {
 
   const carregadorTarefas = useCallback(() => listProjectTasks(id), [id]);
   const quadro = useTaskBoard(carregadorTarefas);
-  const [ordemTarefas, setOrdemTarefas] = useTaskSort();
   const tarefas = quadro.tarefas ?? [];
   const carregarTarefas = quadro.recarregar;
   const tarefasVisiveis = useMemo(() => {
@@ -219,7 +217,7 @@ export function ProjetoDetalhe() {
       <Card>
         <p className="text-lg font-semibold">{t("projects.notFound")}</p>
         <p className="mt-1 text-muted">{t("projects.notFoundHint")}</p>
-        <Link className="mt-3 inline-block font-semibold text-primary underline" to="/projetos">
+        <Link className="mt-3 inline-block font-semibold text-primary underline" to="/projetos?vista=lista">
           {t("projects.backToProjects")}
         </Link>
       </Card>
@@ -230,7 +228,7 @@ export function ProjetoDetalhe() {
 
   return (
     <>
-      <Link className="mb-3 inline-flex items-center gap-2 font-semibold text-primary" to="/projetos">
+      <Link className="mb-3 inline-flex items-center gap-2 font-semibold text-primary" to="/projetos?vista=lista">
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         {t("projects.title")}
       </Link>
@@ -314,7 +312,7 @@ export function ProjetoDetalhe() {
               {t("projects.newTask")}
             </Button>
           </div>
-          <TaskFilterBar sort={ordemTarefas} onSortChange={setOrdemTarefas} filters={filtrosTarefas} onChange={setFiltrosTarefas} profileId={profile?.id ?? ""} />
+          <TaskFilterBar sort={quadro.ordem} onSortChange={(nova) => void quadro.mudarOrdem(nova, tarefasVisiveis)} filters={filtrosTarefas} onChange={setFiltrosTarefas} profileId={profile?.id ?? ""} />
           {quadro.erro ? (
             <p className="rounded-lg border border-danger bg-danger-soft p-3 text-base font-semibold text-danger">{quadro.erro}</p>
           ) : null}
@@ -332,7 +330,8 @@ export function ProjetoDetalhe() {
             </div>
           ) : null}
           <KanbanBoard
-            sort={ordemTarefas}
+            sort={quadro.ordem}
+            personalOrder={quadro.ordemPessoal}
             tasks={tarefasVisiveis}
             canDelete={(task) => Boolean(isCoordinator) || task.created_by === profile?.id}
             onArchive={quadro.arquivar}

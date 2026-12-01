@@ -1,21 +1,46 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { getTaskErrorMessage, reorderTasks, type ProjectTask, type TaskPriority, type TaskStatus } from "../../lib/projects";
+import {
+  getMovedColumnOrder,
+  getScreenColumnOrders,
+  getTaskErrorMessage,
+  moveTaskToStatus,
+  type PersonalOrder,
+  type ProjectTask,
+  type TaskPriority,
+  type TaskSort,
+  type TaskStatus,
+} from "../../lib/projects";
 import { useCurrentProfile } from "../../lib/currentUser";
 import { supabase } from "../../lib/supabaseClient";
 import { getTimerAfterStatusChange, toggleTaskTimer } from "../../lib/taskTimer";
-import { archiveProjectTask, deleteProjectTask, moveProjectTask, setChecklistItemDone, setTaskTimer, updateProjectTask } from "../../lib/supabaseRepository";
+import {
+  archiveProjectTask,
+  deleteProjectTask,
+  listMyTaskOrder,
+  moveProjectTask,
+  saveMyTaskOrder,
+  setChecklistItemDone,
+  setTaskTimer,
+  updateProjectTask,
+} from "../../lib/supabaseRepository";
+import { useTaskSort } from "./useTaskSort";
 
 // Mudanças em rajada (mover vários cartões, salvar checklist) viram um só recarregamento.
 const REFRESH_DEBOUNCE_MS = 500;
 
-// Carrega as tarefas de um quadro e cuida de mover cards entre colunas, mudar prioridade, arquivar e apagar
+// Carrega as tarefas de um quadro e cuida de mover cards, ordenar, mudar prioridade, arquivar e apagar
 // (tudo otimista, com desfazer em erro). `loader` precisa ser estável (useCallback), porque dispara um novo
 // carregamento quando muda.
 export function useTaskBoard(loader: () => Promise<ProjectTask[]>) {
   const { currentProfile } = useCurrentProfile();
   const [tarefas, setTarefas] = useState<ProjectTask[] | null>(null);
   const [erro, setErro] = useState("");
+  const [ordem, setOrdem] = useTaskSort();
+  const [ordemPessoal, setOrdemPessoal] = useState<PersonalOrder>({});
+  // O quadro só aparece com a ordem da pessoa em mãos, para um arrasto não salvar por cima dela.
+  const [ordemPronta, setOrdemPronta] = useState(false);
+  const profileId = currentProfile?.id;
 
   const recarregar = useCallback(async () => {
     try {
@@ -92,6 +117,28 @@ export function useTaskBoard(loader: () => Promise<ProjectTask[]>) {
     }
   }, []);
 
+  // A ordem é relida ao voltar para a aba (a pessoa pode ter arrumado em outro aparelho). Se a leitura falhar, vale a
+  // ordem comum.
+  useEffect(() => {
+    if (!profileId) return undefined;
+    let ativo = true;
+    const ler = () => {
+      listMyTaskOrder(profileId)
+        .then((data) => ativo && setOrdemPessoal(data))
+        .catch(() => undefined)
+        .finally(() => ativo && setOrdemPronta(true));
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible" && !arrastandoRef.current) ler();
+    };
+    ler();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      ativo = false;
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [profileId]);
+
   // Aplica a mudança na tela já, grava no banco e, se falhar, volta ao que estava.
   const aplicar = useCallback(
     async (mudar: (lista: ProjectTask[]) => ProjectTask[], gravar: () => Promise<void>) => {
@@ -109,22 +156,55 @@ export function useTaskBoard(loader: () => Promise<ProjectTask[]>) {
     [tarefas],
   );
 
-  // `antesDe`: id do cartão à frente do qual a tarefa entra (null = fim da coluna).
+  // `antesDe`: cartão à frente do qual a pessoa soltou a tarefa (null = fim da coluna) e que entra na ordem dela.
+  // Sem ele (botões, seletor de coluna) só a coluna muda.
   const mover = useCallback(
-    async (task: ProjectTask, status: TaskStatus, antesDe: string | null = null) => {
-      if (!tarefas) return;
+    async (task: ProjectTask, status: TaskStatus, antesDe?: string | null) => {
+      if (!tarefas || !profileId) return;
+      const mudouColuna = task.status !== status;
+      const coluna = antesDe === undefined ? null : getMovedColumnOrder(tarefas, ordemPessoal, task.id, status, antesDe);
+      if (!mudouColuna && !coluna) return;
+      const anterior = ordemPessoal;
+      if (coluna) setOrdemPessoal({ ...ordemPessoal, [status]: coluna });
       await aplicar(
         (lista) => {
           const agora = new Date();
           // Mudar de coluna também liga/desliga o cronômetro (o banco faz o mesmo).
-          return reorderTasks(lista, task.id, status, antesDe).map((item) =>
-            item.id === task.id && item.status !== task.status ? { ...item, ...getTimerAfterStatusChange(task, status, agora) } : item,
+          return moveTaskToStatus(lista, task.id, status).map((item) =>
+            item.id === task.id && mudouColuna ? { ...item, ...getTimerAfterStatusChange(task, status, agora) } : item,
           );
         },
-        () => moveProjectTask(task.id, status, antesDe),
+        async () => {
+          try {
+            if (coluna) await saveMyTaskOrder(profileId, status, coluna);
+            if (mudouColuna) await moveProjectTask(task.id, status);
+          } catch (error) {
+            setOrdemPessoal(anterior);
+            throw error;
+          }
+        },
       );
     },
-    [tarefas, aplicar],
+    [tarefas, ordemPessoal, profileId, aplicar],
+  );
+
+  // Escolher a ordem manual vindo de uma automática mantém os cartões como estão na tela (`visiveis`).
+  const mudarOrdem = useCallback(
+    async (nova: TaskSort, visiveis: ProjectTask[]) => {
+      setOrdem(nova);
+      if (nova !== "manual" || ordem === "manual" || !tarefas || !profileId) return;
+      const colunas = getScreenColumnOrders(tarefas, visiveis, ordemPessoal, ordem);
+      const anterior = ordemPessoal;
+      setOrdemPessoal({ ...ordemPessoal, ...colunas });
+      try {
+        setErro("");
+        await Promise.all(Object.entries(colunas).map(([status, ids]) => saveMyTaskOrder(profileId, status as TaskStatus, ids)));
+      } catch (error) {
+        setOrdemPessoal(anterior);
+        setErro(getTaskErrorMessage(error));
+      }
+    },
+    [ordem, setOrdem, tarefas, ordemPessoal, profileId],
   );
 
   const alternarCronometro = useCallback(
@@ -184,5 +264,20 @@ export function useTaskBoard(loader: () => Promise<ProjectTask[]>) {
     [aplicar],
   );
 
-  return { tarefas, erro, setErro, recarregar, alternarCronometro, arrastar, marcarItem, mover, mudarPrioridade, arquivar, apagar };
+  return {
+    tarefas: ordemPronta ? tarefas : null,
+    erro,
+    setErro,
+    recarregar,
+    ordem,
+    ordemPessoal,
+    mudarOrdem,
+    alternarCronometro,
+    arrastar,
+    marcarItem,
+    mover,
+    mudarPrioridade,
+    arquivar,
+    apagar,
+  };
 }

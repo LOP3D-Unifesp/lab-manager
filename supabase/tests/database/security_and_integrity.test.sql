@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(531);
+select plan(536);
 
 -- Keep the suite repeatable even after a developer has completed the local wizard.
 update public.lab_settings
@@ -2944,6 +2944,35 @@ select lives_ok(
   $$ delete from public.project_tasks where id = '00000000-0000-0000-0000-00000000fa02' $$,
   'a task with conversations can be deleted'
 );
+
+-- Ordem pessoal dos quadros: cada pessoa grava e vê só a própria.
+set local role authenticated;
+select pg_temp.act_as('103');
+select lives_ok(
+  $$ insert into public.task_board_orders (profile_id, status, task_ids) values ('00000000-0000-0000-0000-000000000103', 'todo', array['00000000-0000-0000-0000-00000000fa01']::uuid[]) $$,
+  'a person saves her own board order'
+);
+select throws_ok(
+  $$ insert into public.task_board_orders (profile_id, status) values ('00000000-0000-0000-0000-000000000102', 'todo') $$,
+  '42501', null,
+  'nobody saves an order for someone else'
+);
+select throws_ok(
+  $$ update public.task_board_orders set profile_id = '00000000-0000-0000-0000-000000000102' $$,
+  '42501', null,
+  'an order cannot be handed to another person'
+);
+select lives_ok(
+  $$ update public.task_board_orders set task_ids = '{}' where status = 'todo' $$,
+  'a person rearranges her own order'
+);
+select pg_temp.act_as('101');
+select is(
+  (select count(*)::int from public.task_board_orders),
+  0,
+  'not even the coordinator sees the order of other people'
+);
+set local role postgres;
 
 select * from finish();
 rollback;

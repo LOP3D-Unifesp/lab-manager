@@ -3,11 +3,12 @@ import { useCallback, useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 
 import {
-  emptyTaskFilters,
   filterTasks,
   getTaskAssigneeOptions,
   hasActiveTaskFilters,
+  hasExtraTaskFilters,
   isProjectOpen,
+  myTaskFilters,
   sortProjects,
   type Project,
   type ProjectTask,
@@ -20,7 +21,6 @@ import { KanbanBoard } from "./KanbanBoard";
 import { TaskFilterBar } from "./TaskFilterBar";
 import { TaskModal } from "./TaskModal";
 import { useTaskBoard } from "./useTaskBoard";
-import { useTaskSort } from "./useTaskSort";
 
 function todayLocal() {
   const now = new Date();
@@ -38,9 +38,9 @@ type GeneralTasksBoardProps = {
 // Quadro com as tarefas de todos os projetos que a pessoa vê (coordenador: todos), com filtros.
 export function GeneralTasksBoard({ isCoordinator, profileId, projects }: GeneralTasksBoardProps) {
   const loader = useCallback(() => listVisibleTasks(), []);
-  const { alternarCronometro, apagar, arquivar, arrastar, erro, marcarItem, mover, mudarPrioridade, recarregar, tarefas } = useTaskBoard(loader);
-  const [filtros, setFiltros] = useState<TaskFilters>(emptyTaskFilters);
-  const [ordem, setOrdem] = useTaskSort();
+  const { alternarCronometro, apagar, arquivar, arrastar, erro, marcarItem, mover, mudarOrdem, mudarPrioridade, ordem, ordemPessoal, recarregar, tarefas } =
+    useTaskBoard(loader);
+  const [filtros, setFiltros] = useState<TaskFilters>(myTaskFilters);
   const [modal, setModal] = useState<{ task: ProjectTask | null; tab?: "comments" } | null>(null);
 
   const projetosOrdenados = useMemo(() => sortProjects(projects), [projects]);
@@ -54,7 +54,7 @@ export function GeneralTasksBoard({ isCoordinator, profileId, projects }: Genera
     <div className="grid gap-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div className="lg:flex-1">
-          <TaskFilterBar sort={ordem} onSortChange={setOrdem} assignees={responsaveis} filters={filtros} onChange={setFiltros} profileId={profileId} projects={projetosOrdenados} />
+          <TaskFilterBar sort={ordem} onSortChange={(nova) => void mudarOrdem(nova, visiveis)} assignees={responsaveis} filters={filtros} onChange={setFiltros} profileId={profileId} projects={projetosOrdenados} />
         </div>
         {projetosAbertos.length > 0 ? (
           <Button onClick={() => setModal({ task: null })}>
@@ -84,17 +84,27 @@ export function GeneralTasksBoard({ isCoordinator, profileId, projects }: Genera
       {tarefas !== null && tarefas.length > 0 ? (
         <>
           {hasActiveTaskFilters(filtros) ? (
-            <div className="flex items-center justify-between gap-3 text-base text-muted">
+            <div className="flex flex-wrap items-center justify-between gap-3 text-base text-muted">
               <span>{t("tasks.countOf", { shown: visiveis.length, total: filtros.showArchived ? tarefas.length : ativas.length })}</span>
-              <button type="button" className="font-semibold text-primary underline" onClick={() => setFiltros(emptyTaskFilters)}>
-                {t("tasks.clearFilters")}
-              </button>
+              <div className="flex flex-wrap items-center gap-4">
+                {hasExtraTaskFilters(filtros) ? (
+                  <button type="button" className="font-semibold text-primary underline" onClick={() => setFiltros(myTaskFilters)}>
+                    {t("tasks.clearFilters")}
+                  </button>
+                ) : null}
+                {filtros.assignee !== "all" ? (
+                  <button type="button" className="font-semibold text-primary underline" onClick={() => setFiltros({ ...filtros, assignee: "all" })}>
+                    {t("tasks.seeEveryone")}
+                  </button>
+                ) : null}
+              </div>
             </div>
           ) : null}
           <KanbanBoard
             tasks={visiveis}
             showProject
             sort={ordem}
+            personalOrder={ordemPessoal}
             canDelete={canDelete}
             onArchive={arquivar}
             onDelete={apagar}

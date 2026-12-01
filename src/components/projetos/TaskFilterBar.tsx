@@ -1,4 +1,6 @@
 import { t } from "../../i18n";
+import { useState } from "react";
+import { SlidersHorizontal } from "lucide-react";
 import { taskPriorityOptions, taskSortOptions, type Project, type TaskFilters, type TaskSort } from "../../lib/projects";
 
 const selectClassName =
@@ -33,21 +35,14 @@ function Toggle({ checked, danger = false, label, onChange }: { checked: boolean
 // Filtros dos quadros de tarefas: o quadro geral usa todos; a Início, só os que fazem sentido para as tarefas da pessoa.
 export function TaskFilterBar({ assignees, filters, onChange, onSortChange, profileId, projects, sort }: TaskFilterBarProps) {
   const set = (patch: Partial<TaskFilters>) => onChange({ ...filters, ...patch });
+  // No celular só o responsável fica à vista; os demais abrem no botão, para o quadro aparecer sem rolar tanto.
+  const [aberto, setAberto] = useState(false);
+  const recolhidos = [filters.projectId !== "all", filters.priority !== "all", sort !== "manual", filters.overdueOnly, filters.showArchived].filter(Boolean).length;
 
   return (
     <div className="flex flex-wrap items-stretch gap-3">
-      {projects ? (
-        <select aria-label={t("tasks.filterProject")} className={`${selectClassName} min-w-56 flex-1`} value={filters.projectId} onChange={(event) => set({ projectId: event.target.value })}>
-          <option value="all">{t("tasks.allProjects")}</option>
-          {projects.map((projeto) => (
-            <option key={projeto.id} value={projeto.id}>
-              {projeto.name}
-            </option>
-          ))}
-        </select>
-      ) : null}
       {assignees ? (
-        <select aria-label={t("tasks.filterAssignee")} className={`${selectClassName} min-w-56 flex-1`} value={filters.assignee} onChange={(event) => set({ assignee: event.target.value })}>
+        <select aria-label={t("tasks.filterAssignee")} className={`${selectClassName} flex-1 sm:min-w-56`} value={filters.assignee} onChange={(event) => set({ assignee: event.target.value })}>
           <option value="all">{t("tasks.allAssignees")}</option>
           <option value="me">{t("tasks.onlyMine")}</option>
           {assignees
@@ -59,34 +54,59 @@ export function TaskFilterBar({ assignees, filters, onChange, onSortChange, prof
             ))}
         </select>
       ) : null}
-      <select
-        aria-label={t("tasks.filterPriority")}
-        className={`${selectClassName} min-w-56 flex-1`}
-        value={filters.priority}
-        onChange={(event) => set({ priority: event.target.value as TaskFilters["priority"] })}
+      <button
+        type="button"
+        aria-expanded={aberto}
+        className={[
+          "flex min-h-11 items-center justify-center gap-2 rounded-lg border px-4 text-base font-semibold transition sm:hidden",
+          assignees ? "" : "flex-1",
+          recolhidos > 0 ? "border-primary bg-primary-soft text-primary-dark" : "border-border bg-surface text-text",
+        ].join(" ")}
+        onClick={() => setAberto((valor) => !valor)}
       >
-        <option value="all">{t("tasks.allPriorities")}</option>
-        {taskPriorityOptions.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-      <select
-        aria-label={t("tasks.sortLabel")}
-        className={`${selectClassName} min-w-56 flex-1`}
-        value={sort}
-        onChange={(event) => onSortChange(event.target.value as TaskSort)}
-      >
-        {taskSortOptions.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-      <Toggle checked={filters.overdueOnly} danger label={t("tasks.onlyLate")} onChange={(overdueOnly) => set({ overdueOnly })} />
-      <Toggle checked={filters.showArchived} label={t("tasks.showArchived")} onChange={(showArchived) => set({ showArchived })} />
-      {sort === "manual" ? null : <p className="w-full text-sm text-muted">{t("tasks.sortHint")}</p>}
+        <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
+        {recolhidos > 0 ? t("tasks.filtersCount", { count: recolhidos }) : t("tasks.filters")}
+      </button>
+      <div className={aberto ? "contents" : "hidden sm:contents"}>
+        {projects ? (
+          <select aria-label={t("tasks.filterProject")} className={`${selectClassName} min-w-56 flex-1`} value={filters.projectId} onChange={(event) => set({ projectId: event.target.value })}>
+            <option value="all">{t("tasks.allProjects")}</option>
+            {projects.map((projeto) => (
+              <option key={projeto.id} value={projeto.id}>
+                {projeto.name}
+              </option>
+            ))}
+          </select>
+        ) : null}
+        <select
+          aria-label={t("tasks.filterPriority")}
+          className={`${selectClassName} min-w-56 flex-1`}
+          value={filters.priority}
+          onChange={(event) => set({ priority: event.target.value as TaskFilters["priority"] })}
+        >
+          <option value="all">{t("tasks.allPriorities")}</option>
+          {taskPriorityOptions.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label={t("tasks.sortLabel")}
+          className={`${selectClassName} min-w-56 flex-1`}
+          value={sort}
+          onChange={(event) => onSortChange(event.target.value as TaskSort)}
+        >
+          {taskSortOptions.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <Toggle checked={filters.overdueOnly} danger label={t("tasks.onlyLate")} onChange={(overdueOnly) => set({ overdueOnly })} />
+        <Toggle checked={filters.showArchived} label={t("tasks.showArchived")} onChange={(showArchived) => set({ showArchived })} />
+        {sort === "manual" ? null : <p className="w-full text-sm text-muted">{t("tasks.sortHint")}</p>}
+      </div>
     </div>
   );
 }
