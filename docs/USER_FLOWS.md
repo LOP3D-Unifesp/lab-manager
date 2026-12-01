@@ -740,9 +740,10 @@ Coordenador.
 
 **Regras de negócio:**
 - As transições permitidas são `Aprovada → Em andamento → Concluída` ou `Falhou`.
-- A tela **Reservas** mostra uma **linha do tempo** do dia (um equipamento por linha) e a lista das reservas da data. Clicar num horário livre abre a nova reserva já com equipamento, data e início; no horário em curso, a reserva começa **agora** (próximo múltiplo de 5 minutos). Equipamento fora de operação aparece ocupado de hoje em diante, e o que está aguardando finalização fica ocupado até agora.
+- A tela **Reservas** mostra uma **linha do tempo** do dia (um equipamento por linha) e a lista das reservas da data. As setas ao lado da data voltam ou avançam um dia, e **Hoje** volta para a data atual. Clicar num horário livre abre a nova reserva já com equipamento, data e início; no horário em curso, a reserva começa **agora** (próximo múltiplo de 5 minutos). Equipamento fora de operação aparece ocupado de hoje em diante, e o que está aguardando finalização fica ocupado até agora.
 - Reservas **Concluídas** ou com **Falha** continuam na linha do tempo, apagadas, mas não impedem uma nova reserva no mesmo horário.
 - Tudo que está **Em andamento**, de qualquer data, aparece no topo de **Reservas**. Passado o horário, fica **Aguardando finalização** até a coordenação marcar **Concluída** ou **Falhou**; o sistema não encerra sozinho.
+- Os cartões de reserva começam pelo projeto, com o ponto da cor dele (a mesma das tarefas), repetido na linha do tempo. Nos blocos, azul é reserva de pé, amarelo tracejado ainda espera aprovação ou finalização, cinza foi concluída, vermelho claro falhou e cinza listrado é equipamento indisponível. **Concluir** e **Aprovar** têm destaque; **Falhou** e **Negar** ficam discretos.
 - O **Histórico** tem a visão em lista e a visão **Por equipamento**, com filtro por tipo e equipamento e as reservas separadas por dia.
 - Essas mudanças só são aceitas a partir de 1 hora antes do horário da reserva.
 - Reservas encerradas permanecem no **Histórico de reservas**.

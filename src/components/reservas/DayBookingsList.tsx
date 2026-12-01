@@ -3,7 +3,6 @@ import { Pencil, Trash2, Wrench } from "lucide-react";
 
 import { useT } from "../../i18n";
 import {
-  getCorReserva,
   getProximosStatusReserva,
   reservaPodeSerCancelada,
   reservaPodeSerEditada,
@@ -11,6 +10,7 @@ import {
   type EquipmentBooking,
   type MaintenanceBlock,
 } from "../../lib/domain";
+import { ProjectName } from "../projetos/ProjectName";
 import { Button } from "../ui/Button";
 import { StatusBadge } from "../ui/StatusBadge";
 import { getBookingBadge } from "./bookingStatusVariants";
@@ -32,7 +32,8 @@ type Props = {
   onChangeStatus: (booking: EquipmentBooking, status: BookingStatus) => void;
 };
 
-const iconButtonClassName = "inline-flex h-11 w-11 items-center justify-center rounded-md text-current opacity-70 transition hover:bg-surface/60 hover:opacity-100";
+const iconButtonClassName = "inline-flex h-11 w-11 items-center justify-center rounded-md text-muted transition hover:bg-background hover:text-text";
+const isNegative = (status: BookingStatus) => status === "rejected" || status === "failed";
 
 // Detalhes e ações de tudo que acontece na data, em ordem de horário.
 export function DayBookingsList(props: Props) {
@@ -61,30 +62,33 @@ export function DayBookingsList(props: Props) {
           const manages = isCoordinator || booking.profile_id === currentProfileId;
           const badge = getBookingBadge(booking, now);
           // Cancelar já tem o botão da lixeira, com confirmação.
-          const next = isCoordinator ? getProximosStatusReserva(booking.status).filter((status) => status !== "cancelled") : [];
+          // A ação negativa vem antes, para a principal ficar sempre no mesmo canto.
+          const next = isCoordinator
+            ? getProximosStatusReserva(booking.status)
+                .filter((status) => status !== "cancelled")
+                .sort((a, b) => Number(isNegative(b)) - Number(isNegative(a)))
+            : [];
           return (
             <li
               key={booking.id}
               id={`reserva-${booking.id}`}
-              className={["grid content-start gap-2 rounded-md border px-3 py-2", getCorReserva(booking.id), selectedId === booking.id ? "ring-2 ring-primary" : ""].join(" ")}
+              className={["grid grid-cols-[minmax(0,1fr)] content-start gap-1 rounded-lg border border-border bg-surface px-3 py-2", selectedId === booking.id ? "ring-2 ring-primary" : ""].join(" ")}
             >
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="min-w-0 flex-1 basis-48">
-                  <p className="break-words text-sm font-bold">
-                    {formatRange(booking)} · {equipmentName(booking.equipment_id)}
-                  </p>
-                  <p className="break-words text-sm font-semibold">{booking.project_name}</p>
-                  <p className="break-words text-xs font-semibold opacity-80">
-                    {personName(booking.profile_id)}
-                    {booking.material_id ? ` · ${booking.material?.name ?? t("bookings.removedMaterial")}` : ""}
-                  </p>
-                </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2">
+                <ProjectName projectId={booking.project_id} name={booking.project_name} className="flex-1 basis-32" />
                 <StatusBadge label={badge.label} variant={badge.variant} />
               </div>
+              <p className="break-words pt-1 text-base font-bold text-text">
+                {equipmentName(booking.equipment_id)} · {formatRange(booking)}
+              </p>
+              <p className="break-words text-sm text-muted">
+                {personName(booking.profile_id)}
+                {booking.material_id ? ` · ${booking.material?.name ?? t("bookings.removedMaterial")}` : ""}
+              </p>
               {next.length > 0 || (manages && (reservaPodeSerEditada(booking) || reservaPodeSerCancelada(booking))) ? (
                 <div className="flex flex-wrap items-center justify-end gap-2">
                   {next.map((status) => (
-                    <Button key={status} className="min-h-11" variant={status === "rejected" || status === "failed" ? "danger" : "secondary"} disabled={disabled} onClick={() => props.onChangeStatus(booking, status)}>
+                    <Button key={status} className="min-h-11" variant={isNegative(status) ? "ghostDanger" : "secondary"} disabled={disabled} onClick={() => props.onChangeStatus(booking, status)}>
                       {t(`bookings.action.${status as "approved" | "rejected" | "in_progress" | "completed" | "failed"}`)}
                     </Button>
                   ))}
@@ -104,7 +108,7 @@ export function DayBookingsList(props: Props) {
           );
         })}
         {blocks.map((block) => (
-          <li key={block.id} className="flex items-start gap-2 rounded-md border border-amber-400 bg-amber-50 px-3 py-2 text-amber-950">
+          <li key={block.id} className="flex items-start gap-2 rounded-lg border border-border bg-column px-3 py-2 text-text">
             <Wrench className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <div className="min-w-0">
               <p className="break-words text-sm font-bold">

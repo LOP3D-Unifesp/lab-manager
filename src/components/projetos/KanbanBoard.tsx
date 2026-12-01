@@ -18,7 +18,6 @@ import {
 
 import {
   getChecklistProgress,
-  getProjectColor,
   getTaskStatusLabel,
   taskPriorityOptions,
   groupTasksByStatus,
@@ -33,6 +32,7 @@ import {
 import { Avatar } from "../ui/Avatar";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { formatLeadTime, getLeadTimeSeconds } from "../../lib/taskLeadTime";
+import { ProjectName } from "./ProjectName";
 import { TaskTimer } from "./TaskTimer";
 
 function todayLocal() {
@@ -245,10 +245,7 @@ export function KanbanBoard({ canDelete, onArchive, onDelete, onDragChange, onMo
                 {marcaFim ? <span aria-hidden="true" className="pointer-events-none absolute -bottom-2 left-0 right-0 h-1 rounded-full bg-primary" /> : null}
                 {/* Nos quadros que misturam projetos, o projeto é o cabeçalho do cartão. */}
                 {showProject && task.project_name ? (
-                  <p className="flex min-w-0 items-center gap-2 border-b border-border pb-2 text-sm font-semibold text-text">
-                    <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: getProjectColor(task.project_id) }} />
-                    <span className="truncate" title={task.project_name}>{task.project_name}</span>
-                  </p>
+                  <ProjectName projectId={task.project_id} name={task.project_name} className="border-b border-border pb-2" />
                 ) : null}
                 {/* Um toque leva o cartão à coluna vizinha, sem arrastar nem abrir a tarefa. */}
                 {arquivada ? null : (

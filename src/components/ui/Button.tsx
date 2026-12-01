@@ -6,7 +6,8 @@ type ButtonVariant =
   | "success"
   | "warning"
   | "danger"
-  | "ghost";
+  | "ghost"
+  | "ghostDanger";
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   children: ReactNode;
@@ -22,6 +23,8 @@ const variantClasses: Record<ButtonVariant, string> = {
   warning: "bg-warning text-[#102033] hover:bg-warning/80",
   danger: "bg-danger text-white hover:bg-danger-dark dark:hover:bg-danger/85",
   ghost: "bg-transparent text-primary hover:bg-primary-soft",
+  // Ação negativa ao lado da principal: presente, mas sem disputar a atenção.
+  ghostDanger: "bg-transparent text-danger-dark hover:bg-danger-soft",
 };
 
 export function Button({

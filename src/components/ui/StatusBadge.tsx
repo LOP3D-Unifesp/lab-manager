@@ -10,12 +10,18 @@ type StatusBadgeProps = {
   variant?: StatusVariant;
 };
 
+// O que está normal fica neutro, com um ponto de cor; o fundo colorido é só para o que pede atenção.
 const variantClasses: Record<StatusVariant, string> = {
   neutral: "border-border bg-background text-muted",
-  success: "border-success bg-success-soft text-success-dark",
-  warning: "border-warning-dark bg-warning text-[#102033] dark:border-warning/60 dark:bg-warning-soft dark:text-warning-dark",
-  danger: "border-danger bg-danger-soft text-danger-dark",
-  info: "border-primary bg-primary-soft text-primary-dark",
+  success: "border-border bg-surface text-text",
+  warning: "border-transparent bg-warning-soft text-warning-dark",
+  danger: "border-transparent bg-danger-soft text-danger-dark",
+  info: "border-border bg-surface text-text",
+};
+
+const dotClasses: Partial<Record<StatusVariant, string>> = {
+  success: "bg-success",
+  info: "bg-primary",
 };
 
 export function StatusBadge({
@@ -29,6 +35,7 @@ export function StatusBadge({
         variantClasses[variant],
       ].join(" ")}
     >
+      {dotClasses[variant] ? <span aria-hidden="true" className={`mr-2 h-2 w-2 shrink-0 rounded-full ${dotClasses[variant]}`} /> : null}
       {label}
     </span>
   );
