@@ -1,5 +1,6 @@
 import type { TimeEntry, TimeReportRow } from "./taskTime";
 import type { TaskComment } from "./taskComments";
+import type { TaskAttachment, TaskBookingSummary, TaskPurchaseSummary } from "./taskAttachments";
 import { getLocale, t } from "../i18n";
 import { supabase } from "./supabaseClient";
 import type { BookingFileInfo } from "./gcode3mf";
@@ -1339,23 +1340,34 @@ const taskSelect = [
   "project:projects(name)",
   "checklist:project_task_checklist_items(id, title, done, position)",
   "comments:project_task_comments(count)",
-  "assignees:project_task_assignees(profile_id, profile:profiles!project_task_assignees_profile_id_fkey(full_name, avatar_url))",
+  "attachments:project_task_attachments(count)",
+  "creator:profiles!project_tasks_created_by_fkey(full_name)",
+  "assignees:project_task_assignees(profile_id, assigned_by, assigner:profiles!project_task_assignees_assigned_by_fkey(full_name), profile:profiles!project_task_assignees_profile_id_fkey(full_name, avatar_url))",
 ].join(", ");
 
 type RunningRow = { profile_id: string; phase: "work" | "review"; started_at: string; carried_seconds: number; profile: { full_name: string; avatar_url: string | null } | null };
 
-type TaskRow = Omit<ProjectTask, "project_name" | "assignees" | "running" | "comment_count"> & {
+type TaskRow = Omit<ProjectTask, "project_name" | "assignees" | "running" | "comment_count" | "attachment_count" | "created_by_name"> & {
   project: { name: string } | null;
   comments: Array<{ count: number }> | null;
+  attachments: Array<{ count: number }> | null;
+  creator: { full_name: string } | null;
   running: RunningRow[] | null;
-  assignees: Array<{ profile_id: string; profile: { full_name: string; avatar_url: string | null } | null }>;
+  assignees: Array<{
+    profile_id: string;
+    assigned_by: string | null;
+    assigner: { full_name: string } | null;
+    profile: { full_name: string; avatar_url: string | null } | null;
+  }>;
 };
 
 function mapTask(row: TaskRow): ProjectTask {
-  const { project, assignees, running, comments, ...task } = row;
+  const { project, assignees, running, comments, attachments, creator, ...task } = row;
   return {
     ...task,
     comment_count: comments?.[0]?.count ?? 0,
+    attachment_count: attachments?.[0]?.count ?? 0,
+    created_by_name: creator?.full_name ?? null,
     running: (running ?? []).map((timer) => ({
       profile_id: timer.profile_id,
       phase: timer.phase,
@@ -1371,6 +1383,8 @@ function mapTask(row: TaskRow): ProjectTask {
         profile_id: assignee.profile_id,
         full_name: assignee.profile?.full_name ?? "",
         avatar_url: assignee.profile?.avatar_url ?? null,
+        assigned_by: assignee.assigned_by,
+        assigned_by_name: assignee.assigner?.full_name ?? null,
       }))
       .sort((a, b) => a.full_name.localeCompare(b.full_name, getLocale())),
   };
@@ -1451,7 +1465,126 @@ export async function archiveProjectTask(id: string, archived: boolean) {
 }
 
 export async function deleteProjectTask(id: string) {
+  // Os arquivos anexados ficam no bucket: guarda os caminhos antes de a tarefa (e as linhas dos anexos) sumir.
+  const { data: anexos } = await client().from("project_task_attachments").select("storage_path").eq("task_id", id).in("kind", ["image", "pdf"]);
   const { error } = await client().from("project_tasks").delete().eq("id", id);
+  throwIfError(error);
+  const caminhos = ((anexos ?? []) as Array<{ storage_path: string | null }>).flatMap((item) => (item.storage_path ? [item.storage_path] : []));
+  // Melhor esforço: se a limpeza falhar, a tarefa já foi apagada e o arquivo fica sem uso.
+  if (caminhos.length > 0) await client().storage.from("task-attachments").remove(caminhos);
+}
+
+// ---------------------------------------------------------------------------
+// Anexos, reservas e compras ligados à tarefa
+// ---------------------------------------------------------------------------
+
+export async function listTaskAttachments(taskId: string): Promise<TaskAttachment[]> {
+  const { data, error } = await client()
+    .from("project_task_attachments")
+    .select("id, task_id, kind, title, url, storage_path, created_by, created_at, author:profiles!project_task_attachments_created_by_fkey(full_name)")
+    .eq("task_id", taskId)
+    .order("created_at");
+  throwIfError(error);
+  return ((data ?? []) as unknown as Array<Omit<TaskAttachment, "created_by_name"> & { author: { full_name: string } | null }>).map(({ author, ...item }) => ({
+    ...item,
+    created_by_name: author?.full_name ?? null,
+  }));
+}
+
+export async function addTaskLink(taskId: string, projectId: string, url: string, title: string | null) {
+  const { error } = await client()
+    .from("project_task_attachments")
+    .insert({ task_id: taskId, project_id: projectId, kind: "link", url, title: title?.trim() || null });
+  throwIfError(error);
+}
+
+// A imagem (já reduzida) sobe na pasta da tarefa; se a linha do anexo não puder ser criada, o arquivo é removido.
+export async function addTaskImage(taskId: string, projectId: string, blob: Blob, title: string | null) {
+  const path = `${taskId}/${crypto.randomUUID()}.jpg`;
+  const { error: uploadError } = await client().storage.from("task-attachments").upload(path, blob, { contentType: "image/jpeg" });
+  throwIfError(uploadError);
+  const { error } = await client()
+    .from("project_task_attachments")
+    .insert({ task_id: taskId, project_id: projectId, kind: "image", storage_path: path, title: title?.trim() || null });
+  if (error) {
+    await client().storage.from("task-attachments").remove([path]);
+    throwIfError(error);
+  }
+}
+
+// PDF anexado (até 10 MB): o nome original, sem a extensão, vira o título.
+export async function addTaskPdf(taskId: string, projectId: string, file: File) {
+  const path = `${taskId}/${crypto.randomUUID()}.pdf`;
+  const { error: uploadError } = await client().storage.from("task-attachments").upload(path, file, { contentType: "application/pdf" });
+  throwIfError(uploadError);
+  const title = file.name.replace(/\.pdf$/i, "").slice(0, 120) || null;
+  const { error } = await client().from("project_task_attachments").insert({ task_id: taskId, project_id: projectId, kind: "pdf", storage_path: path, title });
+  if (error) {
+    await client().storage.from("task-attachments").remove([path]);
+    throwIfError(error);
+  }
+}
+
+// Endereço temporário (1 hora) de um anexo, para abrir o PDF.
+export async function getTaskAttachmentUrl(path: string) {
+  const { data, error } = await client().storage.from("task-attachments").createSignedUrl(path, 3600);
+  throwIfError(error);
+  return data?.signedUrl ?? "";
+}
+
+export async function deleteTaskAttachment(attachment: Pick<TaskAttachment, "id" | "storage_path">) {
+  const { error } = await client().from("project_task_attachments").delete().eq("id", attachment.id);
+  throwIfError(error);
+  if (attachment.storage_path) await client().storage.from("task-attachments").remove([attachment.storage_path]);
+}
+
+export async function getTaskAttachmentUrls(paths: string[]) {
+  const urls: Record<string, string> = {};
+  if (paths.length === 0) return urls;
+  const { data, error } = await client().storage.from("task-attachments").createSignedUrls(paths, 3600);
+  throwIfError(error);
+  for (const item of data ?? []) if (item.path && item.signedUrl) urls[item.path] = item.signedUrl;
+  return urls;
+}
+
+export async function listTaskBookings(taskId: string): Promise<TaskBookingSummary[]> {
+  const { data, error } = await client()
+    .from("equipment_bookings")
+    .select("id, starts_at, ends_at, status, equipment:equipment!equipment_bookings_equipment_id_fkey(name), profile:profiles!equipment_bookings_profile_id_fkey(full_name)")
+    .eq("task_id", taskId)
+    .order("starts_at");
+  throwIfError(error);
+  return ((data ?? []) as unknown as Array<{ id: string; starts_at: string; ends_at: string; status: string; equipment: { name: string } | null; profile: { full_name: string } | null }>).map((row) => ({
+    id: row.id,
+    starts_at: row.starts_at,
+    ends_at: row.ends_at,
+    status: row.status,
+    equipment_name: row.equipment?.name ?? "",
+    person_name: row.profile?.full_name ?? "",
+  }));
+}
+
+export async function listTaskPurchases(taskId: string): Promise<TaskPurchaseSummary[]> {
+  const { data, error } = await client()
+    .from("purchase_requests")
+    .select("id, item, quantity, estimated_amount, status, created_at, requester:profiles!purchase_requests_requested_by_fkey(full_name)")
+    .eq("task_id", taskId)
+    .order("created_at");
+  throwIfError(error);
+  return ((data ?? []) as unknown as Array<{ id: string; item: string; quantity: number; estimated_amount: number | string; status: string; created_at: string; requester: { full_name: string } | null }>).map((row) => ({
+    id: row.id,
+    item: row.item,
+    quantity: row.quantity,
+    estimated_amount: Number(row.estimated_amount),
+    status: row.status,
+    created_at: row.created_at,
+    person_name: row.requester?.full_name ?? "",
+  }));
+}
+
+// Liga (ou desliga, com null) uma reserva a uma tarefa do mesmo projeto.
+export async function setBookingTask(bookingId: string, taskId: string | null) {
+  const { error } = await client().rpc("set_booking_task", { p_booking_id: bookingId, p_task_id: taskId as string });
   throwIfError(error);
 }
 
@@ -1836,7 +1969,7 @@ export type PurchaseInput = {
   projectId?: string | null;
 };
 
-export async function createPurchaseRequest(input: PurchaseInput & { projectId: string | null; maintenanceRequestId?: string | null }) {
+export async function createPurchaseRequest(input: PurchaseInput & { projectId: string | null; maintenanceRequestId?: string | null; taskId?: string | null }) {
   const { error } = await client().from("purchase_requests").insert({
     project_id: input.projectId,
     item: input.item.trim(),
@@ -1848,6 +1981,7 @@ export async function createPurchaseRequest(input: PurchaseInput & { projectId: 
     for_maintenance: input.forMaintenance,
     equipment_id: input.equipmentId,
     maintenance_request_id: input.maintenanceRequestId ?? null,
+    task_id: input.taskId ?? null,
     notes: input.notes?.trim() || null,
   });
   throwIfError(error);

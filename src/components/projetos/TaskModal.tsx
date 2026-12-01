@@ -1,6 +1,7 @@
 import { getLocale, t } from "../../i18n";
 import { FormEvent, useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { Check, Link2 } from "lucide-react";
 
 import {
   createProjectTask,
@@ -38,8 +39,13 @@ import { ChecklistEditor, type ChecklistDraftItem } from "./ChecklistEditor";
 import { TaskComments, type TaskCommentsHandle } from "./TaskComments";
 import { Tabs } from "../ui/Tabs";
 import { inputClassName } from "../ui/formStyles";
+import { useAuth } from "../../lib/auth";
+import { buildTaskLink } from "../../lib/taskAttachments";
+import { TaskAttachments } from "./TaskAttachments";
+import { TaskBookings, TaskPurchases } from "./TaskLinkedItems";
 
-export type TaskModalTab = "details" | "comments" | "time";
+export type TaskModalTab = "details" | "comments" | "time" | "attachments" | "bookings" | "purchases";
+export const taskModalTabs: TaskModalTab[] = ["details", "comments", "time", "attachments", "bookings", "purchases"];
 
 type TaskModalProps = {
   // Projeto fixo (aba Kanban do projeto): informe também `members`.
@@ -121,6 +127,12 @@ export function TaskModal({
   const [comentarioPendente, setComentarioPendente] = useState(false);
   const [aba, setAba] = useState<TaskModalTab>(initialTab);
   const [totalComentarios, setTotalComentarios] = useState(task?.comment_count ?? 0);
+  const { profile: eu } = useAuth();
+  const isCoordinator = eu?.role === "coordinator";
+  const [totalAnexos, setTotalAnexos] = useState(task?.attachment_count ?? 0);
+  const [totalReservas, setTotalReservas] = useState<number | null>(null);
+  const [totalCompras, setTotalCompras] = useState<number | null>(null);
+  const [linkCopiado, setLinkCopiado] = useState(false);
 
   // Tempo por pessoa: lê os trechos de tempo e os totais da tarefa ao abrir (e de novo depois de um ajuste ou se
   // alguém ligar/pausar o timer enquanto o modal está aberto).
@@ -140,6 +152,18 @@ export function TaskModal({
       ativo = false;
     };
   }, [taskId, cronometro]);
+
+  // Endereço da tarefa para colar numa conversa: abre direto nela.
+  async function copiarLink() {
+    if (!task) return;
+    try {
+      await navigator.clipboard.writeText(buildTaskLink(window.location.origin, import.meta.env.BASE_URL, task.project_id, task.id));
+      setLinkCopiado(true);
+      window.setTimeout(() => setLinkCopiado(false), 2500);
+    } catch {
+      setErro(t("taskModal.linkCopyFailed"));
+    }
+  }
 
   function escolherProjeto(id: string) {
     setChosenProjectId(id);
@@ -284,6 +308,9 @@ export function TaskModal({
   const mostrar = (segundos: number) => (tempos?.running ? formatClock(segundos) : formatDuration(segundos));
   const formatarData = (valor: string) => new Intl.DateTimeFormat(getLocale(), { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(valor));
   const semProjetos = !lockedProjectId && projects.length === 0;
+  // Quem atribuiu cada responsável já gravado (responsável novo, ainda não salvo, não aparece).
+  const assigner = (profileId: string) => task?.assignees.find((item) => item.profile_id === profileId)?.assigned_by_name ?? null;
+  const projetoAberto = project ? isProjectOpen(project.status) : true;
 
   // Tarefa nova não tem abas: só os detalhes.
   const painel = (id: TaskModalTab) =>
@@ -312,6 +339,9 @@ export function TaskModal({
               { id: "details", label: t("taskModal.tabDetails") },
               { id: "comments", label: totalComentarios > 0 ? `${t("comments.title")} (${totalComentarios})` : t("comments.title") },
               { id: "time", label: t("taskModal.tabTime") },
+              { id: "attachments", label: totalAnexos > 0 ? `${t("attachments.tab")} (${totalAnexos})` : t("attachments.tab") },
+              { id: "bookings", label: totalReservas ? `${t("linked.tabBookings")} (${totalReservas})` : t("linked.tabBookings") },
+              { id: "purchases", label: totalCompras ? `${t("linked.tabPurchases")} (${totalCompras})` : t("linked.tabPurchases") },
             ]}
           />
         ) : undefined
@@ -407,6 +437,7 @@ export function TaskModal({
 
           {task ? (
             <p className="text-sm text-muted">
+              {task.created_by_name ? `${t("tasks.createdBy", { name: task.created_by_name })} · ` : ""}
               {t("tasks.createdOn", { date: formatarData(task.created_at) })}
               {task.completed_at
                 ? ` · ${t("tasks.completedOn", { date: formatarData(task.completed_at), time: formatLeadTime(getLeadTimeSeconds(task) ?? 0) })}`
@@ -441,7 +472,14 @@ export function TaskModal({
                         onChange={() => alternar(member.profile_id)}
                       />
                       <Avatar avatarUrl={member.avatar_url} name={member.full_name} className="h-8 w-8" />
-                      <span className="min-w-0 truncate">{member.full_name}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate">{member.full_name}</span>
+                        {selecionado && task ? (
+                          <span className="block truncate text-sm font-normal text-muted">
+                            {assigner(member.profile_id) ? t("tasks.assignedBy", { name: assigner(member.profile_id) as string }) : t("tasks.assignerUnknown")}
+                          </span>
+                        ) : null}
+                      </span>
                     </label>
                   );
                 })}
@@ -449,8 +487,16 @@ export function TaskModal({
             )}
           </fieldset>
         </form>
+        {task ? (
+          <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-border pt-4">
+            <Button variant="secondary" className="min-h-11" onClick={() => void copiarLink()}>
+              {linkCopiado ? <Check className="mr-2 h-4 w-4" aria-hidden="true" /> : <Link2 className="mr-2 h-4 w-4" aria-hidden="true" />}
+              {linkCopiado ? t("taskModal.linkCopied") : t("taskModal.copyLink")}
+            </Button>
+          </div>
+        ) : null}
         {task && canDelete ? (
-          <div className="mt-6 border-t border-border pt-4">
+          <div className="mt-4 border-t border-border pt-4">
             <Button variant="danger" disabled={salvando} onClick={() => setConfirmandoExclusao(true)}>
               {t("taskModal.delete")}
             </Button>
@@ -473,6 +519,21 @@ export function TaskModal({
                 comentou.current = true;
               }}
             />
+          </div>
+          <div {...painel("attachments")}>
+            <TaskAttachments
+              taskId={task.id}
+              projectId={task.project_id}
+              profileId={eu?.id ?? ""}
+              canDeleteAny={isCoordinator || task.created_by === eu?.id}
+              onCountChange={setTotalAnexos}
+            />
+          </div>
+          <div {...painel("bookings")}>
+            <TaskBookings taskId={task.id} projectId={task.project_id} canCreate={projetoAberto} onCountChange={setTotalReservas} />
+          </div>
+          <div {...painel("purchases")}>
+            <TaskPurchases taskId={task.id} projectId={task.project_id} canCreate={projetoAberto} onCountChange={setTotalCompras} />
           </div>
           <div {...painel("time")}>
             <div className="grid grid-cols-[minmax(0,1fr)] gap-4">

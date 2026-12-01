@@ -71,14 +71,14 @@ isOneToOne: false
                   ]
                 },"equipment_bookings": {
                   Row: {
-                    "approved_at": string | null,"approved_by": string | null,"buffer_minutes": number | null,"busy_notified_at": string | null,"cancel_reason": string | null,"cancelled_at": string | null,"cancelled_by": string | null,"consumed_amount": number | null,"cooldown_minutes": number | null,"created_at": string,"ends_at": string,"equipment_id": string,"estimated_duration_minutes": number,"expected_free_at": string | null,"failure_notes": string | null,"failure_reason": string | null,"file_info": Json | null,"id": string,"material_id": string | null,"notes": string | null,"pending_warned_at": string | null,"pickup_location": string | null,"print_minutes": number | null,"profile_id": string,"project_id": string | null,"project_name": string,"rejected_at": string | null,"rejected_by": string | null,"rejected_reason": string | null,"release_kind": string | null,"released_at": string | null,"released_by": string | null,"reminded_at": string | null,"result_confirmed_at": string | null,"retry_of": string | null,"return_reminded_at": string | null,"setup_minutes": number | null,"spool_id": string | null,"starts_at": string,"status": Database["public"]['Enums']["booking_status"],"updated_at": string
+                    "approved_at": string | null,"approved_by": string | null,"buffer_minutes": number | null,"busy_notified_at": string | null,"cancel_reason": string | null,"cancelled_at": string | null,"cancelled_by": string | null,"consumed_amount": number | null,"cooldown_minutes": number | null,"created_at": string,"ends_at": string,"equipment_id": string,"estimated_duration_minutes": number,"expected_free_at": string | null,"failure_notes": string | null,"failure_reason": string | null,"file_info": Json | null,"id": string,"material_id": string | null,"notes": string | null,"pending_warned_at": string | null,"pickup_location": string | null,"print_minutes": number | null,"profile_id": string,"project_id": string | null,"project_name": string,"rejected_at": string | null,"rejected_by": string | null,"rejected_reason": string | null,"release_kind": string | null,"released_at": string | null,"released_by": string | null,"reminded_at": string | null,"result_confirmed_at": string | null,"retry_of": string | null,"return_reminded_at": string | null,"setup_minutes": number | null,"spool_id": string | null,"starts_at": string,"status": Database["public"]['Enums']["booking_status"],"task_id": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "approved_at"?: string | null,"approved_by"?: string | null,"buffer_minutes"?: number | null,"busy_notified_at"?: string | null,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"consumed_amount"?: number | null,"cooldown_minutes"?: number | null,"created_at"?: string,"ends_at": string,"equipment_id": string,"estimated_duration_minutes": number,"expected_free_at"?: string | null,"failure_notes"?: string | null,"failure_reason"?: string | null,"file_info"?: Json | null,"id"?: string,"material_id"?: string | null,"notes"?: string | null,"pending_warned_at"?: string | null,"pickup_location"?: string | null,"print_minutes"?: number | null,"profile_id": string,"project_id"?: string | null,"project_name": string,"rejected_at"?: string | null,"rejected_by"?: string | null,"rejected_reason"?: string | null,"release_kind"?: string | null,"released_at"?: string | null,"released_by"?: string | null,"reminded_at"?: string | null,"result_confirmed_at"?: string | null,"retry_of"?: string | null,"return_reminded_at"?: string | null,"setup_minutes"?: number | null,"spool_id"?: string | null,"starts_at": string,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string
+                    "approved_at"?: string | null,"approved_by"?: string | null,"buffer_minutes"?: number | null,"busy_notified_at"?: string | null,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"consumed_amount"?: number | null,"cooldown_minutes"?: number | null,"created_at"?: string,"ends_at": string,"equipment_id": string,"estimated_duration_minutes": number,"expected_free_at"?: string | null,"failure_notes"?: string | null,"failure_reason"?: string | null,"file_info"?: Json | null,"id"?: string,"material_id"?: string | null,"notes"?: string | null,"pending_warned_at"?: string | null,"pickup_location"?: string | null,"print_minutes"?: number | null,"profile_id": string,"project_id"?: string | null,"project_name": string,"rejected_at"?: string | null,"rejected_by"?: string | null,"rejected_reason"?: string | null,"release_kind"?: string | null,"released_at"?: string | null,"released_by"?: string | null,"reminded_at"?: string | null,"result_confirmed_at"?: string | null,"retry_of"?: string | null,"return_reminded_at"?: string | null,"setup_minutes"?: number | null,"spool_id"?: string | null,"starts_at": string,"status"?: Database["public"]['Enums']["booking_status"],"task_id"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "approved_at"?: string | null,"approved_by"?: string | null,"buffer_minutes"?: number | null,"busy_notified_at"?: string | null,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"consumed_amount"?: number | null,"cooldown_minutes"?: number | null,"created_at"?: string,"ends_at"?: string,"equipment_id"?: string,"estimated_duration_minutes"?: number,"expected_free_at"?: string | null,"failure_notes"?: string | null,"failure_reason"?: string | null,"file_info"?: Json | null,"id"?: string,"material_id"?: string | null,"notes"?: string | null,"pending_warned_at"?: string | null,"pickup_location"?: string | null,"print_minutes"?: number | null,"profile_id"?: string,"project_id"?: string | null,"project_name"?: string,"rejected_at"?: string | null,"rejected_by"?: string | null,"rejected_reason"?: string | null,"release_kind"?: string | null,"released_at"?: string | null,"released_by"?: string | null,"reminded_at"?: string | null,"result_confirmed_at"?: string | null,"retry_of"?: string | null,"return_reminded_at"?: string | null,"setup_minutes"?: number | null,"spool_id"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string
+                    "approved_at"?: string | null,"approved_by"?: string | null,"buffer_minutes"?: number | null,"busy_notified_at"?: string | null,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"consumed_amount"?: number | null,"cooldown_minutes"?: number | null,"created_at"?: string,"ends_at"?: string,"equipment_id"?: string,"estimated_duration_minutes"?: number,"expected_free_at"?: string | null,"failure_notes"?: string | null,"failure_reason"?: string | null,"file_info"?: Json | null,"id"?: string,"material_id"?: string | null,"notes"?: string | null,"pending_warned_at"?: string | null,"pickup_location"?: string | null,"print_minutes"?: number | null,"profile_id"?: string,"project_id"?: string | null,"project_name"?: string,"rejected_at"?: string | null,"rejected_by"?: string | null,"rejected_reason"?: string | null,"release_kind"?: string | null,"released_at"?: string | null,"released_by"?: string | null,"reminded_at"?: string | null,"result_confirmed_at"?: string | null,"retry_of"?: string | null,"return_reminded_at"?: string | null,"setup_minutes"?: number | null,"spool_id"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["booking_status"],"task_id"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -140,6 +140,12 @@ isOneToOne: false
       columns: ["spool_id"]
 isOneToOne: false
       referencedRelation: "material_spools"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "equipment_bookings_task_id_fkey"
+      columns: ["task_id"]
+isOneToOne: false
+      referencedRelation: "project_tasks"
       referencedColumns: ["id"]
     }
                   ]
@@ -669,17 +675,23 @@ isOneToOne: false
                   ]
                 },"project_task_assignees": {
                   Row: {
-                    "created_at": string,"profile_id": string,"project_id": string,"task_id": string
+                    "assigned_by": string | null,"created_at": string,"profile_id": string,"project_id": string,"task_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"profile_id": string,"project_id": string,"task_id": string
+                    "assigned_by"?: string | null,"created_at"?: string,"profile_id": string,"project_id": string,"task_id": string
                   }
                   Update: {
-                    "created_at"?: string,"profile_id"?: string,"project_id"?: string,"task_id"?: string
+                    "assigned_by"?: string | null,"created_at"?: string,"profile_id"?: string,"project_id"?: string,"task_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "project_task_assignees_assigned_by_fkey"
+      columns: ["assigned_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "project_task_assignees_member_fkey"
       columns: ["project_id","profile_id"]
 isOneToOne: false
@@ -693,6 +705,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     },{
       foreignKeyName: "project_task_assignees_task_fkey"
+      columns: ["task_id","project_id"]
+isOneToOne: false
+      referencedRelation: "project_tasks"
+      referencedColumns: ["id","project_id"]
+    }
+                  ]
+                },"project_task_attachments": {
+                  Row: {
+                    "created_at": string,"created_by": string,"id": string,"kind": string,"project_id": string,"storage_path": string | null,"task_id": string,"title": string | null,"url": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string,"id"?: string,"kind": string,"project_id": string,"storage_path"?: string | null,"task_id": string,"title"?: string | null,"url"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"id"?: string,"kind"?: string,"project_id"?: string,"storage_path"?: string | null,"task_id"?: string,"title"?: string | null,"url"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "project_task_attachments_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "project_task_attachments_task_fkey"
       columns: ["task_id","project_id"]
 isOneToOne: false
       referencedRelation: "project_tasks"
@@ -825,14 +863,14 @@ isOneToOne: false
                   ]
                 },"purchase_requests": {
                   Row: {
-                    "actual_amount": number | null,"created_at": string,"decided_at": string | null,"decided_by": string | null,"delivered_at": string | null,"equipment_id": string | null,"estimated_amount": number,"for_maintenance": boolean,"funding_category": Database["public"]['Enums']["project_funding_category"] | null,"id": string,"item": string,"maintenance_request_id": string | null,"notes": string | null,"project_id": string | null,"purchased_at": string | null,"quantity": number,"rejected_reason": string | null,"requested_by": string | null,"status": Database["public"]['Enums']["purchase_status"],"updated_at": string,"urgency": Database["public"]['Enums']["purchase_urgency"],"url": string | null
+                    "actual_amount": number | null,"created_at": string,"decided_at": string | null,"decided_by": string | null,"delivered_at": string | null,"equipment_id": string | null,"estimated_amount": number,"for_maintenance": boolean,"funding_category": Database["public"]['Enums']["project_funding_category"] | null,"id": string,"item": string,"maintenance_request_id": string | null,"notes": string | null,"project_id": string | null,"purchased_at": string | null,"quantity": number,"rejected_reason": string | null,"requested_by": string | null,"status": Database["public"]['Enums']["purchase_status"],"task_id": string | null,"updated_at": string,"urgency": Database["public"]['Enums']["purchase_urgency"],"url": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "actual_amount"?: number | null,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"delivered_at"?: string | null,"equipment_id"?: string | null,"estimated_amount": number,"for_maintenance"?: boolean,"funding_category"?: Database["public"]['Enums']["project_funding_category"] | null,"id"?: string,"item": string,"maintenance_request_id"?: string | null,"notes"?: string | null,"project_id"?: string | null,"purchased_at"?: string | null,"quantity"?: number,"rejected_reason"?: string | null,"requested_by"?: string | null,"status"?: Database["public"]['Enums']["purchase_status"],"updated_at"?: string,"urgency"?: Database["public"]['Enums']["purchase_urgency"],"url"?: string | null
+                    "actual_amount"?: number | null,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"delivered_at"?: string | null,"equipment_id"?: string | null,"estimated_amount": number,"for_maintenance"?: boolean,"funding_category"?: Database["public"]['Enums']["project_funding_category"] | null,"id"?: string,"item": string,"maintenance_request_id"?: string | null,"notes"?: string | null,"project_id"?: string | null,"purchased_at"?: string | null,"quantity"?: number,"rejected_reason"?: string | null,"requested_by"?: string | null,"status"?: Database["public"]['Enums']["purchase_status"],"task_id"?: string | null,"updated_at"?: string,"urgency"?: Database["public"]['Enums']["purchase_urgency"],"url"?: string | null
                   }
                   Update: {
-                    "actual_amount"?: number | null,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"delivered_at"?: string | null,"equipment_id"?: string | null,"estimated_amount"?: number,"for_maintenance"?: boolean,"funding_category"?: Database["public"]['Enums']["project_funding_category"] | null,"id"?: string,"item"?: string,"maintenance_request_id"?: string | null,"notes"?: string | null,"project_id"?: string | null,"purchased_at"?: string | null,"quantity"?: number,"rejected_reason"?: string | null,"requested_by"?: string | null,"status"?: Database["public"]['Enums']["purchase_status"],"updated_at"?: string,"urgency"?: Database["public"]['Enums']["purchase_urgency"],"url"?: string | null
+                    "actual_amount"?: number | null,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"delivered_at"?: string | null,"equipment_id"?: string | null,"estimated_amount"?: number,"for_maintenance"?: boolean,"funding_category"?: Database["public"]['Enums']["project_funding_category"] | null,"id"?: string,"item"?: string,"maintenance_request_id"?: string | null,"notes"?: string | null,"project_id"?: string | null,"purchased_at"?: string | null,"quantity"?: number,"rejected_reason"?: string | null,"requested_by"?: string | null,"status"?: Database["public"]['Enums']["purchase_status"],"task_id"?: string | null,"updated_at"?: string,"urgency"?: Database["public"]['Enums']["purchase_urgency"],"url"?: string | null
                   }
                   Relationships: [
                     {
@@ -864,6 +902,12 @@ isOneToOne: false
       columns: ["requested_by"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "purchase_requests_task_id_fkey"
+      columns: ["task_id"]
+isOneToOne: false
+      referencedRelation: "project_tasks"
       referencedColumns: ["id"]
     }
                   ]
@@ -972,6 +1016,7 @@ isOneToOne: false
 "spool_id": string | null,
 "starts_at": string,
 "status": Database["public"]['Enums']["booking_status"],
+"task_id": string | null,
 "updated_at": string
             }
                           SetofOptions: {
@@ -1064,6 +1109,7 @@ isOneToOne: false
 "spool_id": string | null,
 "starts_at": string,
 "status": Database["public"]['Enums']["booking_status"],
+"task_id": string | null,
 "updated_at": string
             }
                           SetofOptions: {
@@ -1184,6 +1230,7 @@ isOneToOne: false
 "spool_id": string | null,
 "starts_at": string,
 "status": Database["public"]['Enums']["booking_status"],
+"task_id": string | null,
 "updated_at": string
             }
                           SetofOptions: {
@@ -1254,6 +1301,7 @@ isOneToOne: false
 "spool_id": string | null,
 "starts_at": string,
 "status": Database["public"]['Enums']["booking_status"],
+"task_id": string | null,
 "updated_at": string
             }
                           SetofOptions: {
@@ -1315,6 +1363,7 @@ isOneToOne: false
 "spool_id": string | null,
 "starts_at": string,
 "status": Database["public"]['Enums']["booking_status"],
+"task_id": string | null,
 "updated_at": string
             }
                           SetofOptions: {
@@ -1371,6 +1420,7 @@ isOneToOne: false
 "spool_id": string | null,
 "starts_at": string,
 "status": Database["public"]['Enums']["booking_status"],
+"task_id": string | null,
 "updated_at": string
             }
                           SetofOptions: {
@@ -1421,6 +1471,7 @@ isOneToOne: false
 "spool_id": string | null,
 "starts_at": string,
 "status": Database["public"]['Enums']["booking_status"],
+"task_id": string | null,
 "updated_at": string
             }
                           SetofOptions: {
@@ -1529,6 +1580,7 @@ isOneToOne: false
 "spool_id": string | null,
 "starts_at": string,
 "status": Database["public"]['Enums']["booking_status"],
+"task_id": string | null,
 "updated_at": string
             }
                           SetofOptions: {
@@ -1579,6 +1631,7 @@ isOneToOne: false
 "spool_id": string | null,
 "starts_at": string,
 "status": Database["public"]['Enums']["booking_status"],
+"task_id": string | null,
 "updated_at": string
             }
                           SetofOptions: {
@@ -1653,6 +1706,7 @@ isOneToOne: false
 "spool_id": string | null,
 "starts_at": string,
 "status": Database["public"]['Enums']["booking_status"],
+"task_id": string | null,
 "updated_at": string
             }
                           SetofOptions: {
@@ -1661,6 +1715,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"set_booking_task":
+{ Args: { "p_booking_id": string,"p_task_id": string }; Returns: undefined
+                           },
 "set_grant_contract":
 { Args: { "p_grant_id": string,"p_path": string }; Returns: string
                            },
@@ -1764,6 +1821,7 @@ isOneToOne: false
 "rejected_reason": string | null,
 "requested_by": string | null,
 "status": Database["public"]['Enums']["purchase_status"],
+"task_id": string | null,
 "updated_at": string,
 "urgency": Database["public"]['Enums']["purchase_urgency"],
 "url": string | null
@@ -1846,6 +1904,7 @@ isOneToOne: false
 "spool_id": string | null,
 "starts_at": string,
 "status": Database["public"]['Enums']["booking_status"],
+"task_id": string | null,
 "updated_at": string
             }
                           SetofOptions: {
@@ -1999,6 +2058,7 @@ isOneToOne: false
 "rejected_reason": string | null,
 "requested_by": string | null,
 "status": Database["public"]['Enums']["purchase_status"],
+"task_id": string | null,
 "updated_at": string,
 "urgency": Database["public"]['Enums']["purchase_urgency"],
 "url": string | null
@@ -2051,6 +2111,7 @@ isOneToOne: false
 "spool_id": string | null,
 "starts_at": string,
 "status": Database["public"]['Enums']["booking_status"],
+"task_id": string | null,
 "updated_at": string
             }
                           SetofOptions: {

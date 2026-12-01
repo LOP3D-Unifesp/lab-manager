@@ -9,7 +9,7 @@ import {
   Plus,
   X,
 } from "lucide-react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { ReportProblemModal } from "../components/equipamentos/ReportProblemModal";
 import { BookingEquipmentPicker, type EquipmentOption } from "../components/reservas/BookingEquipmentPicker";
@@ -112,6 +112,7 @@ import {
   rejectBooking,
   releaseMachine,
   setBookingFileInfo,
+  setBookingTask,
   setBookingStatus,
   updateBooking,
 } from "../lib/supabaseRepository";
@@ -217,6 +218,11 @@ export function Reservas() {
   const t = useT();
   const [searchParams, setSearchParams] = useSearchParams();
   const reservaDestacadaId = searchParams.get("reserva");
+  const navigate = useNavigate();
+  // Reserva aberta a partir de uma tarefa: o projeto vem da tarefa, a reserva fica ligada a ela e, depois de salvar,
+  // a pessoa volta para a tarefa.
+  const [tarefaLigada, setTarefaLigada] = useState<{ taskId: string; projectId: string; volta: string } | null>(null);
+  const tarefaDoLink = searchParams.get("novaParaTarefa");
   const { labSettings } = useAuth();
   const timezone = labSettings?.timezone || getTimezonePadrao();
   const { currentProfile } = useCurrentProfile();
@@ -333,6 +339,22 @@ export function Reservas() {
     window.setTimeout(() => document.getElementById(`reserva-${reservaDestacadaId}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 100);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reservaDestacadaId, bookings]);
+
+  // Link da tarefa (/reservas?novaParaTarefa=<tarefa>&projeto=<projeto>&volta=<endereço>): abre a reserva nova, com o
+  // projeto da tarefa e ligada a ela. O endereço de volta só vale dentro do site.
+  useEffect(() => {
+    if (!tarefaDoLink || !currentProfile || equipmentList.length === 0 || projects.length === 0) return;
+    const projectId = searchParams.get("projeto") ?? "";
+    const volta = searchParams.get("volta") ?? "";
+    const next = new URLSearchParams(searchParams);
+    ["novaParaTarefa", "projeto", "volta"].forEach((chave) => next.delete(chave));
+    setSearchParams(next, { replace: true });
+    if (!projects.some((projeto) => projeto.id === projectId && isProjectOpen(projeto.status))) return;
+    abrirModal();
+    setNovaReserva((reserva) => ({ ...reserva, project_id: projectId }));
+    setTarefaLigada({ taskId: tarefaDoLink, projectId, volta: volta.startsWith("/") && !volta.startsWith("//") ? volta : `/projetos/${projectId}` });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tarefaDoLink, currentProfile, equipmentList.length, projects.length]);
 
   function limparReservaDestacada() {
     if (reservaDestacadaId) {
@@ -598,6 +620,7 @@ export function Reservas() {
   }
 
   function fecharModal() {
+    setTarefaLigada(null);
     setModalAberto(false);
     setReservaEmEdicao(null);
     setRefazendo(null);
@@ -637,17 +660,17 @@ export function Reservas() {
     if (typeId && escolhido && escolhido.type_id !== typeId) setNovaReserva((reserva) => ({ ...reserva, equipment_id: "" }));
   }
 
-  function selecionarImpressora(equipment: Equipment) {
+  function selecionarImpressora(equipment: Equipment, projeto: Project3mf | null = arquivo, indice = mesa) {
     setErro("");
     setNovaReserva((reserva) => {
       const aceita = !reserva.material_id || !equipmentUsesMaterial(equipment) || equipmentAcceptsMaterial(equipmentMaterials, equipment.id, reserva.material_id);
       // O material e o rolo escolhidos antes não servem para o equipamento novo.
       // Com um arquivo fatiado lido e sem material escolhido, o material do arquivo entra se só um dos da máquina combina.
       const doArquivo =
-        arquivo && !reserva.material_id
+        projeto && !reserva.material_id
           ? matchMaterialByType(
               materiaisAtivos.filter((material) => equipmentAcceptsMaterial(equipmentMaterials, equipment.id, material.id)),
-              arquivo.plates.find((item) => item.index === mesa)?.filaments[0]?.type,
+              projeto.plates.find((item) => item.index === indice)?.filaments[0]?.type,
             )
           : null;
       return {
@@ -764,6 +787,9 @@ export function Reservas() {
           for (const plano of planos) {
             const criada = await createBooking({ ...bookingParams, startsAt: comeco, durationMinutes: plano.total!, time: plano.tempo });
             feitas += 1;
+            if (tarefaLigada) await setBookingTask(criada.id, tarefaLigada.taskId).catch(() => {
+              semLigacao = true;
+            });
             await setBookingFileInfo(criada.id, toBookingFileInfo(arquivo, plano.plate)).catch(() => undefined);
             comeco = criada.ends_at;
           }
@@ -776,6 +802,11 @@ export function Reservas() {
         }
       } else {
         const criada = await createBooking(bookingParams);
+        if (tarefaLigada) {
+          await setBookingTask(criada.id, tarefaLigada.taskId).catch(() => {
+            semLigacao = true;
+          });
+        }
         if (arquivo) {
           const plate = arquivo.plates.find((item) => item.index === mesa);
           if (plate) await setBookingFileInfo(criada.id, toBookingFileInfo(arquivo, plate)).catch(() => undefined);
@@ -789,8 +820,10 @@ export function Reservas() {
       }
       setDataAgenda(novaReserva.reservation_date);
       await carregarDados();
+      const voltarPara = tarefaLigada && !semLigacao ? tarefaLigada.volta : null;
       fecharModal();
       if (semLigacao) setErro(t("failure.retryNotLinked"));
+      if (voltarPara) navigate(voltarPara);
     } catch (error) {
       setErro(getMensagemErroReserva(error));
     } finally {
@@ -942,6 +975,11 @@ export function Reservas() {
       avisosDoArquivo.push(t("file.warnMachine", { model: arquivo.printerModel }));
     }
     if (mesasDoArquivo.some((item) => item.printMinutes > 24 * 60)) avisosDoArquivo.push(t("file.warnTooLong"));
+    // A máquina já está escolhida e o material do arquivo não foi achado entre os cadastrados para ela.
+    const tipoDoArquivo = mesasDoArquivo[0]?.filaments[0]?.type;
+    if (equipamentoEscolhido && equipmentUsesMaterial(equipamentoEscolhido) && tipoDoArquivo && !novaReserva.material_id) {
+      avisosDoArquivo.push(t("file.warnMaterial", { type: tipoDoArquivo }));
+    }
     const roloEscolhido = rolosDisponiveis.find((item) => item.id === novaReserva.spool_id);
     const pesoTotal = mesasDoArquivo.reduce((soma, item) => soma + (item.weightGrams ?? 0), 0);
     if (roloEscolhido && pesoTotal > 0 && roloEscolhido.current_amount < pesoTotal) {
@@ -1195,6 +1233,7 @@ export function Reservas() {
                 <select
                   className={campoClassName}
                   required
+                  disabled={Boolean(tarefaLigada)}
                   value={novaReserva.project_id}
                   onChange={(event) => setNovaReserva((reserva) => ({ ...reserva, project_id: event.target.value, spool_id: "" }))}
                 >
@@ -1207,6 +1246,7 @@ export function Reservas() {
                     </option>
                   ))}
                 </select>
+                {tarefaLigada ? <span className="text-sm font-normal text-muted">{t("linked.linkedNote")}</span> : null}
                 {projetosDisponiveis.length === 0 ? (
                   <span className="text-sm font-normal text-muted">{t("bookings.noProjectHint")}</span>
                 ) : null}
@@ -1227,6 +1267,11 @@ export function Reservas() {
                   const tipoImpressora = equipmentList.find((item) => equipmentUsesMaterial(item) && item.status === "active")?.type_id;
                   if (tipoImpressora && !equipamentoEscolhido) setTipoDoFormulario(tipoImpressora);
                   aplicarMesa(projeto, projeto.plates[0].index);
+                  // Só uma impressora combina com o arquivo (e nenhuma foi escolhida): ela já vem marcada, com o material do arquivo.
+                  if (!equipamentoEscolhido) {
+                    const combinam = equipmentList.filter((item) => item.status === "active" && equipmentUsesMaterial(item) && matchesPrinterModel(item, projeto.printerModel));
+                    if (combinam.length === 1) selecionarImpressora(combinam[0], projeto, projeto.plates[0].index);
+                  }
                 }}
                 onClear={() => {
                   setArquivo(null);

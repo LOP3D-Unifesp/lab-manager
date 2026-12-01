@@ -13,6 +13,8 @@ import { countPendingTasks, toLocalDate,
   taskPriorityOptions,
   getProjectColor,
   getTaskAssigneeOptions,
+  getTaskAssignerOptions,
+  getTaskCreatorOptions,
   formatProjectPeriod,
   getFundingTotal,
   getProjectErrorMessage,
@@ -129,10 +131,12 @@ function task(overrides: Partial<ProjectTask>): ProjectTask {
     position: 0,
     due_on: null,
     created_by: "u",
+    created_by_name: null,
     assignees: [],
     archived_at: null,
     checklist: [],
     comment_count: 0,
+    attachment_count: 0,
     created_at: "2026-01-01T00:00:00Z",
     completed_at: null,
     work_seconds: 0,
@@ -348,5 +352,29 @@ describe("ordem manual de cada pessoa", () => {
   it("com filtro ligado, reordena só entre os cartões visíveis", () => {
     const visible = board.filter((t) => t.id !== "b");
     expect(getScreenColumnOrders(board, visible, {}, "urgency").todo).toEqual(["c", "b", "a"]);
+  });
+});
+
+describe("filtros por autoria", () => {
+  const tasks = [
+    task({ id: "1", created_by: "ana", created_by_name: "Ana", assignees: [{ profile_id: "bia", full_name: "Bia", avatar_url: null, assigned_by: "ana", assigned_by_name: "Ana" }] }),
+    task({ id: "2", created_by: "caio", created_by_name: "Caio", assignees: [{ profile_id: "bia", full_name: "Bia", avatar_url: null, assigned_by: null, assigned_by_name: null }] }),
+  ];
+  const hoje = "2026-12-01";
+
+  it("filtra por quem criou, inclusive 'eu'", () => {
+    expect(filterTasks(tasks, { ...emptyTaskFilters, createdBy: "caio" }, "x", hoje).map((item) => item.id)).toEqual(["2"]);
+    expect(filterTasks(tasks, { ...emptyTaskFilters, createdBy: "me" }, "ana", hoje).map((item) => item.id)).toEqual(["1"]);
+  });
+
+  it("filtra por quem atribuiu; atribuição sem registro não aparece", () => {
+    expect(filterTasks(tasks, { ...emptyTaskFilters, assignedBy: "ana" }, "x", hoje).map((item) => item.id)).toEqual(["1"]);
+    expect(filterTasks(tasks, { ...emptyTaskFilters, assignedBy: "me" }, null, hoje)).toEqual([]);
+  });
+
+  it("lista só as pessoas conhecidas nas opções", () => {
+    expect(getTaskCreatorOptions(tasks).map((item) => item.full_name)).toEqual(["Ana", "Caio"]);
+    expect(getTaskAssignerOptions(tasks).map((item) => item.full_name)).toEqual(["Ana"]);
+    expect(hasActiveTaskFilters({ ...emptyTaskFilters, createdBy: "ana" })).toBe(true);
   });
 });

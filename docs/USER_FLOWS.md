@@ -558,6 +558,13 @@ A reserva própria é cancelada, permanece no histórico e deixa de bloquear o h
 - O item digitado no campo de novo item entra no checklist ao apertar Enter ou ao sair do campo.
 - Todas as janelas fecham ao clicar fora, no X ou no Esc. Havendo algo preenchido e não salvo, a janela pergunta antes (continuar editando ou descartar; na tarefa, também salvar). O botão **Cancelar** descarta direto.
 
+### Fluxo 13d - Autoria, anexos, reservas e compras da tarefa
+
+- A tarefa mostra **Criada por** e, em cada responsável, **atribuída por** (atribuições antigas dizem que não há registro). Os quadros geral e de projeto têm os filtros **Criada por** e **Atribuída por**.
+- Abas da tarefa: **Anexos** (imagens no visualizador das sugestões, PDFs na janela do termo de outorga e links, com contador), **Reservas** e **Compras**. Remove um anexo quem o enviou, quem criou a tarefa ou a coordenação.
+- **Reservar equipamento** e **Pedir compra** abrem o formulário de sempre com o projeto da tarefa travado; a reserva ou o pedido fica ligado à tarefa, aparece na aba com o status e, ao salvar, a pessoa volta à tarefa. Projeto encerrado não aceita novos.
+- **Copiar link da tarefa** gera um endereço que abre direto nela; os avisos de tarefa (atribuição, andamento, timer) também abrem a própria tarefa.
+
 ### Fluxo 13c - Comentar numa tarefa
 
 - A janela de uma tarefa já criada tem as abas **Detalhes**, **Comentários** e **Tempo** (total, por pessoa e sessões). As sessões aparecem por dia, com o total do dia: cada linha junta o que a pessoa contou sem parar, e tocar nela mostra os trechos; "pausada no limite" marca a que terminou pelo limite; as de menos de um minuto ficam recolhidas, mas contam no total. **Salvar** vale para a janela toda.

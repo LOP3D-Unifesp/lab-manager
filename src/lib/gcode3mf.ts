@@ -155,6 +155,9 @@ export function toBookingFileInfo(project: Project3mf, plate: PlateInfo): Bookin
 export function matchMaterialByType<T extends { id: string; name: string }>(materials: T[], type: string | undefined) {
   const wanted = (type ?? "").trim().toLowerCase();
   if (!wanted) return null;
+  // Nome idêntico ao do arquivo ("PLA") vale mais que os que só o contêm ("PLA Premium", "PLA Matte").
+  const exact = materials.filter((material) => material.name.trim().toLowerCase() === wanted);
+  if (exact.length === 1) return exact[0];
   const found = materials.filter((material) => material.name.toLowerCase().includes(wanted));
   return found.length === 1 ? found[0] : null;
 }

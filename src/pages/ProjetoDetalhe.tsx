@@ -11,7 +11,7 @@ import { SpoolCard } from "../components/inventario/SpoolCard";
 import { MembersEditor } from "../components/projetos/MembersEditor";
 import { ProjectFormModal } from "../components/projetos/ProjectFormModal";
 import { TaskFilterBar } from "../components/projetos/TaskFilterBar";
-import { TaskModal, type TaskModalTab } from "../components/projetos/TaskModal";
+import { TaskModal, taskModalTabs, type TaskModalTab } from "../components/projetos/TaskModal";
 import { useTaskBoard } from "../components/projetos/useTaskBoard";
 import { Avatar } from "../components/ui/Avatar";
 import { Button } from "../components/ui/Button";
@@ -28,6 +28,8 @@ import {
   getFundingTotal,
   emptyTaskFilters,
   filterTasks,
+  getTaskAssignerOptions,
+  getTaskCreatorOptions,
   hasActiveTaskFilters,
   getProjectErrorMessage,
   getProjectFundingTotal,
@@ -88,11 +90,15 @@ export function ProjetoDetalhe() {
   // Link de um aviso de comentário: /projetos/<id>?tarefa=<id da tarefa>.
   const [searchParams, setSearchParams] = useSearchParams();
   const tarefaDoLink = searchParams.get("tarefa");
+  // Aba da janela da tarefa: sem "aba" (avisos de comentário, mais antigos) abre nos comentários.
+  const abaDoLink = (searchParams.get("aba") as TaskModalTab | null) ?? "comments";
 
   const carregadorTarefas = useCallback(() => listProjectTasks(id), [id]);
   const quadro = useTaskBoard(carregadorTarefas);
   const tarefas = quadro.tarefas ?? [];
   const carregarTarefas = quadro.recarregar;
+  const criadores = useMemo(() => getTaskCreatorOptions(tarefas), [tarefas]);
+  const atribuidores = useMemo(() => getTaskAssignerOptions(tarefas), [tarefas]);
   const tarefasVisiveis = useMemo(() => {
     const now = new Date();
     const hoje = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
@@ -105,15 +111,16 @@ export function ProjetoDetalhe() {
     const task = quadro.tarefas?.find((item) => item.id === tarefaDoLink);
     if (!task) return;
     setAba("kanban");
-    setTarefaAberta({ task, status: task.status, tab: "comments" });
+    setTarefaAberta({ task, status: task.status, tab: taskModalTabs.includes(abaDoLink) ? abaDoLink : "details" });
     setSearchParams(
       (params) => {
         params.delete("tarefa");
+        params.delete("aba");
         return params;
       },
       { replace: true },
     );
-  }, [tarefaDoLink, quadro.tarefas, setSearchParams]);
+  }, [tarefaDoLink, abaDoLink, quadro.tarefas, setSearchParams]);
 
   const carregar = useCallback(async () => {
     const data = await getProject(id);
@@ -312,7 +319,7 @@ export function ProjetoDetalhe() {
               {t("projects.newTask")}
             </Button>
           </div>
-          <TaskFilterBar sort={quadro.ordem} onSortChange={(nova) => void quadro.mudarOrdem(nova, tarefasVisiveis)} filters={filtrosTarefas} onChange={setFiltrosTarefas} profileId={profile?.id ?? ""} />
+          <TaskFilterBar creators={criadores} assigners={atribuidores} sort={quadro.ordem} onSortChange={(nova) => void quadro.mudarOrdem(nova, tarefasVisiveis)} filters={filtrosTarefas} onChange={setFiltrosTarefas} profileId={profile?.id ?? ""} />
           {quadro.erro ? (
             <p className="rounded-lg border border-danger bg-danger-soft p-3 text-base font-semibold text-danger">{quadro.erro}</p>
           ) : null}
