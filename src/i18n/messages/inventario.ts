@@ -56,6 +56,13 @@ export const inventario = {
   "material.unitGrams": { pt: "gramas (g)", en: "grams (g)", es: "gramos (g)" },
   "material.unitMl": { pt: "mililitros (ml)", en: "milliliters (ml)", es: "mililitros (ml)" },
   "material.description": { pt: "Descrição", en: "Description", es: "Descripción" },
+  "material.cooldown": { pt: "Resfriamento depois da impressão (minutos)", en: "Cooling after the print (minutes)", es: "Enfriamiento después de la impresión (minutos)" },
+  "material.cooldownHint": {
+    pt: "A máquina fica reservada por esse tempo para a peça esfriar e ser retirada. Vem sugerido na reserva, que pode mudá-lo. Zero para materiais sem espera.",
+    en: "The machine stays booked this long so the part can cool and be removed. It is suggested when booking, which can change it. Zero for materials with no wait.",
+    es: "La máquina queda reservada ese tiempo para que la pieza se enfríe y se retire. Se sugiere al reservar, que puede cambiarlo. Cero para materiales sin espera.",
+  },
+  "material.errCooldown": { pt: "Informe o resfriamento em minutos, de 0 a 1440.", en: "Enter the cooling in minutes, from 0 to 1440.", es: "Indica el enfriamiento en minutos, de 0 a 1440." },
   "material.active": { pt: "Material ativo (arquivar tira das novas reservas e compatibilidades)", en: "Active material (archiving removes it from new bookings and compatibilities)", es: "Material activo (archivar lo quita de nuevas reservas y compatibilidades)" },
   "material.save": { pt: "Salvar material", en: "Save material", es: "Guardar material" },
   "material.errName": { pt: "Informe o nome do material.", en: "Enter the material name.", es: "Indica el nombre del material." },

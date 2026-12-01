@@ -91,6 +91,7 @@ export function DayBookingsList(props: Props) {
                 {personName(booking.profile_id)}
                 {booking.material_id ? ` · ${booking.material?.name ?? t("bookings.removedMaterial")}` : ""}
               </p>
+              {booking.pickup_location ? <p className="break-words text-sm text-muted">{t("bookings.pickupAt", { place: booking.pickup_location })}</p> : null}
               {falha ? <p className="break-words text-sm font-semibold text-danger-dark">{falha}</p> : null}
               {booking.retry_of ? <p className="text-sm text-muted">{t("failure.retryNote")}</p> : null}
               {next.length > 0 || podeRefazer || (manages && (reservaPodeSerEditada(booking) || reservaPodeSerCancelada(booking))) ? (

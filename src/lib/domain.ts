@@ -365,6 +365,8 @@ export type Material = {
   name: string;
   description: string | null;
   is_active: boolean;
+  /** Minutos que a máquina fica ocupada depois da impressão, para a peça esfriar; vem sugerido na reserva. */
+  cooldown_minutes: number;
 };
 
 export type EquipmentType = {
@@ -428,6 +430,13 @@ export type EquipmentBooking = {
   failure_notes: string | null;
   /** A reserva que falhou e que esta tenta de novo. */
   retry_of: string | null;
+  /** Tempo de impressão e o resto do tempo ocupado; nulos nas reservas feitas sem o detalhamento. */
+  print_minutes: number | null;
+  setup_minutes: number | null;
+  buffer_minutes: number | null;
+  cooldown_minutes: number | null;
+  /** Onde a peça pronta é deixada para a próxima pessoa. */
+  pickup_location: string | null;
   equipment?: Equipment | null;
   profile?: PublicProfile | null;
   material?: Material | null;
@@ -686,6 +695,59 @@ export function calcularDuracaoMinutos(durationHours: string) {
   }
 
   return duracaoMinutos;
+}
+
+// Tempo de máquina ocupada numa impressora: preparo manual + impressão (do fatiador, já com o preparo da própria máquina)
+// + folga para o erro da previsão + resfriamento, arredondado para meia hora.
+export const PREPARO_PADRAO_MINUTOS = 30;
+export const FOLGA_PADRAO_PERCENTUAL = 10;
+export const IMPRESSAO_MAXIMA_MINUTOS = 24 * 60;
+export const OCUPACAO_MAXIMA_IMPRESSORA_MINUTOS = 48 * 60;
+export const EMPRESTIMO_MAXIMO_MINUTOS = 30 * 24 * 60;
+
+export type TempoOcupado = { print: number; setup: number; buffer: number; cooldown: number };
+
+// 10% da impressão, em múltiplos de 5 minutos, para cima.
+export function sugerirFolga(printMinutes: number) {
+  return printMinutes > 0 ? Math.ceil((printMinutes * FOLGA_PADRAO_PERCENTUAL) / 100 / 5) * 5 : 0;
+}
+
+// "3" horas e "10" minutos; vazio vale zero. Nulo quando não é um tempo possível de uma impressão.
+export function parseTempoDeImpressao(hours: string, minutes: string) {
+  const h = hours.trim() === "" ? 0 : Number(hours);
+  const m = minutes.trim() === "" ? 0 : Number(minutes);
+  if (!Number.isInteger(h) || !Number.isInteger(m) || h < 0 || m < 0 || m > 59) return null;
+  const total = h * 60 + m;
+  return total >= 1 && total <= IMPRESSAO_MAXIMA_MINUTOS ? total : null;
+}
+
+// Total que o banco espera em `estimated_duration_minutes`; nulo se alguma parte for impossível.
+export function calcularTempoOcupado(tempo: TempoOcupado) {
+  const valores = [tempo.print, tempo.setup, tempo.buffer, tempo.cooldown];
+  if (!valores.every((valor) => Number.isInteger(valor) && valor >= 0 && valor <= 1440)) return null;
+  if (tempo.print < 1 || tempo.print > IMPRESSAO_MAXIMA_MINUTOS) return null;
+  const total = Math.ceil(valores.reduce((soma, valor) => soma + valor, 0) / 30) * 30;
+  return total <= OCUPACAO_MAXIMA_IMPRESSORA_MINUTOS ? total : null;
+}
+
+// Empréstimo de vários dias: da retirada à devolução, para cima em meias horas, até 30 dias.
+export function calcularDuracaoEmprestimo(inicio: Date, devolucao: Date) {
+  const minutos = Math.ceil((devolucao.getTime() - inicio.getTime()) / 60000 / 30) * 30;
+  return minutos >= 30 && minutos <= EMPRESTIMO_MAXIMO_MINUTOS ? minutos : null;
+}
+
+// 45 min, 2h, 1h30.
+export function formatarMinutos(minutos: number) {
+  const horas = Math.floor(minutos / 60);
+  const resto = minutos % 60;
+  if (horas === 0) return `${resto} min`;
+  return resto === 0 ? `${horas}h` : `${horas}h${String(resto).padStart(2, "0")}`;
+}
+
+// O detalhamento gravado na reserva; nulo nas feitas antes dele.
+export function getTempoOcupadoDaReserva(reserva: Pick<EquipmentBooking, "print_minutes" | "setup_minutes" | "buffer_minutes" | "cooldown_minutes">): TempoOcupado | null {
+  if (reserva.print_minutes === null || reserva.print_minutes === undefined) return null;
+  return { print: reserva.print_minutes, setup: reserva.setup_minutes ?? 0, buffer: reserva.buffer_minutes ?? 0, cooldown: reserva.cooldown_minutes ?? 0 };
 }
 
 export function reservaBloqueiaHorario(reserva: EquipmentBooking) {

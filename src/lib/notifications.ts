@@ -8,6 +8,8 @@ export type NotificationType =
   | "booking_rejected"
   | "booking_cancelled"
   | "booking_failed"
+  | "booking_reminder"
+  | "booking_return"
   | "request_new"
   | "request_resolved"
   | "request_status"
@@ -68,6 +70,8 @@ const GROUP_BY_TYPE: Record<NotificationType, NotificationGroup> = {
   booking_rejected: "bookings",
   booking_cancelled: "bookings",
   booking_failed: "bookings",
+  booking_reminder: "bookings",
+  booking_return: "bookings",
   request_new: "requests",
   request_resolved: "requests",
   request_status: "requests",
@@ -118,6 +122,10 @@ export function describeNotification(notification: Pick<AppNotification, "type" 
         reason: [known ? t(`failureReason.${known}`) : null, text(params, "reason")].filter(Boolean).join(" · ") || null,
       };
     }
+    case "booking_reminder":
+      return { title: t("notif.bookingReminder"), detail: where, reason: null };
+    case "booking_return":
+      return { title: t("notif.bookingReturn"), detail: where, reason: null };
     case "request_new":
       return {
         title: params.urgency === "urgent" ? t("notif.requestUrgent") : t("notif.requestNew"),

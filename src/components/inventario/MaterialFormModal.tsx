@@ -26,6 +26,7 @@ export function MaterialFormModal({ material, onClose, onSaved }: MaterialFormMo
   const [category, setCategory] = useState<MaterialCategory>(material?.category ?? "filament");
   const [unit, setUnit] = useState<MaterialUnit>(material?.unit ?? "g");
   const [active, setActive] = useState(material?.is_active ?? true);
+  const [cooldown, setCooldown] = useState(String(material?.cooldown_minutes ?? 0));
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
 
@@ -42,7 +43,12 @@ export function MaterialFormModal({ material, onClose, onSaved }: MaterialFormMo
       setErro(t("material.errName"));
       return;
     }
-    const input = { name: trimmed, description: description.trim() || null, category, unit };
+    const cooldownMinutes = cooldown.trim() === "" ? 0 : Number(cooldown);
+    if (!Number.isInteger(cooldownMinutes) || cooldownMinutes < 0 || cooldownMinutes > 1440) {
+      setErro(t("material.errCooldown"));
+      return;
+    }
+    const input = { name: trimmed, description: description.trim() || null, category, unit, cooldown_minutes: cooldownMinutes };
     try {
       setSalvando(true);
       setErro("");
@@ -86,6 +92,11 @@ export function MaterialFormModal({ material, onClose, onSaved }: MaterialFormMo
             </select>
           </label>
         </div>
+        <label className="grid gap-2 text-base font-semibold text-text">
+          {t("material.cooldown")}
+          <input className={inputClassName} inputMode="numeric" min={0} max={1440} step={5} type="number" value={cooldown} onChange={(e) => setCooldown(e.target.value)} />
+          <span className="text-sm font-normal text-muted">{t("material.cooldownHint")}</span>
+        </label>
         <label className="grid gap-2 text-base font-semibold text-text">
           {t("material.description")}
           <textarea className={`${inputClassName} min-h-20 py-3`} value={description} onChange={(e) => setDescription(e.target.value)} />

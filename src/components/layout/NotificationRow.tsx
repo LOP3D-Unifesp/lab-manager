@@ -11,6 +11,8 @@ const ICONS: Record<NotificationType, LucideIcon> = {
   booking_rejected: XCircle,
   booking_cancelled: XCircle,
   booking_failed: XCircle,
+  booking_reminder: Timer,
+  booking_return: CalendarCheck,
   request_new: Wrench,
   request_resolved: CheckCircle2,
   request_status: Wrench,

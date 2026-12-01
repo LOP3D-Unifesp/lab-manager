@@ -741,6 +741,8 @@ Quem reservou ou a coordenação.
 **Regras de negócio:**
 - As transições permitidas são `Aprovada → Em andamento → Concluída` ou `Falhou`.
 - A tela **Reservas** mostra uma **linha do tempo** do dia (um equipamento por linha) e a lista das reservas da data. As setas ao lado da data voltam ou avançam um dia, e **Hoje** volta para a data atual. Clicar num horário livre abre a nova reserva já com equipamento, data e início; no horário em curso, a reserva começa **agora** (próximo múltiplo de 5 minutos). Equipamento fora de operação aparece ocupado de hoje em diante, e o que está aguardando finalização fica ocupado até agora.
+- Acima da linha do tempo, os filtros **Tipo**, **Equipamento** e **Projeto** ficam na URL (`?tipo=`, `?equipamento=`, `?projeto=`). Tipo e equipamento escondem as linhas que não interessam e também filtram **Em andamento** e a lista do dia. O projeto **destaca** as reservas dele na linha do tempo e esmaece as demais (esconder faria uma máquina ocupada parecer livre); a lista e **Em andamento** mostram só as dele. **Aprovações pendentes** não são filtradas. **Limpar filtros** volta ao normal.
+- Clicar numa reserva em **Em andamento** a destaca na linha do tempo, mudando para o dia dela se preciso.
 - Reservas **Concluídas** ou com **Falha** continuam na linha do tempo, apagadas, mas não impedem uma nova reserva no mesmo horário.
 - Tudo que está **Em andamento**, de qualquer data, aparece no topo de **Reservas**. Passado o horário, fica **Aguardando finalização** até quem reservou ou a coordenação marcar **Concluída** ou **Falhou**; o sistema não encerra sozinho.
 - Os cartões de reserva começam pelo projeto, com o ponto da cor dele (a mesma das tarefas), repetido na linha do tempo. Nos blocos, azul é reserva de pé, amarelo tracejado ainda espera aprovação ou finalização, cinza foi concluída, vermelho claro falhou e cinza listrado é equipamento indisponível. **Concluir** e **Aprovar** têm destaque; **Falhou** e **Negar** ficam discretos.
@@ -753,6 +755,12 @@ Quem reservou ou a coordenação.
 - **Falhou** pergunta o que aconteceu (**Problema na impressão**, **Problema na máquina** ou **Não sei**), aceita observação e, se a reserva usa um item do estoque, o material gasto. O motivo aparece no cartão e no histórico, e a coordenação é avisada (a pessoa também, quando outra registra).
 - Problema na impressão: quem reservou pode **Reimprimir** (reserva preenchida, começando agora; dá para trocar de máquina). Problema na máquina: **Abrir chamado** já com o equipamento e o texto, e **Remarcar em outra máquina**. O botão **Reimprimir** continua no cartão da falha até existir uma nova tentativa, que fica ligada à reserva que falhou.
 - Falha não estende reserva: a que falhou fica no histórico e a nova tentativa é outra reserva.
+**Reservar:**
+- O formulário segue a ordem **Projeto**, **Equipamento** (com filtro por tipo), **Material e item do estoque** (só quando o equipamento usa material, e só os que ele aceita) e **data, início e tempo**.
+- Impressora: informa o **tempo de impressão** do fatiador (horas e minutos, até 24h). O sistema soma **30 min de preparo**, **folga** (10% da impressão) e o **resfriamento do material** e mostra "Máquina ocupada por 1h30", arredondado para meia hora. Os três valores podem ser ajustados. Há ainda **Onde deixar a peça** (opcional) e o aviso "chegue com o arquivo fatiado", repetido por notificação 1 hora antes.
+- Outros equipamentos: duração em horas ou **Mais de um dia** (viagem, evento) com data e hora de devolução, até 30 dias, com lembrete perto da devolução.
+- O resfriamento é cadastrado no **material** (Inventário). Nos indicadores, as horas de uso de uma impressora contam só o tempo de impressão.
+
 - Equipamentos que não imprimem (scanner, computador, cortadora): os botões são **Devolver** e **Deu problema**, sem "Problema na impressão", material nem **Reimprimir**; o resto (motivo, chamado, remarcar) é igual.
 
 **Quando demora:**

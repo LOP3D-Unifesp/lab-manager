@@ -108,6 +108,8 @@ describe("describeNotification", () => {
 
   it("inclui o motivo da recusa", () => {
     expect(describeNotification({ type: "booking_rejected", params: { project: "TCC", equipment: "Bambu", reason: "manutenção" } }).reason).toBe("manutenção");
+    expect(describeNotification({ type: "booking_reminder", params: { project: "TCC", equipment: "Bambu" } })).toEqual({ title: "Leve o arquivo fatiado", detail: "TCC · Bambu", reason: null });
+    expect(describeNotification({ type: "booking_return", params: { project: "TCC", equipment: "iPhone" } }).title).toBe("Hora de devolver");
     expect(describeNotification({ type: "booking_failed", params: { project: "TCC", equipment: "Bambu", failure: "machine", reason: "bico" } }).reason).toBe(
       "Problema no equipamento · bico",
     );

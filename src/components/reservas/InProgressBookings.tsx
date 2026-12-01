@@ -74,6 +74,7 @@ export function InProgressBookings({ bookings, canExtend, canManage, disabled, e
                     {t(waiting ? "bookings.endedAt" : "bookings.endsAt", { time: formatDateTime(booking.ends_at) })}
                   </span>
                 </p>
+                {booking.pickup_location ? <p className="break-words text-sm text-muted">{t("bookings.pickupAt", { place: booking.pickup_location })}</p> : null}
               </div>
               {canManage(booking) ? (
                 <div className="flex flex-wrap items-center justify-end gap-2">

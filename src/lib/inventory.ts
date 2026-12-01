@@ -22,6 +22,8 @@ export type CatalogMaterial = {
   is_active: boolean;
   category: MaterialCategory;
   unit: MaterialUnit;
+  /** Minutos de espera depois da impressão para a peça esfriar. */
+  cooldown_minutes: number;
 };
 
 export type SpoolStatus = "sealed" | "in_use" | "empty" | "discarded";
