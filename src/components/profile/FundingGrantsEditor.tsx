@@ -4,17 +4,23 @@ import { useRef, type ReactNode } from "react";
 import { t } from "../../i18n";
 import { formatMoneyField, parseMaskedMoney } from "../../lib/purchases";
 import { emptyGrant, fundingAgencyOptions, type FundingAgency, type FundingGrant } from "../../lib/domain";
-import type { ProjectDirectoryEntry } from "../../lib/projects";
+import { getProjectStatusLabel, isProjectOpen, type ProjectDirectoryEntry } from "../../lib/projects";
 import { Button } from "../ui/Button";
 import { MoneyInput } from "../ui/MoneyInput";
 import { inputClassName } from "../ui/formStyles";
 
+/** Resposta da última tentativa de entrar num projeto, mostrada junto do botão. */
+export type JoinFeedback = { projectId: string; ok: boolean; message: string };
+
 type FundingGrantsEditorProps = {
   value: FundingGrant[];
   onChange: (grants: FundingGrant[]) => void;
-  /** Projetos que podem receber a bolsa (os abertos, mais o já escolhido). */
+  /** Projetos que podem receber a bolsa. */
   projects: ProjectDirectoryEntry[];
   onRequestJoin: (projectId: string) => void;
+  /** Coordenador entra no projeto sem esperar aprovação. */
+  canJoinDirectly: boolean;
+  joinFeedback: JoinFeedback | null;
   joiningProjectId: string | null;
   /** Termos já anexados ({ id da bolsa: caminho }). */
   contracts: Record<string, string>;
@@ -100,10 +106,12 @@ function Field({ children, label }: { children: ReactNode; label: string }) {
 }
 
 export function FundingGrantsEditor({
+  canJoinDirectly,
   contractBusyId,
   contracts,
   dirty,
   disabled,
+  joinFeedback,
   joiningProjectId,
   onChange,
   onOpenContract,
@@ -124,6 +132,8 @@ export function FundingGrantsEditor({
       ) : (
         value.map((grant, index) => {
           const project = projects.find((item) => item.id === grant.project_id);
+          const feedback = project && joinFeedback?.projectId === project.id ? joinFeedback : null;
+          const waiting = project?.my_request_status === "pending" && !canJoinDirectly;
           return (
             <div key={index} className="grid gap-3 rounded-lg border border-border bg-background p-3 sm:p-4">
               <div className="flex items-center justify-between gap-3">
@@ -151,6 +161,7 @@ export function FundingGrantsEditor({
                     {projects.map((item) => (
                       <option key={item.id} value={item.id}>
                         {item.name}
+                        {isProjectOpen(item.status) ? "" : ` · ${getProjectStatusLabel(item.status)}`}
                         {item.is_member ? "" : ` (${t("grants.notMember")})`}
                       </option>
                     ))}
@@ -177,19 +188,33 @@ export function FundingGrantsEditor({
               </div>
 
               {project && !project.is_member ? (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning bg-warning-soft p-3 text-sm text-text">
-                  <span className="min-w-0">{project.my_request_status === "pending" ? t("grants.joinPending") : t("grants.joinHint")}</span>
-                  {project.my_request_status === "pending" ? null : (
-                    <Button
-                      className="min-h-9 px-3 py-2 text-sm"
-                      disabled={disabled || joiningProjectId === project.id}
-                      onClick={() => onRequestJoin(project.id)}
-                      variant="secondary"
-                    >
-                      {t("grants.requestJoin")}
-                    </Button>
-                  )}
+                <div className="grid gap-2 rounded-lg border border-warning bg-warning-soft p-3 text-sm text-text">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <span className="min-w-0">
+                      {waiting ? t("grants.joinPending") : canJoinDirectly ? t("grants.joinHintCoordinator") : t("grants.joinHint")}
+                    </span>
+                    {waiting ? null : (
+                      <Button
+                        className="min-h-11"
+                        disabled={disabled || joiningProjectId === project.id}
+                        onClick={() => onRequestJoin(project.id)}
+                        variant="secondary"
+                      >
+                        {canJoinDirectly ? t("grants.joinNow") : t("grants.requestJoin")}
+                      </Button>
+                    )}
+                  </div>
+                  {feedback && !feedback.ok ? (
+                    <p role="alert" className="font-semibold text-danger-dark">
+                      {feedback.message}
+                    </p>
+                  ) : null}
                 </div>
+              ) : null}
+              {feedback?.ok ? (
+                <p role="status" className="rounded-lg border border-success bg-success-soft p-3 text-sm font-semibold text-success-dark">
+                  {feedback.message}
+                </p>
               ) : null}
 
               {grant.agency === "other" ? (

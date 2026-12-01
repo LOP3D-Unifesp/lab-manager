@@ -50,7 +50,7 @@ fora do MVP e nao possuem tabelas nesta versao.
 | Pedidos de compra | Nao | Nao | Leitura de todos; pedir para os proprios projetos (ou estoque geral) | Leitura, edicao e decisao via RPC |
 | Notificacoes e preferencias | Nao | Nao | Leitura, "lido" e exclusao das proprias; preferencias proprias | Idem (so as proprias) |
 | Assinaturas de push | Nao | Nao | Leitura e exclusao das proprias; registro via RPC | Idem (so as proprias) |
-| Resumo de projetos | Nao | Nao | Leitura de todos (sem financiamento, tarefas nem compras); pedir para entrar | Leitura e decisao dos pedidos |
+| Resumo de projetos | Nao | Nao | Leitura de todos (sem financiamento, tarefas nem compras); pedir para entrar (em qualquer status) | Leitura e decisao dos pedidos; entra direto em qualquer projeto |
 | Pedidos de entrada em projetos | Nao | Nao | Le os proprios e os do projeto em que participa; decide como membro | Leitura e decisao |
 
 As escritas em `availability_slots` são realizadas pela RPC `replace_profile_availability`.

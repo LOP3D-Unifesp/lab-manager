@@ -2,8 +2,9 @@ import { Landmark, Save } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { t } from "../../i18n";
+import { useAuth } from "../../lib/auth";
 import { validateContractFile, validateGrant, type FundingGrant } from "../../lib/domain";
-import type { ProjectDirectoryEntry } from "../../lib/projects";
+import { getProjectErrorMessage, type ProjectDirectoryEntry } from "../../lib/projects";
 import {
   deleteGrantContractFiles,
   getGrantContracts,
@@ -16,7 +17,7 @@ import {
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { ContractViewer } from "./ContractViewer";
-import { FundingGrantsEditor } from "./FundingGrantsEditor";
+import { FundingGrantsEditor, type JoinFeedback } from "./FundingGrantsEditor";
 
 type ProfileGrantsCardProps = {
   profileId: string;
@@ -26,10 +27,14 @@ type ProfileGrantsCardProps = {
   onSaved: () => Promise<void> | void;
 };
 
-const CLOSED_PROJECT_STATUSES = ["completed", "archived"];
-
 // Cartão das bolsas de fomento, com o próprio botão Salvar (não depende do "Salvar" do perfil).
 export function ProfileGrantsCard({ onSaved, profileId, saved }: ProfileGrantsCardProps) {
+  const { profile } = useAuth();
+  const isCoordinator = profile?.role === "coordinator";
+  const [joinFeedback, setJoinFeedback] = useState<JoinFeedback | null>(null);
+  // Recarregar o perfil (ao trocar a foto, por exemplo) cria listas novas com o mesmo conteúdo: o rascunho só é
+  // refeito quando o que está salvo muda de verdade.
+  const savedKey = JSON.stringify(saved);
   const [draft, setDraft] = useState<FundingGrant[]>(saved);
   const [directory, setDirectory] = useState<ProjectDirectoryEntry[]>([]);
   const [joiningProjectId, setJoiningProjectId] = useState<string | null>(null);
@@ -55,7 +60,8 @@ export function ProfileGrantsCard({ onSaved, profileId, saved }: ProfileGrantsCa
     return () => {
       active = false;
     };
-  }, [saved, profileId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savedKey, profileId]);
 
   useEffect(() => {
     let active = true;
@@ -73,13 +79,8 @@ export function ProfileGrantsCard({ onSaved, profileId, saved }: ProfileGrantsCa
 
   const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(saved), [draft, saved]);
 
-  // Projetos abertos, mais os que já estão escolhidos nas bolsas (mesmo que tenham fechado depois).
-  const projects = useMemo(() => {
-    const chosen = new Set(draft.map((grant) => grant.project_id));
-    return directory
-      .filter((project) => !CLOSED_PROJECT_STATUSES.includes(project.status) || chosen.has(project.id))
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }, [directory, draft]);
+  // Todos os projetos, inclusive os encerrados: bolsas antigas também ficam registradas.
+  const projects = useMemo(() => [...directory].sort((a, b) => a.name.localeCompare(b.name)), [directory]);
 
   function change(grants: FundingGrant[]) {
     setDraft(grants);
@@ -89,12 +90,15 @@ export function ProfileGrantsCard({ onSaved, profileId, saved }: ProfileGrantsCa
 
   async function requestJoin(projectId: string) {
     setJoiningProjectId(projectId);
-    setError("");
+    setJoinFeedback(null);
     try {
       await requestProjectJoin(projectId, "");
-      setDirectory((entries) => entries.map((entry) => (entry.id === projectId ? { ...entry, my_request_status: "pending" } : entry)));
-    } catch {
-      setError(t("grants.errJoin"));
+      // O coordenador entra na hora; as demais pessoas ficam com o pedido pendente.
+      const patch: Partial<ProjectDirectoryEntry> = isCoordinator ? { is_member: true } : { my_request_status: "pending" };
+      setDirectory((entries) => entries.map((entry) => (entry.id === projectId ? { ...entry, ...patch } : entry)));
+      if (isCoordinator) setJoinFeedback({ projectId, ok: true, message: t("grants.joined") });
+    } catch (reason) {
+      setJoinFeedback({ projectId, ok: false, message: getProjectErrorMessage(reason) });
     } finally {
       setJoiningProjectId(null);
     }
@@ -201,6 +205,8 @@ export function ProfileGrantsCard({ onSaved, profileId, saved }: ProfileGrantsCa
         joiningProjectId={joiningProjectId}
         onChange={change}
         onRequestJoin={requestJoin}
+        canJoinDirectly={isCoordinator}
+        joinFeedback={joinFeedback}
         projects={projects}
         value={draft}
       />

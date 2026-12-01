@@ -101,6 +101,7 @@ Status do MVP implementado:
 | `20261017_notification_details` | `notifications_enrich`: dados do assunto (descricao, prazo, autor, valor, horario) entram em `params` para o push e o aviso no computador (secao 3.20). |
 | `20261018_task_comments` | `project_task_comments` (comentarios das tarefas, com mencoes) no Realtime e notificacoes `task_comment` e `task_mention` (secao 3.20). |
 | `20261019_task_comment_replies` | `project_task_comments.parent_id` (respostas em um nivel) e avisos de resposta so para a conversa (secao 3.20). |
+| `20261020_project_join_open` | `request_project_join` passa a aceitar projetos concluidos e arquivados, e o coordenador entra direto, sem pedido (secao 3.21). |
 
 Resumo dos objetos que mais mudam o entendimento do schema:
 
@@ -1252,8 +1253,9 @@ projeto decidem. `projects` e `project_members` continuam legiveis so por membro
   (`project_join_status`: `pending`, `approved`, `rejected`, `cancelled`), `decided_by`, `decided_at`. Um pedido
   pendente por pessoa e projeto (indice unico parcial). Leitura: quem pediu, membros e coordenadores; escrita so pelas
   funcoes abaixo.
-- `request_project_join(p_project_id, p_message)` (so projetos `planning`, `active` ou `paused`; erros
-  `already_member`, `request_already_pending`, `project_closed`), `cancel_project_join_request(p_request_id)` e
+- `request_project_join(p_project_id, p_message)` (qualquer status, inclusive `completed` e `archived`; o coordenador
+  entra direto em `project_members` e a funcao devolve nulo; erros `already_member`, `request_already_pending`),
+  `cancel_project_join_request(p_request_id)` e
   `decide_project_join_request(p_request_id, p_approve)` (coordenador ou membro; aprovar insere em `project_members`;
   erros `not_allowed`, `own_request`, `request_not_found`).
 - `list_project_directory(p_project_id)`: resumo (nome, descricao, status, datas, participantes, se a pessoa e membro, o
