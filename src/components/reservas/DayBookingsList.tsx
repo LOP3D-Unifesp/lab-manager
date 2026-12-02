@@ -100,6 +100,7 @@ export function DayBookingsList(props: Props) {
         {expanded ? (
           <div className="grid gap-1 border-t border-border px-3 py-2">
             {booking.material_id ? <p className="break-words text-sm text-muted">{booking.material?.name ?? t("bookings.removedMaterial")}</p> : null}
+            {booking.duration_adjustment_minutes ? <p className="text-sm text-muted">{t("bookings.durationAdjustment", { minutes: booking.duration_adjustment_minutes })}</p> : null}
             {booking.pickup_location ? <p className="break-words text-sm text-muted">{t("bookings.pickupAt", { place: booking.pickup_location })}</p> : null}
             {falha ? <p className="break-words text-sm font-semibold text-danger-dark">{falha}</p> : null}
             {booking.retry_of ? <p className="text-sm text-muted">{t("failure.retryNote")}</p> : null}
