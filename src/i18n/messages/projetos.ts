@@ -19,8 +19,6 @@ export const projetos = {
   "projects.searchByName": { pt: "Buscar por nome", en: "Search by name", es: "Buscar por nombre" },
   "projects.filterStatus": { pt: "Situação", en: "Status", es: "Situación" },
   "projects.currentStatuses": { pt: "Em andamento", en: "Current", es: "En curso" },
-  "projects.suggest": { pt: "Sugerir projeto", en: "Suggest a project", es: "Sugerir proyecto" },
-  "projects.suggestTemplate": { pt: "Sugestão de projeto\n\nNome do projeto: \nTipo (pesquisa, ensino ou extensão): \nDescrição: \nResponsável / orientador: \nPeríodo (início e fim): ", en: "Project suggestion\n\nProject name: \nType (research, teaching or outreach): \nDescription: \nLead / advisor: \nPeriod (start and end): ", es: "Sugerencia de proyecto\n\nNombre del proyecto: \nTipo (investigación, enseñanza o extensión): \nDescripción: \nResponsable / orientador: \nPeríodo (inicio y fin): " },
   "projects.viewMode": { pt: "Modo de exibição", en: "View mode", es: "Modo de vista" },
   "projects.viewCards": { pt: "Cards", en: "Cards", es: "Tarjetas" },
   "projects.viewList": { pt: "Lista", en: "List", es: "Lista" },

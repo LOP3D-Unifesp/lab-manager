@@ -1,8 +1,7 @@
 import { getLocale, localizedName, t } from "../i18n";
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { Lightbulb, Mail, Pencil, Phone, Plus, UserCheck, Users, X } from "lucide-react";
+import { Mail, Pencil, Phone, Plus, UserCheck, Users, X } from "lucide-react";
 
-import { useFeedback } from "../components/feedback/FeedbackProvider";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { Modal } from "../components/ui/Modal";
@@ -34,7 +33,6 @@ function profileTemHabilidade(
 
 export function Habilidades() {
   const { currentProfile } = useCurrentProfile();
-  const { openFeedback } = useFeedback();
   const isCoordinator = currentProfile?.role === "coordinator";
   const [profiles, setProfiles] = useState<PublicProfile[]>([]);
   const [skills, setSkills] = useState<Skill[]>([]);
@@ -200,12 +198,7 @@ export function Habilidades() {
             <Plus className="mr-2 h-5 w-5" aria-hidden="true" />
             {t("skills.new")}
           </Button>
-        ) : (
-          <Button fullWidth variant="secondary" onClick={() => openFeedback({ kind: "suggestion", message: t("skills.suggestTemplate") })}>
-            <Lightbulb className="mr-2 h-5 w-5" aria-hidden="true" />
-            {t("skills.suggest")}
-          </Button>
-        )}
+        ) : undefined}
       />
 
       {erro ? (

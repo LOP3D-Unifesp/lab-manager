@@ -1,7 +1,7 @@
 import { useT } from "../i18n";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { FolderKanban, LayoutGrid, Lightbulb, List, Plus } from "lucide-react";
+import { FolderKanban, LayoutGrid, List, Plus } from "lucide-react";
 
 import { GeneralTasksBoard } from "../components/projetos/GeneralTasksBoard";
 import { ProjectFormModal } from "../components/projetos/ProjectFormModal";
@@ -12,7 +12,6 @@ import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { PageHeader } from "../components/ui/PageHeader";
 import { StatusBadge } from "../components/ui/StatusBadge";
-import { useFeedback } from "../components/feedback/FeedbackProvider";
 import { useAuth } from "../lib/auth";
 import {
   filterProjects,
@@ -81,7 +80,6 @@ const selectClassName =
 export function Projetos() {
   const t = useT();
   const { profile } = useAuth();
-  const { openFeedback } = useFeedback();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const isCoordinator = profile?.role === "coordinator";
@@ -157,11 +155,6 @@ export function Projetos() {
             <Button onClick={() => setModalAberto(true)}>
               <Plus className="mr-2 h-5 w-5" aria-hidden="true" />
               {t("projects.new")}
-            </Button>
-          ) : !isCoordinator ? (
-            <Button variant="secondary" onClick={() => openFeedback({ kind: "suggestion", message: t("projects.suggestTemplate") })}>
-              <Lightbulb className="mr-2 h-5 w-5" aria-hidden="true" />
-              {t("projects.suggest")}
             </Button>
           ) : undefined
         }

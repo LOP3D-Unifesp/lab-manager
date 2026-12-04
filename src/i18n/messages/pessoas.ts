@@ -50,8 +50,6 @@ export const pessoas = {
   "researchers.errDirectDeactivate": { pt: "Inativação direta desativada. Use a administração de usuários.", en: "Direct deactivation is disabled. Use user administration.", es: "Inactivación directa desactivada. Usa la administración de usuarios." },
   "skills.title": { pt: "Habilidades", en: "Skills", es: "Habilidades" },
   "skills.subtitle": { pt: "Habilidades técnicas do laboratório e quem tem cada uma.", en: "Technical skills of the lab and who has each one.", es: "Habilidades técnicas del laboratorio y quién tiene cada una." },
-  "skills.suggest": { pt: "Sugerir habilidade", en: "Suggest a skill", es: "Sugerir habilidad" },
-  "skills.suggestTemplate": { pt: "Sugestão de habilidade\n\nNome da habilidade: \nDescrição (o que a pessoa sabe fazer): ", en: "Skill suggestion\n\nSkill name: \nDescription (what the person can do): ", es: "Sugerencia de habilidad\n\nNombre de la habilidad: \nDescripción (qué sabe hacer la persona): " },
   "skills.new": { pt: "Nova habilidade", en: "New skill", es: "Nueva habilidad" },
   "skills.edit": { pt: "Editar habilidade", en: "Edit skill", es: "Editar habilidad" },
   "skills.peopleCount_one": { pt: "{count} pessoa", en: "{count} person", es: "{count} persona" },

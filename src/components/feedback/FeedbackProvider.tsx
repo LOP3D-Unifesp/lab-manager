@@ -19,10 +19,7 @@ import { Modal } from "../ui/Modal";
 
 export const FEEDBACK_CHANGED_EVENT = "feedback-changed";
 
-/** Abre o formulário já com o tipo e o texto-modelo (ex.: sugerir um projeto ou uma habilidade). */
-export type FeedbackPreset = { kind: FeedbackKind; message: string };
-
-type FeedbackContextValue = { openFeedback: (preset?: FeedbackPreset) => void };
+type FeedbackContextValue = { openFeedback: () => void };
 
 const FeedbackContext = createContext<FeedbackContextValue>({ openFeedback: () => undefined });
 
@@ -30,9 +27,9 @@ export function useFeedback() {
   return useContext(FeedbackContext);
 }
 
-function FeedbackModal({ onClose, pagePath, preset }: { onClose: () => void; pagePath: string; preset: FeedbackPreset | null }) {
-  const [kind, setKind] = useState<FeedbackKind>(preset?.kind ?? "bug");
-  const [message, setMessage] = useState(preset?.message ?? "");
+function FeedbackModal({ onClose, pagePath }: { onClose: () => void; pagePath: string }) {
+  const [kind, setKind] = useState<FeedbackKind>("bug");
+  const [message, setMessage] = useState("");
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [enviado, setEnviado] = useState(false);
@@ -146,19 +143,14 @@ function FeedbackModal({ onClose, pagePath, preset }: { onClose: () => void; pag
 export function FeedbackProvider({ children }: { children: ReactNode }) {
   const location = useLocation();
   const [aberto, setAberto] = useState(false);
-  const [preset, setPreset] = useState<FeedbackPreset | null>(null);
-  // O botão flutuante chama openFeedback como onClick e passa o evento: só um objeto com `message` vale como modelo.
-  const openFeedback = useCallback((next?: FeedbackPreset) => {
-    setPreset(next && typeof next.message === "string" ? next : null);
-    setAberto(true);
-  }, []);
+  const openFeedback = useCallback(() => setAberto(true), []);
   const value = useMemo(() => ({ openFeedback }), [openFeedback]);
 
   return (
     <FeedbackContext.Provider value={value}>
       {children}
       <FloatingFeedbackButton />
-      {aberto ? <FeedbackModal preset={preset} pagePath={`${location.pathname}${location.search}`} onClose={() => setAberto(false)} /> : null}
+      {aberto ? <FeedbackModal pagePath={`${location.pathname}${location.search}`} onClose={() => setAberto(false)} /> : null}
     </FeedbackContext.Provider>
   );
 }
@@ -170,7 +162,7 @@ function FloatingFeedbackButton() {
   return (
     <button
       type="button"
-      onClick={() => openFeedback()}
+      onClick={openFeedback}
       className="fixed bottom-6 right-6 z-30 hidden items-center gap-2 rounded-full bg-accent-solid px-5 py-3 text-base font-bold text-on-accent shadow-lg transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-solid lg:inline-flex"
     >
       <Lightbulb className="h-5 w-5" aria-hidden="true" />
