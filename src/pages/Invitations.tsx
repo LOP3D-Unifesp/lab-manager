@@ -26,6 +26,7 @@ function roleLabel(role: ProfileRole) {
 function remainingLabel(expiresAt: string, now: number) {
   const value = new Date(expiresAt).getTime() - now;
   if (value <= 0) return t("invites.deadlineEnded");
+  if (value > 365 * 24 * 3_600_000) return t("invites.noDeadline");
   return t("invites.remaining", { hours: Math.floor(value / 3_600_000), minutes: Math.floor((value % 3_600_000) / 60_000) });
 }
 

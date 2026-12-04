@@ -92,11 +92,12 @@ type ResultsProps = {
   disabled: boolean;
   equipmentName: (equipmentId: string) => string;
   personName: (profileId: string) => string;
+  formatRange: (booking: { starts_at: string; ends_at: string }) => string;
   onReport: (booking: EquipmentBooking) => void;
 };
 
 // Reservas fechadas por outra pessoa: quem reservou conta como terminou e onde deixou a peça.
-export function ResultsToReport({ bookings, disabled, equipmentName, onReport, personName }: ResultsProps) {
+export function ResultsToReport({ bookings, disabled, equipmentName, formatRange, onReport, personName }: ResultsProps) {
   const t = useT();
   if (bookings.length === 0) return null;
 
@@ -110,7 +111,8 @@ export function ResultsToReport({ bookings, disabled, equipmentName, onReport, p
             <li key={booking.id} className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <ProjectName projectId={booking.project_id} name={booking.project_name} className="!text-base" />
-                <p className="break-words text-base font-bold text-text">{equipmentName(booking.equipment_id)}</p>
+                <p className="break-words text-base font-bold text-text">{equipmentName(booking.equipment_id)} · {formatRange(booking)}</p>
+                {booking.notes ? <p className="line-clamp-2 break-words text-sm text-text">{booking.notes}</p> : null}
                 {name ? <p className="text-sm text-muted">{t(booking.release_kind === "picked_up" ? "results.kindPicked" : "results.kindFree", { name })}</p> : null}
               </div>
               <Button className="min-h-11" variant="secondary" disabled={disabled} onClick={() => onReport(booking)}>
