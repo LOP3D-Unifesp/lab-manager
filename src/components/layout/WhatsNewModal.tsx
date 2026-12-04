@@ -28,11 +28,16 @@ export function WhatsNewModal() {
 
   return (
     <Modal title={t("whatsNew.title")} description={t("whatsNew.subtitle")} onClose={fechar} trackInputs={false}>
-      <ul className="grid gap-3">
-        {pendentes.flatMap((novidade) => novidade.itens).map((chave) => (
-          <li key={chave} className="flex gap-3 text-base text-text">
-            <Sparkles className="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-            <span>{t(chave)}</span>
+      <ul className="grid gap-4">
+        {pendentes.flatMap((novidade) => novidade.itens).map((item) => (
+          <li key={item.titulo} className="flex gap-3">
+            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-dark">
+              <Sparkles className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-lg font-bold leading-snug text-text">{t(item.titulo)}</p>
+              <p className="text-base leading-7 text-muted">{t(item.texto)}</p>
+            </div>
           </li>
         ))}
       </ul>

@@ -1,6 +1,7 @@
 import type { TranslationKey } from "../i18n";
 
-export type Novidade = { id: string; itens: TranslationKey[] };
+export type NovidadeItem = { titulo: TranslationKey; texto: TranslationKey };
+export type Novidade = { id: string; itens: NovidadeItem[] };
 
 export const NOVIDADE_VISTA_KEY = "lab-manager:novidade-vista";
 
@@ -10,11 +11,11 @@ export const NOVIDADES: Novidade[] = [
   {
     id: "2026-12-05",
     itens: [
-      "whatsNew.d20261205.projects",
-      "whatsNew.d20261205.suggestions",
-      "whatsNew.d20261205.translate",
-      "whatsNew.d20261205.equipment",
-      "whatsNew.d20261205.paste",
+      { titulo: "whatsNew.d20261205.projects.title", texto: "whatsNew.d20261205.projects" },
+      { titulo: "whatsNew.d20261205.suggestions.title", texto: "whatsNew.d20261205.suggestions" },
+      { titulo: "whatsNew.d20261205.translate.title", texto: "whatsNew.d20261205.translate" },
+      { titulo: "whatsNew.d20261205.equipment.title", texto: "whatsNew.d20261205.equipment" },
+      { titulo: "whatsNew.d20261205.paste.title", texto: "whatsNew.d20261205.paste" },
     ],
   },
 ];
