@@ -1,10 +1,11 @@
 import { useT } from "../i18n";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { FolderKanban, Plus } from "lucide-react";
+import { FolderKanban, LayoutGrid, List, Plus } from "lucide-react";
 
 import { GeneralTasksBoard } from "../components/projetos/GeneralTasksBoard";
 import { ProjectFormModal } from "../components/projetos/ProjectFormModal";
+import { ProjectRow } from "../components/projetos/ProjectRow";
 import { ProjectStats } from "../components/projetos/ProjectStats";
 import { Avatar } from "../components/ui/Avatar";
 import { Button } from "../components/ui/Button";
@@ -34,6 +35,45 @@ import {
 } from "../lib/projects";
 import { listProjectDirectory, listProjects } from "../lib/supabaseRepository";
 
+type ViewMode = "cards" | "lista";
+const VIEW_KEY = "lab-manager:projects-view";
+
+function readViewMode(): ViewMode {
+  try {
+    return window.localStorage.getItem(VIEW_KEY) === "lista" ? "lista" : "cards";
+  } catch {
+    return "cards";
+  }
+}
+
+function ViewToggle({ mode, onChange }: { mode: ViewMode; onChange: (mode: ViewMode) => void }) {
+  const t = useT();
+  const options: Array<{ id: ViewMode; label: string; icon: typeof List }> = [
+    { id: "cards", label: t("projects.viewCards"), icon: LayoutGrid },
+    { id: "lista", label: t("projects.viewList"), icon: List },
+  ];
+  return (
+    <div role="group" aria-label={t("projects.viewMode")} className="inline-flex rounded-lg border border-border bg-surface p-1">
+      {options.map(({ icon: Icon, id, label }) => (
+        <button
+          key={id}
+          type="button"
+          aria-pressed={mode === id}
+          title={label}
+          className={[
+            "inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-sm font-semibold transition",
+            mode === id ? "bg-primary-dark text-white dark:bg-primary" : "text-muted hover:text-text",
+          ].join(" ")}
+          onClick={() => onChange(id)}
+        >
+          <Icon className="h-4 w-4" aria-hidden="true" />
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 const selectClassName =
   "min-h-11 rounded-lg border border-border bg-surface px-4 text-base outline-none transition focus:border-primary";
 
@@ -55,6 +95,16 @@ export function Projetos() {
   const [kind, setKind] = useState<ProjectKindFilter>("all");
   const [funding, setFunding] = useState<ProjectFundingFilter>("all");
   const [busca, setBusca] = useState("");
+  const [modo, setModo] = useState<ViewMode>(readViewMode);
+
+  function changeMode(next: ViewMode) {
+    setModo(next);
+    try {
+      window.localStorage.setItem(VIEW_KEY, next);
+    } catch {
+      // Sem armazenamento local, a escolha só vale nesta visita.
+    }
+  }
 
   useEffect(() => {
     let ativo = true;
@@ -148,9 +198,9 @@ export function Projetos() {
 
       {vista === "todos" ? (
         <>
-          <div className="mb-5 grid gap-3 sm:grid-cols-[1fr_200px_160px]">
+          <div className="mb-5 flex flex-wrap items-center gap-3">
             <input
-              className={selectClassName}
+              className={`${selectClassName} min-w-[14rem] flex-1`}
               placeholder={t("projects.searchByName")}
               value={busca}
               onChange={(event) => setBusca(event.target.value)}
@@ -182,6 +232,7 @@ export function Projetos() {
                 </option>
               ))}
             </select>
+            <ViewToggle mode={modo} onChange={changeMode} />
           </div>
           {erro ? (
             <p className="mb-4 rounded-lg border border-danger bg-danger-soft p-3 text-base font-semibold text-danger">{erro}</p>
@@ -192,18 +243,41 @@ export function Projetos() {
               <p className="py-4 text-center text-lg font-semibold">{t("projects.noneFiltered")}</p>
             </Card>
           ) : null}
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className={modo === "lista" ? "grid gap-2" : "grid gap-4 md:grid-cols-2 xl:grid-cols-3"}>
             {diretorioVisivel.map((project) => {
               const periodo = formatProjectPeriod(project.starts_on, project.ends_on);
+              if (modo === "lista") {
+                return (
+                  <ProjectRow
+                    key={project.id}
+                    to={`/projetos/${project.id}`}
+                    name={project.name}
+                    description={project.description}
+                    kind={project.kind}
+                    status={project.status}
+                    period={periodo}
+                    members={project.members}
+                    extra={
+                      <>
+                        {project.is_member ? <StatusBadge label={t("projects.badgeMember")} variant="success" /> : null}
+                        {project.my_request_id ? <StatusBadge label={t("projects.badgeRequested")} variant="warning" /> : null}
+                      </>
+                    }
+                  />
+                );
+              }
               return (
                 <Link key={project.id} to={`/projetos/${project.id}`} className="block h-full min-w-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-primary">
                   <Card className="h-full transition hover:border-primary">
                     <div className="flex h-full flex-col gap-3">
-                      <div className="flex items-center justify-between gap-3">
-                        <h3 className="min-w-0 truncate text-xl font-bold leading-snug text-text" title={project.name}>
+                      <div className="grid gap-2">
+                        <h3 className="line-clamp-2 min-h-[3.25rem] break-words text-xl font-bold leading-snug text-text" title={project.name}>
                           {project.name}
                         </h3>
-                        <div className="flex shrink-0 flex-wrap justify-end gap-1.5">{project.kind ? <StatusBadge label={getProjectKindLabel(project.kind)} variant="neutral" /> : null}<StatusBadge label={getProjectStatusLabel(project.status)} variant={getProjectStatusVariant(project.status)} /></div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {project.kind ? <StatusBadge label={getProjectKindLabel(project.kind)} variant="neutral" /> : null}
+                          <StatusBadge label={getProjectStatusLabel(project.status)} variant={getProjectStatusVariant(project.status)} />
+                        </div>
                       </div>
                       {/* Descrição e período reservam o espaço mesmo vazios, para as linhas seguintes alinharem entre os cartões. */}
                       <p className="line-clamp-2 min-h-[3rem] text-base text-muted">{project.description ?? ""}</p>
@@ -242,9 +316,9 @@ export function Projetos() {
         )
       ) : (
         <>
-          <div className="mb-5 grid gap-3 sm:grid-cols-[1fr_200px_160px_200px]">
+          <div className="mb-5 flex flex-wrap items-center gap-3">
             <input
-              className={selectClassName}
+              className={`${selectClassName} min-w-[14rem] flex-1`}
               placeholder={t("projects.searchByName")}
               value={busca}
               onChange={(event) => setBusca(event.target.value)}
@@ -286,6 +360,7 @@ export function Projetos() {
               <option value="funded">{t("projects.fundingYes")}</option>
               <option value="unfunded">{t("projects.fundingNo")}</option>
             </select>
+            <ViewToggle mode={modo} onChange={changeMode} />
           </div>
 
           {erro ? (
@@ -308,20 +383,45 @@ export function Projetos() {
             </Card>
           ) : null}
 
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className={modo === "lista" ? "grid gap-2" : "grid gap-4 md:grid-cols-2 xl:grid-cols-3"}>
             {visiveis.map((project) => {
               const total = getProjectFundingTotal(project);
               const agencias = [...new Set(project.funding.map((entry) => entry.agency_acronym))];
               const periodo = formatProjectPeriod(project.starts_on, project.ends_on);
+              if (modo === "lista") {
+                return (
+                  <ProjectRow
+                    key={project.id}
+                    to={`/projetos/${project.id}`}
+                    name={project.name}
+                    description={project.description}
+                    kind={project.kind}
+                    status={project.status}
+                    period={periodo}
+                    members={project.members}
+                    extra={
+                      <>
+                        {agencias.map((acronym) => (
+                          <StatusBadge key={acronym} label={acronym} variant="info" />
+                        ))}
+                        {total > 0 ? <span className="text-sm font-semibold text-text">{formatCurrencyBRL(total)}</span> : null}
+                      </>
+                    }
+                  />
+                );
+              }
               return (
                 <Link key={project.id} to={`/projetos/${project.id}`} className="block h-full min-w-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-primary">
                   <Card className="h-full transition hover:border-primary">
                     <div className="flex h-full flex-col gap-3">
-                      <div className="flex items-center justify-between gap-3">
-                        <h3 className="min-w-0 truncate text-xl font-bold leading-snug text-text" title={project.name}>
+                      <div className="grid gap-2">
+                        <h3 className="line-clamp-2 min-h-[3.25rem] break-words text-xl font-bold leading-snug text-text" title={project.name}>
                           {project.name}
                         </h3>
-                        <div className="flex shrink-0 flex-wrap justify-end gap-1.5">{project.kind ? <StatusBadge label={getProjectKindLabel(project.kind)} variant="neutral" /> : null}<StatusBadge label={getProjectStatusLabel(project.status)} variant={getProjectStatusVariant(project.status)} /></div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {project.kind ? <StatusBadge label={getProjectKindLabel(project.kind)} variant="neutral" /> : null}
+                          <StatusBadge label={getProjectStatusLabel(project.status)} variant={getProjectStatusVariant(project.status)} />
+                        </div>
                       </div>
                       {/* Descrição e período reservam o espaço mesmo vazios, para as linhas seguintes alinharem entre os cartões. */}
                       <p className="line-clamp-2 min-h-[3rem] text-base text-muted">{project.description ?? ""}</p>
