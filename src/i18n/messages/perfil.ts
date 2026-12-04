@@ -87,7 +87,6 @@ export const perfil = {
   "grants.otherName": { pt: "Nome do projeto", en: "Project name", es: "Nombre del proyecto" },
   "grants.otherHint": { pt: "Vamos avisar a coordenação para cadastrar o projeto e vincular você a ele.", en: "We will let the coordination know so they can register the project and add you to it.", es: "Avisaremos a la coordinación para que registre el proyecto y te vincule." },
   "grants.suggestedProject": { pt: "Projeto sugerido (a cadastrar)", en: "Suggested project (to be registered)", es: "Proyecto sugerido (por registrar)" },
-  "grants.suggestionMessage": { pt: "Sugestão de projeto: \"{project}\". Informado por {name} ao cadastrar a bolsa; o projeto ainda não existe no sistema.", en: "Project suggestion: \"{project}\". Entered by {name} when registering a grant; the project does not exist in the system yet.", es: "Sugerencia de proyecto: \"{project}\". Indicado por {name} al registrar la beca; el proyecto aún no existe en el sistema." },
   "grants.chooseProject": { pt: "Escolha o projeto", en: "Choose the project", es: "Elige el proyecto" },
   "grants.notMember": { pt: "não sou membro", en: "not a member", es: "no soy miembro" },
   "grants.joinHint": { pt: "Você ainda não é membro deste projeto. Peça para entrar: o pedido vai para quem coordena o projeto.", en: "You are not a member of this project yet. Ask to join: the request goes to the project's coordinators.", es: "Aún no eres miembro de este proyecto. Pide entrar: la solicitud llega a quienes lo coordinan." },

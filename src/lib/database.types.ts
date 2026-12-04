@@ -49,6 +49,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"catalog_suggestions": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"description": string | null,"ends_on": string | null,"id": string,"kind": Database["public"]['Enums']["catalog_suggestion_kind"],"name": string,"project_id": string | null,"project_kind": Database["public"]['Enums']["project_kind"] | null,"resolved_at": string | null,"resolved_by": string | null,"skill_id": string | null,"starts_on": string | null,"status": Database["public"]['Enums']["catalog_suggestion_status"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"description"?: string | null,"ends_on"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["catalog_suggestion_kind"],"name": string,"project_id"?: string | null,"project_kind"?: Database["public"]['Enums']["project_kind"] | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"skill_id"?: string | null,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["catalog_suggestion_status"],"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"description"?: string | null,"ends_on"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["catalog_suggestion_kind"],"name"?: string,"project_id"?: string | null,"project_kind"?: Database["public"]['Enums']["project_kind"] | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"skill_id"?: string | null,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["catalog_suggestion_status"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "catalog_suggestions_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "catalog_suggestions_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "catalog_suggestions_resolved_by_fkey"
+      columns: ["resolved_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "catalog_suggestions_skill_id_fkey"
+      columns: ["skill_id"]
+isOneToOne: false
+      referencedRelation: "skills"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"equipment": {
                   Row: {
                     "asset_tag": string | null,"created_at": string,"id": string,"location": string | null,"model": string | null,"name": string,"notes": string | null,"status": Database["public"]['Enums']["equipment_status"],"type_id": string,"updated_at": string
@@ -1135,6 +1173,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"create_catalog_suggestion":
+{ Args: { "p_description"?: string,"p_ends_on"?: string,"p_kind": Database["public"]['Enums']["catalog_suggestion_kind"],"p_name": string,"p_project_kind"?: Database["public"]['Enums']["project_kind"],"p_starts_on"?: string }; Returns: string
+                           },
 "create_maintenance_block":
 { Args: { "p_ends_at": string,"p_equipment_id": string,"p_notes"?: string,"p_reason": string,"p_starts_at": string }; Returns: {
               "created_at": string,
@@ -1673,6 +1714,9 @@ isOneToOne: false
 "request_project_join":
 { Args: { "p_message"?: string,"p_project_id": string }; Returns: string
                            },
+"resolve_catalog_suggestion":
+{ Args: { "p_id": string,"p_project_id"?: string,"p_skill_id"?: string,"p_status": Database["public"]['Enums']["catalog_suggestion_status"] }; Returns: undefined
+                           },
 "save_lab_schedule_period":
 { Args: { "p_ends_at": string,"p_id": string,"p_is_active": boolean,"p_sort_order": number,"p_starts_at": string }; Returns: {
               "created_at": string,
@@ -2160,7 +2204,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "academic_affiliation": "ic"|"extension"|"intern"|"tcc"|"masters"|"phd"|"postdoc"|"visitor"|"technician"|"faculty"|"other","booking_status": "pending"|"approved"|"in_progress"|"completed"|"cancelled"|"failed"|"rejected","equipment_status": "active"|"maintenance"|"unavailable"|"disabled"|"stopped","feedback_kind": "suggestion"|"bug"|"other","feedback_status": "new"|"seen"|"planned"|"done"|"dismissed","funding_agency": "cnpq"|"fapesp"|"capes"|"sus"|"fap"|"other","invitation_status": "pending"|"accepted"|"expired"|"revoked","maintenance_request_status": "open"|"in_progress"|"resolved"|"cancelled"|"waiting_part","maintenance_urgency": "low"|"normal"|"urgent","material_category": "filament"|"resin"|"powder"|"other","project_funding_category": "capital"|"custeio"|"bolsas"|"reserva_tecnica"|"outros"|"passagens"|"diarias","project_join_status": "pending"|"approved"|"rejected"|"cancelled","project_kind": "research"|"teaching"|"extension","project_status": "planning"|"active"|"paused"|"completed"|"archived","purchase_status": "requested"|"approved"|"rejected"|"purchased"|"delivered"|"cancelled","purchase_urgency": "low"|"normal"|"urgent","spool_status": "sealed"|"in_use"|"empty"|"discarded","task_priority": "low"|"normal"|"high"|"urgent","task_status": "todo"|"in_progress"|"review"|"done","user_role": "coordinator"|"researcher"
+            "academic_affiliation": "ic"|"extension"|"intern"|"tcc"|"masters"|"phd"|"postdoc"|"visitor"|"technician"|"faculty"|"other","booking_status": "pending"|"approved"|"in_progress"|"completed"|"cancelled"|"failed"|"rejected","catalog_suggestion_kind": "project"|"skill","catalog_suggestion_status": "pending"|"approved"|"dismissed","equipment_status": "active"|"maintenance"|"unavailable"|"disabled"|"stopped","feedback_kind": "suggestion"|"bug"|"other","feedback_status": "new"|"seen"|"planned"|"done"|"dismissed","funding_agency": "cnpq"|"fapesp"|"capes"|"sus"|"fap"|"other","invitation_status": "pending"|"accepted"|"expired"|"revoked","maintenance_request_status": "open"|"in_progress"|"resolved"|"cancelled"|"waiting_part","maintenance_urgency": "low"|"normal"|"urgent","material_category": "filament"|"resin"|"powder"|"other","project_funding_category": "capital"|"custeio"|"bolsas"|"reserva_tecnica"|"outros"|"passagens"|"diarias","project_join_status": "pending"|"approved"|"rejected"|"cancelled","project_kind": "research"|"teaching"|"extension","project_status": "planning"|"active"|"paused"|"completed"|"archived","purchase_status": "requested"|"approved"|"rejected"|"purchased"|"delivered"|"cancelled","purchase_urgency": "low"|"normal"|"urgent","spool_status": "sealed"|"in_use"|"empty"|"discarded","task_priority": "low"|"normal"|"high"|"urgent","task_status": "todo"|"in_progress"|"review"|"done","user_role": "coordinator"|"researcher"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -2280,7 +2324,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "academic_affiliation": ["ic", "extension", "intern", "tcc", "masters", "phd", "postdoc", "visitor", "technician", "faculty", "other"],"booking_status": ["pending", "approved", "in_progress", "completed", "cancelled", "failed", "rejected"],"equipment_status": ["active", "maintenance", "unavailable", "disabled", "stopped"],"feedback_kind": ["suggestion", "bug", "other"],"feedback_status": ["new", "seen", "planned", "done", "dismissed"],"funding_agency": ["cnpq", "fapesp", "capes", "sus", "fap", "other"],"invitation_status": ["pending", "accepted", "expired", "revoked"],"maintenance_request_status": ["open", "in_progress", "resolved", "cancelled", "waiting_part"],"maintenance_urgency": ["low", "normal", "urgent"],"material_category": ["filament", "resin", "powder", "other"],"project_funding_category": ["capital", "custeio", "bolsas", "reserva_tecnica", "outros", "passagens", "diarias"],"project_join_status": ["pending", "approved", "rejected", "cancelled"],"project_kind": ["research", "teaching", "extension"],"project_status": ["planning", "active", "paused", "completed", "archived"],"purchase_status": ["requested", "approved", "rejected", "purchased", "delivered", "cancelled"],"purchase_urgency": ["low", "normal", "urgent"],"spool_status": ["sealed", "in_use", "empty", "discarded"],"task_priority": ["low", "normal", "high", "urgent"],"task_status": ["todo", "in_progress", "review", "done"],"user_role": ["coordinator", "researcher"]
+            "academic_affiliation": ["ic", "extension", "intern", "tcc", "masters", "phd", "postdoc", "visitor", "technician", "faculty", "other"],"booking_status": ["pending", "approved", "in_progress", "completed", "cancelled", "failed", "rejected"],"catalog_suggestion_kind": ["project", "skill"],"catalog_suggestion_status": ["pending", "approved", "dismissed"],"equipment_status": ["active", "maintenance", "unavailable", "disabled", "stopped"],"feedback_kind": ["suggestion", "bug", "other"],"feedback_status": ["new", "seen", "planned", "done", "dismissed"],"funding_agency": ["cnpq", "fapesp", "capes", "sus", "fap", "other"],"invitation_status": ["pending", "accepted", "expired", "revoked"],"maintenance_request_status": ["open", "in_progress", "resolved", "cancelled", "waiting_part"],"maintenance_urgency": ["low", "normal", "urgent"],"material_category": ["filament", "resin", "powder", "other"],"project_funding_category": ["capital", "custeio", "bolsas", "reserva_tecnica", "outros", "passagens", "diarias"],"project_join_status": ["pending", "approved", "rejected", "cancelled"],"project_kind": ["research", "teaching", "extension"],"project_status": ["planning", "active", "paused", "completed", "archived"],"purchase_status": ["requested", "approved", "rejected", "purchased", "delivered", "cancelled"],"purchase_urgency": ["low", "normal", "urgent"],"spool_status": ["sealed", "in_use", "empty", "discarded"],"task_priority": ["low", "normal", "high", "urgent"],"task_status": ["todo", "in_progress", "review", "done"],"user_role": ["coordinator", "researcher"]
           }
         }
 } as const

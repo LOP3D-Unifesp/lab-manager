@@ -31,6 +31,7 @@ import type {
   ProjectJoinRequest,
   ProjectMember,
 } from "./projects";
+import type { CatalogSuggestion, CatalogSuggestionKind } from "./catalogSuggestions";
 import {
   AvailabilitySlot,
   AcademicAffiliation,
@@ -2175,4 +2176,53 @@ export async function listProjectJoinRequests(projectId: string): Promise<Projec
   return ((data ?? []) as unknown as Array<Omit<ProjectJoinRequest, "requester_name" | "requester_avatar_url"> & { requester: { full_name: string; avatar_url: string | null } | null }>).map(
     ({ requester, ...row }) => ({ ...row, requester_name: requester?.full_name ?? "", requester_avatar_url: requester?.avatar_url ?? null }),
   );
+}
+
+// ---------------------------------------------------------------------------
+// Sugestões de projeto e de habilidade
+// ---------------------------------------------------------------------------
+
+export async function createCatalogSuggestion(params: {
+  kind: CatalogSuggestionKind;
+  name: string;
+  description?: string | null;
+  projectKind?: ProjectKind | null;
+  startsOn?: string | null;
+  endsOn?: string | null;
+}) {
+  const { data, error } = await client().rpc("create_catalog_suggestion", {
+    p_kind: params.kind,
+    p_name: params.name,
+    p_description: params.description ?? undefined,
+    p_project_kind: params.projectKind ?? undefined,
+    p_starts_on: params.startsOn ?? undefined,
+    p_ends_on: params.endsOn ?? undefined,
+  });
+  throwIfError(error);
+  return data as string;
+}
+
+// Coordenação: o que ainda espera decisão, da mais antiga para a mais nova.
+export async function listPendingCatalogSuggestions(kind?: CatalogSuggestionKind) {
+  let query = client()
+    .from("catalog_suggestions")
+    .select("id, kind, name, description, project_kind, starts_on, ends_on, created_by, created_at, author:profiles!catalog_suggestions_created_by_fkey(full_name)")
+    .eq("status", "pending")
+    .order("created_at");
+  if (kind) query = query.eq("kind", kind);
+  const { data, error } = await query;
+  throwIfError(error);
+  return ((data ?? []) as unknown as Array<Omit<CatalogSuggestion, "author_name"> & { author: { full_name: string } | null }>).map(
+    ({ author, ...row }) => ({ ...row, author_name: author?.full_name ?? null }),
+  ) as CatalogSuggestion[];
+}
+
+export async function resolveCatalogSuggestion(id: string, status: "approved" | "dismissed", created?: { projectId?: string; skillId?: string }) {
+  const { error } = await client().rpc("resolve_catalog_suggestion", {
+    p_id: id,
+    p_status: status,
+    p_project_id: created?.projectId ?? undefined,
+    p_skill_id: created?.skillId ?? undefined,
+  });
+  throwIfError(error);
 }

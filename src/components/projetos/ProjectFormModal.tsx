@@ -1,7 +1,8 @@
 import { useT } from "../../i18n";
 import { FormEvent, useState } from "react";
 
-import { createProject, updateProject } from "../../lib/supabaseRepository";
+import { getCatalogSuggestionErrorMessage, type CatalogSuggestion } from "../../lib/catalogSuggestions";
+import { createCatalogSuggestion, createProject, resolveCatalogSuggestion, updateProject } from "../../lib/supabaseRepository";
 import {
   getProjectErrorMessage,
   projectKindOptions,
@@ -16,18 +17,23 @@ import { inputClassName } from "../ui/formStyles";
 
 type ProjectFormModalProps = {
   project?: Project | null;
+  /** Coordenação revisando uma sugestão: o formulário abre preenchido e, ao criar, a sugestão é marcada como atendida. */
+  suggestion?: CatalogSuggestion | null;
+  /** Quem não é coordenador: o mesmo formulário, mas envia uma sugestão em vez de criar o projeto. */
+  suggestOnly?: boolean;
   onClose: () => void;
   onSaved: (projectId: string) => void;
+  onSuggested?: () => void;
 };
 
-export function ProjectFormModal({ onClose, onSaved, project }: ProjectFormModalProps) {
+export function ProjectFormModal({ onClose, onSaved, onSuggested, project, suggestOnly, suggestion }: ProjectFormModalProps) {
   const t = useT();
-  const [name, setName] = useState(project?.name ?? "");
-  const [description, setDescription] = useState(project?.description ?? "");
+  const [name, setName] = useState(project?.name ?? suggestion?.name ?? "");
+  const [description, setDescription] = useState(project?.description ?? suggestion?.description ?? "");
   const [status, setStatus] = useState<ProjectStatus>(project?.status ?? "active");
-  const [kind, setKind] = useState<ProjectKind | "">(project?.kind ?? "");
-  const [startsOn, setStartsOn] = useState(project?.starts_on ?? "");
-  const [endsOn, setEndsOn] = useState(project?.ends_on ?? "");
+  const [kind, setKind] = useState<ProjectKind | "">(project?.kind ?? suggestion?.project_kind ?? "");
+  const [startsOn, setStartsOn] = useState(project?.starts_on ?? suggestion?.starts_on ?? "");
+  const [endsOn, setEndsOn] = useState(project?.ends_on ?? suggestion?.ends_on ?? "");
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
 
@@ -55,11 +61,30 @@ export function ProjectFormModal({ onClose, onSaved, project }: ProjectFormModal
     try {
       setSalvando(true);
       setErro("");
+      if (suggestOnly) {
+        try {
+          await createCatalogSuggestion({
+            kind: "project",
+            name: trimmedName,
+            description: input.description,
+            projectKind: kind || null,
+            startsOn: input.starts_on,
+            endsOn: input.ends_on,
+          });
+        } catch (error) {
+          setErro(getCatalogSuggestionErrorMessage(error));
+          return;
+        }
+        onSuggested?.();
+        return;
+      }
       if (project) {
         await updateProject(project.id, input);
         onSaved(project.id);
       } else {
-        onSaved(await createProject(input));
+        const id = await createProject(input);
+        if (suggestion) await resolveCatalogSuggestion(suggestion.id, "approved", { projectId: id });
+        onSaved(id);
       }
     } catch (error) {
       setErro(getProjectErrorMessage(error));
@@ -70,8 +95,14 @@ export function ProjectFormModal({ onClose, onSaved, project }: ProjectFormModal
 
   return (
     <Modal
-      title={project ? t("projectForm.edit") : t("projectForm.new")}
-      description={t("projectForm.hint")}
+      title={suggestOnly ? t("suggest.projectTitle") : project ? t("projectForm.edit") : t("projectForm.new")}
+      description={
+        suggestOnly
+          ? t("suggest.projectHint")
+          : suggestion
+            ? t("suggest.reviewHint", { name: suggestion.author_name ?? "—" })
+            : t("projectForm.hint")
+      }
       onClose={onClose}
     >
       <form className="grid gap-4" onSubmit={salvar}>
@@ -98,8 +129,8 @@ export function ProjectFormModal({ onClose, onSaved, project }: ProjectFormModal
             ))}
           </select>
         </label>
-        <div className="grid items-start gap-4 sm:grid-cols-3">
-          <label className="grid gap-2 text-base font-semibold text-text">
+        <div className={suggestOnly ? "grid items-start gap-4 sm:grid-cols-2" : "grid items-start gap-4 sm:grid-cols-3"}>
+          {suggestOnly ? null : <label className="grid gap-2 text-base font-semibold text-text">
             {t("projectForm.status")}
             <select className={inputClassName} value={status} onChange={(e) => setStatus(e.target.value as ProjectStatus)}>
               {projectStatusOptions.map((option) => (
@@ -108,7 +139,7 @@ export function ProjectFormModal({ onClose, onSaved, project }: ProjectFormModal
                 </option>
               ))}
             </select>
-          </label>
+          </label>}
           <label className="grid gap-2 text-base font-semibold text-text">
             {t("projectForm.start")}
             <input className={inputClassName} type="date" value={startsOn} onChange={(e) => setStartsOn(e.target.value)} />
@@ -128,7 +159,7 @@ export function ProjectFormModal({ onClose, onSaved, project }: ProjectFormModal
             {t("common.cancel")}
           </Button>
           <Button type="submit" disabled={salvando}>
-            {salvando ? t("common.saving") : t("projectForm.save")}
+            {salvando ? t("common.saving") : suggestOnly ? t("suggest.send") : t("projectForm.save")}
           </Button>
         </div>
       </form>

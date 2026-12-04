@@ -6,7 +6,7 @@ import { useAuth } from "../../lib/auth";
 import { validateContractFile, validateGrant, type FundingGrant } from "../../lib/domain";
 import { getProjectErrorMessage, type ProjectDirectoryEntry } from "../../lib/projects";
 import {
-  createFeedback,
+  createCatalogSuggestion,
   deleteGrantContractFiles,
   getGrantContracts,
   listProjectDirectory,
@@ -152,12 +152,7 @@ export function ProfileGrantsCard({ onSaved, profileId, saved }: ProfileGrantsCa
       if (name && !alreadySent.has(name.toLowerCase())) names.set(name.toLowerCase(), name);
     }
     for (const name of names.values()) {
-      await createFeedback({
-        kind: "suggestion",
-        message: t("grants.suggestionMessage", { project: name, name: profile?.full_name ?? "" }),
-        pagePath: window.location.pathname,
-        userAgent: navigator.userAgent,
-      });
+      await createCatalogSuggestion({ kind: "project", name });
     }
   }
 

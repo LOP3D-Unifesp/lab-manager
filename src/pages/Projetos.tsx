@@ -1,9 +1,10 @@
 import { useT } from "../i18n";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { FolderKanban, LayoutGrid, List, Plus } from "lucide-react";
+import { FolderKanban, LayoutGrid, Lightbulb, List, Plus } from "lucide-react";
 
 import { GeneralTasksBoard } from "../components/projetos/GeneralTasksBoard";
+import { PendingSuggestions } from "../components/catalogo/PendingSuggestions";
 import { ProjectFormModal } from "../components/projetos/ProjectFormModal";
 import { ProjectRow } from "../components/projetos/ProjectRow";
 import { ProjectStats } from "../components/projetos/ProjectStats";
@@ -33,7 +34,8 @@ import {
   type ProjectStatus,
   type ProjectStatusFilter,
 } from "../lib/projects";
-import { listProjectDirectory, listProjects } from "../lib/supabaseRepository";
+import { getCatalogSuggestionErrorMessage, type CatalogSuggestion } from "../lib/catalogSuggestions";
+import { listPendingCatalogSuggestions, listProjectDirectory, listProjects, resolveCatalogSuggestion } from "../lib/supabaseRepository";
 
 type ViewMode = "cards" | "lista";
 const VIEW_KEY = "lab-manager:projects-view";
@@ -96,6 +98,34 @@ export function Projetos() {
   const [funding, setFunding] = useState<ProjectFundingFilter>("all");
   const [busca, setBusca] = useState("");
   const [modo, setModo] = useState<ViewMode>(readViewMode);
+  const [sugestoes, setSugestoes] = useState<CatalogSuggestion[]>([]);
+  const [sugestaoEmRevisao, setSugestaoEmRevisao] = useState<CatalogSuggestion | null>(null);
+  const [sugestaoOcupada, setSugestaoOcupada] = useState<string | null>(null);
+  const [sugerindo, setSugerindo] = useState(false);
+  const [aviso, setAviso] = useState("");
+
+  useEffect(() => {
+    if (!isCoordinator) return undefined;
+    let ativo = true;
+    listPendingCatalogSuggestions("project")
+      .then((data) => ativo && setSugestoes(data))
+      .catch(() => undefined);
+    return () => {
+      ativo = false;
+    };
+  }, [isCoordinator]);
+
+  async function descartarSugestao(item: CatalogSuggestion) {
+    setSugestaoOcupada(item.id);
+    try {
+      await resolveCatalogSuggestion(item.id, "dismissed");
+      setSugestoes((atuais) => atuais.filter((s) => s.id !== item.id));
+    } catch (error) {
+      setErro(getCatalogSuggestionErrorMessage(error));
+    } finally {
+      setSugestaoOcupada(null);
+    }
+  }
 
   function changeMode(next: ViewMode) {
     setModo(next);
@@ -156,9 +186,28 @@ export function Projetos() {
               <Plus className="mr-2 h-5 w-5" aria-hidden="true" />
               {t("projects.new")}
             </Button>
+          ) : !isCoordinator ? (
+            <Button variant="secondary" onClick={() => setSugerindo(true)}>
+              <Lightbulb className="mr-2 h-5 w-5" aria-hidden="true" />
+              {t("suggest.projectTitle")}
+            </Button>
           ) : undefined
         }
       />
+
+      {aviso ? (
+        <p role="status" className="mb-5 rounded-lg border border-success bg-success-soft p-3 text-base font-semibold text-success-dark">{aviso}</p>
+      ) : null}
+
+      {isCoordinator ? (
+        <PendingSuggestions
+          title={t("suggest.pendingProjects", { count: sugestoes.length })}
+          items={sugestoes}
+          busyId={sugestaoOcupada}
+          onReview={setSugestaoEmRevisao}
+          onDismiss={descartarSugestao}
+        />
+      ) : null}
 
       <div role="tablist" aria-label={t("projects.view")} className="mb-5 inline-flex rounded-lg border border-border bg-surface p-1">
         {(
@@ -458,6 +507,30 @@ export function Projetos() {
 
         </>
       )}
+
+      {sugerindo ? (
+        <ProjectFormModal
+          suggestOnly
+          onClose={() => setSugerindo(false)}
+          onSaved={() => undefined}
+          onSuggested={() => {
+            setSugerindo(false);
+            setAviso(t("suggest.sent"));
+          }}
+        />
+      ) : null}
+
+      {sugestaoEmRevisao ? (
+        <ProjectFormModal
+          suggestion={sugestaoEmRevisao}
+          onClose={() => setSugestaoEmRevisao(null)}
+          onSaved={(id) => {
+            setSugestoes((atuais) => atuais.filter((s) => s.id !== sugestaoEmRevisao.id));
+            setSugestaoEmRevisao(null);
+            navigate(`/projetos/${id}`);
+          }}
+        />
+      ) : null}
 
       {modalAberto ? (
         <ProjectFormModal

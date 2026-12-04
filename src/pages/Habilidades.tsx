@@ -1,7 +1,8 @@
 import { getLocale, localizedName, t } from "../i18n";
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { Mail, Pencil, Phone, Plus, UserCheck, Users, X } from "lucide-react";
+import { Lightbulb, Mail, Pencil, Phone, Plus, UserCheck, Users, X } from "lucide-react";
 
+import { PendingSuggestions } from "../components/catalogo/PendingSuggestions";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { Modal } from "../components/ui/Modal";
@@ -9,11 +10,15 @@ import { PageHeader } from "../components/ui/PageHeader";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { useCurrentProfile } from "../lib/currentUser";
 import type { PublicProfile, ProfileSkill, Skill } from "../lib/domain";
+import { getCatalogSuggestionErrorMessage, type CatalogSuggestion } from "../lib/catalogSuggestions";
 import {
+  createCatalogSuggestion,
   createSkill,
+  listPendingCatalogSuggestions,
   listProfiles,
   listProfileSkills,
   listSkills,
+  resolveCatalogSuggestion,
   toggleMySkill,
   updateSkill,
 } from "../lib/supabaseRepository";
@@ -44,6 +49,10 @@ export function Habilidades() {
   const [skillForm, setSkillForm] = useState({ name: "", name_en: "", name_es: "", description: "", isActive: true });
   const [erro, setErro] = useState("");
   const [sucesso, setSucesso] = useState("");
+  const [sugestoes, setSugestoes] = useState<CatalogSuggestion[]>([]);
+  const [sugestaoEmRevisao, setSugestaoEmRevisao] = useState<CatalogSuggestion | null>(null);
+  const [sugestaoOcupada, setSugestaoOcupada] = useState<string | null>(null);
+  const [sugerindo, setSugerindo] = useState(false);
   const [salvando, setSalvando] = useState(false);
 
   async function carregarDados() {
@@ -73,11 +82,51 @@ export function Habilidades() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!isCoordinator) return undefined;
+    let ativo = true;
+    listPendingCatalogSuggestions("skill")
+      .then((data) => ativo && setSugestoes(data))
+      .catch(() => undefined);
+    return () => {
+      ativo = false;
+    };
+  }, [isCoordinator]);
+
   function abrirCadastro() {
     setSkillEmEdicao(null);
     setSkillForm({ name: "", name_en: "", name_es: "", description: "", isActive: true });
     setErro("");
     setGerenciamentoAberto(true);
+  }
+
+  function abrirSugestao() {
+    setSugerindo(true);
+    setSugestaoEmRevisao(null);
+    setSkillEmEdicao(null);
+    setSkillForm({ name: "", name_en: "", name_es: "", description: "", isActive: true });
+    setErro("");
+    setGerenciamentoAberto(true);
+  }
+
+  function abrirRevisao(item: CatalogSuggestion) {
+    setSugestaoEmRevisao(item);
+    setSkillEmEdicao(null);
+    setSkillForm({ name: item.name, name_en: "", name_es: "", description: item.description ?? "", isActive: true });
+    setErro("");
+    setGerenciamentoAberto(true);
+  }
+
+  async function descartarSugestao(item: CatalogSuggestion) {
+    setSugestaoOcupada(item.id);
+    try {
+      await resolveCatalogSuggestion(item.id, "dismissed");
+      setSugestoes((atuais) => atuais.filter((s) => s.id !== item.id));
+    } catch (error) {
+      setErro(getCatalogSuggestionErrorMessage(error));
+    } finally {
+      setSugestaoOcupada(null);
+    }
   }
 
   function abrirEdicao(skill: Skill) {
@@ -95,6 +144,8 @@ export function Habilidades() {
 
   function fecharGerenciamento() {
     setGerenciamentoAberto(false);
+    setSugerindo(false);
+    setSugestaoEmRevisao(null);
     setSkillEmEdicao(null);
     setErro("");
   }
@@ -110,6 +161,17 @@ export function Habilidades() {
     try {
       setSalvando(true);
       setErro("");
+      if (sugerindo) {
+        try {
+          await createCatalogSuggestion({ kind: "skill", name, description: skillForm.description.trim() || null });
+        } catch (error) {
+          setErro(getCatalogSuggestionErrorMessage(error));
+          return;
+        }
+        setSucesso(t("suggest.sent"));
+        fecharGerenciamento();
+        return;
+      }
       if (skillEmEdicao) {
         await updateSkill(skillEmEdicao.id, {
           name,
@@ -119,12 +181,16 @@ export function Habilidades() {
           isActive: skillForm.isActive,
         });
       } else {
-        await createSkill({
+        const criada = await createSkill({
           name,
           name_en: skillForm.name_en.trim() || null,
           name_es: skillForm.name_es.trim() || null,
           description: skillForm.description.trim() || null,
         });
+        if (sugestaoEmRevisao) {
+          await resolveCatalogSuggestion(sugestaoEmRevisao.id, "approved", { skillId: criada.id });
+          setSugestoes((atuais) => atuais.filter((s) => s.id !== sugestaoEmRevisao.id));
+        }
       }
       await carregarDados();
       setSucesso(skillEmEdicao ? t("skills.updated") : t("skills.created"));
@@ -198,8 +264,23 @@ export function Habilidades() {
             <Plus className="mr-2 h-5 w-5" aria-hidden="true" />
             {t("skills.new")}
           </Button>
-        ) : undefined}
+        ) : (
+          <Button fullWidth variant="secondary" onClick={abrirSugestao}>
+            <Lightbulb className="mr-2 h-5 w-5" aria-hidden="true" />
+            {t("suggest.skillTitle")}
+          </Button>
+        )}
       />
+
+      {isCoordinator ? (
+        <PendingSuggestions
+          title={t("suggest.pendingSkills", { count: sugestoes.length })}
+          items={sugestoes}
+          busyId={sugestaoOcupada}
+          onReview={abrirRevisao}
+          onDismiss={descartarSugestao}
+        />
+      ) : null}
 
       {erro ? (
         <p className="mb-5 rounded-lg border border-danger bg-danger-soft p-3 text-base font-semibold text-danger">
@@ -297,8 +378,19 @@ export function Habilidades() {
         </Card>
       )}
 
-      {gerenciamentoAberto && isCoordinator ? (
-        <Modal sheet title={skillEmEdicao ? t("skills.edit") : t("skills.new")} description={t("skills.formHint")} onClose={fecharGerenciamento}>
+      {gerenciamentoAberto && (isCoordinator || sugerindo) ? (
+        <Modal
+          sheet
+          title={sugerindo ? t("suggest.skillTitle") : skillEmEdicao ? t("skills.edit") : t("skills.new")}
+          description={
+            sugerindo
+              ? t("suggest.skillHint")
+              : sugestaoEmRevisao
+                ? t("suggest.reviewHint", { name: sugestaoEmRevisao.author_name ?? "—" })
+                : t("skills.formHint")
+          }
+          onClose={fecharGerenciamento}
+        >
 
             <form className="mt-5 grid gap-4" onSubmit={salvarSkill}>
               <label className="grid gap-2 font-semibold text-text">
@@ -310,6 +402,8 @@ export function Habilidades() {
                   required
                 />
               </label>
+              {sugerindo ? null : (
+                <>
               <label className="grid gap-2 font-semibold text-text">
                 {t("translations.en")}
                 <input
@@ -326,6 +420,8 @@ export function Habilidades() {
                   onChange={(event) => setSkillForm((current) => ({ ...current, name_es: event.target.value }))}
                 />
               </label>
+                </>
+              )}
               <label className="grid gap-2 font-semibold text-text">
                 {t("skills.description")}
                 <textarea
@@ -349,7 +445,7 @@ export function Habilidades() {
                   {t("common.cancel")}
                 </Button>
                 <Button type="submit" disabled={salvando}>
-                  {salvando ? t("common.saving") : t("skills.save")}
+                  {salvando ? t("common.saving") : sugerindo ? t("suggest.send") : t("skills.save")}
                 </Button>
               </div>
             </form>
