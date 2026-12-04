@@ -1,15 +1,13 @@
 import { getLocale, useT } from "../i18n";
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy, UserPlus } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { Avatar } from "../components/ui/Avatar";
-import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { PageHeader } from "../components/ui/PageHeader";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { ViewToggle, useViewMode } from "../components/ui/ViewToggle";
-import { useCurrentProfile } from "../lib/currentUser";
 import { comparePresenca, getPresencaLabel, getPresencaVariant, usePesquisadoresCadastrados } from "../lib/pesquisadores";
 
 type Ordenacao = "alfabetica" | "vinculo" | "presenca";
@@ -55,7 +53,6 @@ function CopyEmailButton({ email }: { email: string }) {
 export function Pesquisadores() {
   const t = useT();
   const { pesquisadores } = usePesquisadoresCadastrados();
-  const { currentProfile } = useCurrentProfile();
   const [visualizacao, setVisualizacao] = useViewMode("lab-manager:researchers-view");
   const [ordenacao, setOrdenacao] = useState<Ordenacao>("alfabetica");
   const [vinculoFiltro, setVinculoFiltro] = useState(TODOS_VINCULOS);
@@ -129,14 +126,6 @@ export function Pesquisadores() {
               </select>
             </label>
             <ViewToggle mode={visualizacao} onChange={setVisualizacao} />
-            {currentProfile?.role === "coordinator" ? (
-              <Link to="/usuarios/convites">
-                <Button fullWidth variant="secondary">
-                  <UserPlus className="mr-2 h-5 w-5" aria-hidden="true" />
-                  {t("researchers.manageInvites")}
-                </Button>
-              </Link>
-            ) : null}
           </div>
         }
       />
