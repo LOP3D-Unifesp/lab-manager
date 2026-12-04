@@ -1,16 +1,18 @@
 import type { TranslationKey } from "../i18n";
+import { version as versaoDoPacote } from "../../package.json";
 
 export type NovidadeItem = { titulo: TranslationKey; texto: TranslationKey };
-export type Novidade = { id: string; itens: NovidadeItem[] };
+export type Novidade = { id: string; versao: string; itens: NovidadeItem[] };
 
 export const NOVIDADE_VISTA_KEY = "lab-manager:novidade-vista";
 
-// Mais nova primeiro. O id é data e hora em UTC (AAAA-MM-DDTHH:MM), pois pode haver mais de uma publicação no dia.
-// A cada publicação com mudança visível, acrescente uma entrada no topo (até 5 itens)
+// Mais nova primeiro. O id é data e hora em UTC (AAAA-MM-DDTHH:MM), pois pode haver mais de uma publicação no dia;
+// `versao` segue o package.json. A cada publicação com mudança visível, suba a versão e acrescente uma entrada no topo (até 5 itens)
 // e as chaves correspondentes em `src/i18n/messages/sistema.ts`.
 export const NOVIDADES: Novidade[] = [
   {
     id: "2026-12-05T20:30",
+    versao: "0.9.0",
     itens: [
       { titulo: "whatsNew.d20261205.projects.title", texto: "whatsNew.d20261205.projects" },
       { titulo: "whatsNew.d20261205.suggestions.title", texto: "whatsNew.d20261205.suggestions" },
@@ -33,11 +35,9 @@ export function novidadesNaoVistas(lista: Novidade[], vistoId: string | null, co
   return indice === -1 ? lista.slice(0, 1) : lista.slice(0, indice);
 }
 
-// Ex.: "v2026.12.05-2030 · fd36e7e" (data e hora UTC da última novidade e commit do build).
-export function getVersaoDoApp(lista: Novidade[] = NOVIDADES, commit = typeof __APP_COMMIT__ === "string" ? __APP_COMMIT__ : "dev") {
-  const [dia, hora] = (lista[0]?.id ?? "").split("T");
-  const versao = dia ? `v${dia.replace(/-/g, ".")}${hora ? `-${hora.replace(":", "")}` : ""}` : null;
-  return [versao, commit].filter(Boolean).join(" · ");
+// Ex.: "v0.9.0 · fd36e7e". A versão vem do package.json (o teste garante que é a da última novidade).
+export function getVersaoDoApp(versao: string = versaoDoPacote, commit = typeof __APP_COMMIT__ === "string" ? __APP_COMMIT__ : "dev") {
+  return `v${versao} · ${commit}`;
 }
 
 export function lerNovidadeVista(): string | null {

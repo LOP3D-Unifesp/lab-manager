@@ -27,3 +27,9 @@ Consulte o [CONTRIBUTING.md](CONTRIBUTING.md) para fluxo Git e verificações, [
 
 - Antes de limpar branches, compare as pontas com a `main` remota e confira os PRs abertos. Preserve branches em uso. Branches de PRs abertos ou com commits fora da `main` exigem autorização explícita para exclusão.
 - Apresente as candidatas à limpeza e confirme com quem solicitou a operação quais branches locais ou remotas podem ser excluídas.
+
+## Versão e novidades
+
+- A versão é `0.MINOR.PATCH` (beta): suba o número do meio quando um PR entregar funcionalidade nova ou um lote de melhorias e o último em correções. Ao chegar ao fim do beta, a versão passa a `1.0.0`.
+- Todo PR com mudança visível ao usuário sobe `version` no `package.json` (e no `package-lock.json`) e acrescenta uma entrada no topo de `NOVIDADES` em `src/lib/novidades.ts`, com a mesma `versao`, o id em data e hora UTC e até 5 itens (título e descrição curtos, em pt/en/es, em `src/i18n/messages/sistema.ts`). O teste `novidades.test.ts` falha se as versões divergirem.
+- Correções sem efeito visível não pedem entrada, mas podem subir o último número.
