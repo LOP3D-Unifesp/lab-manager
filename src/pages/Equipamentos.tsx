@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { History, MessageSquareWarning, Pencil, Plus, Wrench } from "lucide-react";
+import { History, ImagePlus, MessageSquareWarning, Pencil, Plus, Wrench } from "lucide-react";
 
 import { EndMaintenanceModal } from "../components/equipamentos/EndMaintenanceModal";
 import { MaintenanceHistoryModal } from "../components/equipamentos/MaintenanceHistoryModal";
@@ -12,6 +12,9 @@ import { Card } from "../components/ui/Card";
 import { Modal } from "../components/ui/Modal";
 import { PageHeader } from "../components/ui/PageHeader";
 import { StatusBadge } from "../components/ui/StatusBadge";
+import { ViewToggle, useViewMode } from "../components/ui/ViewToggle";
+import { usePasteImages } from "../lib/clipboardImages";
+import { isAcceptedPhoto, resizePhoto } from "../lib/imageResize";
 import {
   formatMaintenanceDate,
   formatMaintenanceDateTime,
@@ -42,6 +45,7 @@ import {
   listMaintenanceRequests,
   listMaterials,
   setEquipmentMaterials,
+  setEquipmentPhoto,
   updateEquipment,
 } from "../lib/supabaseRepository";
 import { inputClassName } from "../components/ui/formStyles";
@@ -104,6 +108,10 @@ export function Equipamentos() {
   const [erro, setErro] = useState("");
   const [avisoManutencao, setAvisoManutencao] = useState("");
   const [salvando, setSalvando] = useState(false);
+  const [modo, mudarModo] = useViewMode("lab-manager:equipment-view");
+  // Foto escolhida no formulário (ainda não enviada) e se a atual deve ser removida ao salvar.
+  const [novaFoto, setNovaFoto] = useState<{ file: File; preview: string } | null>(null);
+  const [removerFoto, setRemoverFoto] = useState(false);
 
   async function carregarDados() {
     const [equipmentData, typesData, materialsData, equipmentMaterialsData, episodesData, requestsData] = await Promise.all([
@@ -202,7 +210,20 @@ export function Equipamentos() {
     setModalAberto(true);
   }
 
+  function escolherFoto(files: File[] | FileList | null) {
+    const file = Array.from(files ?? []).find(isAcceptedPhoto);
+    if (!file) return;
+    if (novaFoto) URL.revokeObjectURL(novaFoto.preview);
+    setNovaFoto({ file, preview: URL.createObjectURL(file) });
+    setRemoverFoto(false);
+  }
+
+  usePasteImages(escolherFoto, modalAberto && form !== null);
+
   function fecharModal() {
+    if (novaFoto) URL.revokeObjectURL(novaFoto.preview);
+    setNovaFoto(null);
+    setRemoverFoto(false);
     setModalAberto(false);
     setEmEdicao(null);
     setForm(null);
@@ -283,6 +304,16 @@ export function Equipamentos() {
       const salvo = emEdicao ? await updateEquipment(emEdicao.id, input) : await createEquipment(input);
       // Compatibilidade de material só existe para tipos que usam material.
       await setEquipmentMaterials(salvo.id, tipoDoForm?.uses_material ? form.materialIds : []);
+      if (novaFoto || (removerFoto && emEdicao?.photo_url)) {
+        try {
+          await setEquipmentPhoto(salvo.id, novaFoto ? await resizePhoto(novaFoto.file) : null, emEdicao?.photo_url ?? null);
+        } catch {
+          // O equipamento já foi salvo; só a foto falhou.
+          await carregarDados();
+          setErro(t("equipment.photoError"));
+          return;
+        }
+      }
       await carregarDados();
       fecharModal();
     } catch (error) {
@@ -348,7 +379,8 @@ export function Equipamentos() {
         />
       ) : equipmentList.length > 0 ? (
         <>
-          <div role="tablist" aria-label={t("equipment.typeFilter")} className="mb-4 flex flex-wrap gap-2">
+          <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div role="tablist" aria-label={t("equipment.typeFilter")} className="flex flex-wrap gap-2">
             {[{ id: "all", name: t("equipment.all"), total: equipmentList.length }, ...types.filter((type) => contagemPorTipo[type.id]).map((type) => ({ id: type.id, name: localizedName(type), total: contagemPorTipo[type.id] }))].map(
               (item) => (
                 <button
@@ -368,12 +400,90 @@ export function Equipamentos() {
               ),
             )}
           </div>
+          <ViewToggle mode={modo} onChange={mudarModo} />
+          </div>
 
+          {modo === "lista" ? (
+            <section className="grid gap-2">
+              {visiveis.map((item) => {
+                const emManutencao = item.status === "maintenance" || item.status === "stopped";
+                return (
+                  <div key={item.id} className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3 sm:p-4 lg:flex-row lg:items-center lg:gap-6">
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                      {item.photo_url ? (
+                        <img src={item.photo_url} alt={t("equipment.photoAlt", { name: item.name })} loading="lazy" className="h-14 w-14 shrink-0 rounded-lg border border-border object-cover" />
+                      ) : (
+                        <span className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-dashed border-border text-muted">
+                          <ImagePlus className="h-5 w-5" aria-hidden="true" />
+                        </span>
+                      )}
+                      <div className="min-w-0">
+                        <h3 className="break-words text-lg font-bold leading-snug text-text">{item.name}</h3>
+                        <p className="break-words text-sm text-muted">
+                          {[item.type ? localizedName(item.type) : null, item.model, item.location].filter(Boolean).join(" · ") || t("equipment.modelNotInformed")}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 lg:w-56 lg:shrink-0">
+                      <StatusBadge
+                        label={getEquipmentStatusLabel(item.status)}
+                        variant={item.status === "active" ? "success" : item.status === "stopped" ? "danger" : "warning"}
+                      />
+                      {countOpenRequests(requests, item.id) > 0 ? (
+                        <button
+                          type="button"
+                          className="inline-flex min-h-9 items-center whitespace-nowrap rounded-full bg-warning-soft px-3 text-sm font-semibold text-text transition hover:underline"
+                          onClick={() => setSearchParams({ vista: "chamados" }, { replace: true })}
+                        >
+                          {t("equipment.openRequests", { count: countOpenRequests(requests, item.id) })}
+                        </button>
+                      ) : null}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
+                      <button
+                        type="button"
+                        className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-md px-2 text-sm font-semibold text-muted transition hover:text-primary"
+                        onClick={() => setReportarEm(item)}
+                      >
+                        <MessageSquareWarning className="h-4 w-4" aria-hidden="true" />
+                        {t("equipment.reportProblem")}
+                      </button>
+                      {podeManter ? (
+                        emManutencao ? (
+                          <Button className="min-h-9 px-3 py-2 text-sm" variant="success" onClick={() => setLiberarEm(item)}>
+                            {t("equipment.release")}
+                          </Button>
+                        ) : (
+                          <Button className="min-h-9 px-3 py-2 text-sm" variant="secondary" onClick={() => setIniciarEm(item)}>
+                            <Wrench className="mr-2 h-4 w-4" aria-hidden="true" />
+                            {t("equipment.startMaintenance")}
+                          </Button>
+                        )
+                      ) : null}
+                      <button
+                        type="button"
+                        title={t("equipment.edit")}
+                        aria-label={t("equipment.editNamed", { name: item.name })}
+                        disabled={!isCoordinator}
+                        onClick={() => abrirEdicao(item)}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted transition hover:bg-primary-soft hover:text-primary"
+                      >
+                        <Pencil className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </section>
+          ) : (
           <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {visiveis.map((item) => {
               const compatibilities = materiaisPorEquipamento[item.id] ?? [];
               return (
                 <Card key={item.id} className="flex min-h-full flex-col">
+                  {item.photo_url ? (
+                    <img src={item.photo_url} alt={t("equipment.photoAlt", { name: item.name })} loading="lazy" className="mb-4 h-44 w-full rounded-lg border border-border bg-white object-contain p-2" />
+                  ) : null}
                   <div className="flex items-start justify-between gap-4">
                     <h3 className="min-w-0 flex-1 break-words text-2xl font-bold text-text">{item.name}</h3>
                     <span className="shrink-0 whitespace-nowrap">
@@ -521,6 +631,7 @@ export function Equipamentos() {
               );
             })}
           </section>
+          )}
         </>
       ) : (
         <Card>
@@ -719,6 +830,51 @@ export function Equipamentos() {
               </label>
             </div>
 
+            <div className="grid gap-2">
+              <p className="text-base font-semibold text-text">{t("equipment.photo")}</p>
+              <div className="flex flex-wrap items-center gap-3">
+                {(novaFoto?.preview ?? (removerFoto ? null : emEdicao?.photo_url)) ? (
+                  <img
+                    src={novaFoto?.preview ?? emEdicao?.photo_url ?? ""}
+                    alt={t("equipment.photoAlt", { name: form.name || t("equipment.photo") })}
+                    className="h-24 w-24 rounded-lg border border-border object-cover"
+                  />
+                ) : (
+                  <span className="inline-flex h-24 w-24 items-center justify-center rounded-lg border border-dashed border-border text-muted">
+                    <ImagePlus className="h-6 w-6" aria-hidden="true" />
+                  </span>
+                )}
+                <div className="grid gap-2">
+                  <label className="inline-flex min-h-11 w-fit cursor-pointer items-center rounded-xl border border-primary bg-surface px-4 text-sm font-semibold text-primary transition hover:bg-primary-soft">
+                    {novaFoto || (emEdicao?.photo_url && !removerFoto) ? t("equipment.photoChange") : t("equipment.photoChoose")}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(event) => {
+                        escolherFoto(event.target.files);
+                        event.target.value = "";
+                      }}
+                    />
+                  </label>
+                  {novaFoto || (emEdicao?.photo_url && !removerFoto) ? (
+                    <button
+                      type="button"
+                      className="w-fit text-sm font-semibold text-danger-dark underline"
+                      onClick={() => {
+                        if (novaFoto) URL.revokeObjectURL(novaFoto.preview);
+                        setNovaFoto(null);
+                        setRemoverFoto(true);
+                      }}
+                    >
+                      {t("equipment.photoRemove")}
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+              <p className="text-sm text-muted">{t("equipment.photoHint")}</p>
+            </div>
+
             <label className="grid gap-2 text-base font-semibold text-text">
               {t("equipment.notes")}
               <textarea
@@ -731,6 +887,15 @@ export function Equipamentos() {
             {tipoDoForm?.uses_material ? (
               <fieldset className="grid gap-3 rounded-lg border border-border bg-background p-4">
                 <legend className="px-1 text-base font-semibold text-text">{t("equipment.compatibleMaterials")}</legend>
+                {materials.length > 0 ? (
+                  <button
+                    type="button"
+                    className="w-fit text-sm font-semibold text-primary underline"
+                    onClick={() => atualizarForm({ materialIds: form.materialIds.length === materials.length ? [] : materials.map((material) => material.id) })}
+                  >
+                    {form.materialIds.length === materials.length ? t("equipment.clearMaterials") : t("equipment.selectAllMaterials")}
+                  </button>
+                ) : null}
                 {materials.length > 0 ? (
                   <div className="flex flex-wrap gap-2">
                     {materials.map((material) => {

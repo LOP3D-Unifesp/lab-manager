@@ -2,6 +2,7 @@ import { ExternalLink, FileText, ImagePlus, Link2, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import { useT } from "../../i18n";
+import { usePasteImages } from "../../lib/clipboardImages";
 import { isAcceptedPhoto, resizePhoto } from "../../lib/imageResize";
 import { validateContractFile } from "../../lib/domain";
 import { addTaskImage, addTaskLink, addTaskPdf, deleteTaskAttachment, getTaskAttachmentUrl, getTaskAttachmentUrls, listTaskAttachments } from "../../lib/supabaseRepository";
@@ -70,7 +71,7 @@ export function TaskAttachments({ canDeleteAny, onCountChange, profileId, projec
     });
   }
 
-  function addImages(files: FileList | null) {
+  function addImages(files: FileList | File[] | null) {
     const images = Array.from(files ?? []).filter(isAcceptedPhoto);
     if (images.length === 0) {
       setError(t("report.imagesOnly"));
@@ -80,6 +81,8 @@ export function TaskAttachments({ canDeleteAny, onCountChange, profileId, projec
       for (const image of images) await addTaskImage(taskId, projectId, await resizePhoto(image), null);
     });
   }
+
+  usePasteImages(addImages);
 
   function addPdfs(files: FileList | null) {
     const list = Array.from(files ?? []);

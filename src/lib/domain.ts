@@ -389,6 +389,7 @@ export type Equipment = {
   notes: string | null;
   type_id: string;
   asset_tag: string | null;
+  photo_url?: string | null;
   type?: EquipmentType | null;
   created_at: string;
   updated_at: string;

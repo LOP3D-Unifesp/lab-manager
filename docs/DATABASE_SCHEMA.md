@@ -1501,3 +1501,5 @@ alertas por e-mail de estoque baixo e controle de secagem automatico.
 > `profile_funding_grants.suggested_project_name` guarda o projeto digitado em "Outro" quando a bolsa ainda nao tem `project_id`; a coordenacao recebe uma sugestao em `feedback_reports`.
 
 > `catalog_suggestions`: sugestoes estruturadas de projeto ou habilidade (`kind`, `name`, `description`, `project_kind`, `starts_on`, `ends_on`, `status` `pending|approved|dismissed`). Qualquer pessoa ativa cria por `create_catalog_suggestion` (sem duplicar nome pendente nem nome ja existente); so a coordenacao decide por `resolve_catalog_suggestion`, que ao aprovar um projeto liga a bolsa da pessoa (`suggested_project_name`) ao projeto criado e a inclui como membro. A pessoa le as proprias sugestoes; a coordenacao le todas.
+
+> `equipment.photo_url`: foto exibida no card do equipamento. O arquivo fica no bucket publico `equipment-photos` (5 MiB; jpeg, png e webp), na pasta `<equipment_id>/`; so coordenadores escrevem (migration `20261205100000_equipment_photo`).
