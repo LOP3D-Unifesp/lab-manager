@@ -1003,7 +1003,8 @@ Finalidade: cadastrar os projetos do laboratorio, quem participa de cada um e o 
 O coordenador gerencia tudo; cada pesquisador enxerga apenas os projetos de que e membro.
 
 - `projects`: `name` (unico sem diferenciar maiusculas), `description`, `status` (`project_status`:
-  `planning`, `active`, `paused`, `completed`, `archived`), `starts_on`, `ends_on`, `created_by`.
+  `planning`, `active`, `paused`, `completed`, `archived`), `kind` (`project_kind`: `research`, `teaching`,
+  `extension`; opcional), `starts_on`, `ends_on`, `created_by`.
   Nao ha exclusao: projetos encerrados ficam `archived`.
 - `project_members`: chave `(project_id, profile_id)`. Um pesquisador pode estar em varios projetos.
 - `funding_agencies`: `acronym` (unico), `name`, `is_active`. Vem com FAPESP, CNPq, FINEP,
@@ -1496,3 +1497,7 @@ Validacoes cobertas pelos testes de banco do MVP:
 O controle de estoque que esta secao previa como evolucao futura (`material_inventory`) foi implementado
 como `material_spools` e descrito na secao 3.15. Ficam para o futuro: custo e compra de insumos,
 alertas por e-mail de estoque baixo e controle de secagem automatico.
+
+> `profile_funding_grants.suggested_project_name` guarda o projeto digitado em "Outro" quando a bolsa ainda nao tem `project_id`; a coordenacao recebe uma sugestao em `feedback_reports`.
+
+> `catalog_suggestions`: sugestoes estruturadas de projeto ou habilidade (`kind`, `name`, `description`, `project_kind`, `starts_on`, `ends_on`, `status` `pending|approved|dismissed`). Qualquer pessoa ativa cria por `create_catalog_suggestion` (sem duplicar nome pendente nem nome ja existente); so a coordenacao decide por `resolve_catalog_suggestion`, que ao aprovar um projeto liga a bolsa da pessoa (`suggested_project_name`) ao projeto criado e a inclui como membro. A pessoa le as proprias sugestoes; a coordenacao le todas.

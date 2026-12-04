@@ -35,7 +35,7 @@ export function getMyOpenPurchases(purchases: PurchaseRequest[], profileId: stri
     .slice(0, limit);
 }
 
-export type DecisionKey = "bookings" | "purchases" | "requests" | "feedback" | "joinRequests";
+export type DecisionKey = "bookings" | "purchases" | "requests" | "feedback" | "joinRequests" | "projectSuggestions" | "skillSuggestions";
 
 export type DecisionItem = { key: DecisionKey; count: number; urgent: number; to: string };
 
@@ -49,6 +49,8 @@ type DecisionInput = {
   urgentRequests: number;
   feedback: number;
   joinRequests: number;
+  projectSuggestions: number;
+  skillSuggestions: number;
 };
 
 // O que espera uma decisão da pessoa. Coordenador vê tudo; quem só cuida da manutenção vê os chamados;
@@ -65,6 +67,8 @@ export function getDecisionItems(input: DecisionInput): DecisionItem[] {
   items.push({ key: "joinRequests", count: input.joinRequests, urgent: 0, to: "/projetos?vista=lista" });
   if (input.isCoordinator) {
     items.push({ key: "feedback", count: input.feedback, urgent: 0, to: "/feedback" });
+    items.push({ key: "projectSuggestions", count: input.projectSuggestions, urgent: 0, to: "/projetos?vista=lista" });
+    items.push({ key: "skillSuggestions", count: input.skillSuggestions, urgent: 0, to: "/habilidades" });
   }
   return items.filter((item) => item.count > 0);
 }

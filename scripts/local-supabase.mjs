@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { bootstrapAdmin, isLoopbackUrl } from "./bootstrap-lib.mjs";
 import { seedDemo } from "./seed-demo-lib.mjs";
+import { seedDemoExtra } from "./seed-demo-extra.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const command = process.argv[2];
@@ -81,7 +82,7 @@ async function main() {
     return;
   }
 
-  if (!["setup", "start", "reset", "seed-demo"].includes(command)) {
+  if (!["setup", "start", "reset", "seed-demo", "seed-demo-extra"].includes(command)) {
     throw new Error("Comando local inválido.");
   }
 
@@ -95,6 +96,7 @@ async function main() {
 
   if (command === "setup" || command === "reset") await bootstrapLocal(environment);
   if (command === "seed-demo") await seedDemo(environment);
+  if (command === "seed-demo-extra") await seedDemoExtra(environment);
 }
 
 main().catch((error) => {

@@ -121,12 +121,12 @@ export function Inventario() {
         action={
           isCoordinator ? (
             aba === "estoque" ? (
-              <Button variant="success" onClick={() => setRolo({ spool: null })}>
+              <Button variant="primary" onClick={() => setRolo({ spool: null })}>
                 <Plus className="mr-2 h-5 w-5" aria-hidden="true" />
                 {t("inventory.registerItem")}
               </Button>
             ) : (
-              <Button variant="success" onClick={() => setMaterial({ material: null })}>
+              <Button variant="primary" onClick={() => setMaterial({ material: null })}>
                 <Plus className="mr-2 h-5 w-5" aria-hidden="true" />
                 {t("inventory.newMaterial")}
               </Button>

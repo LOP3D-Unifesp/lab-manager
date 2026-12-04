@@ -6,6 +6,7 @@ import { useAuth } from "../../lib/auth";
 import { validateContractFile, validateGrant, type FundingGrant } from "../../lib/domain";
 import { getProjectErrorMessage, type ProjectDirectoryEntry } from "../../lib/projects";
 import {
+  createCatalogSuggestion,
   deleteGrantContractFiles,
   getGrantContracts,
   listProjectDirectory,
@@ -142,6 +143,19 @@ export function ProfileGrantsCard({ onSaved, profileId, saved }: ProfileGrantsCa
     }
   }
 
+  // Projetos digitados em "Outro" que ainda não tinham sido avisados viram uma sugestão para a coordenação.
+  async function suggestNewProjects() {
+    const alreadySent = new Set(saved.map((grant) => grant.suggested_project_name?.trim().toLowerCase()).filter(Boolean));
+    const names = new Map<string, string>();
+    for (const grant of draft) {
+      const name = grant.project_id ? "" : (grant.suggested_project_name?.trim() ?? "");
+      if (name && !alreadySent.has(name.toLowerCase())) names.set(name.toLowerCase(), name);
+    }
+    for (const name of names.values()) {
+      await createCatalogSuggestion({ kind: "project", name });
+    }
+  }
+
   async function save() {
     setError("");
     setSuccess("");
@@ -166,6 +180,7 @@ export function ProfileGrantsCard({ onSaved, profileId, saved }: ProfileGrantsCa
         draft.map((grant) => ({ ...grant, contract_path: grant.id ? (contracts[grant.id] ?? null) : null })),
       );
       await deleteGrantContractFiles(orphanPaths).catch(() => undefined);
+      await suggestNewProjects().catch(() => undefined);
       await onSaved();
       setSuccess(t("grants.saved"));
     } catch {

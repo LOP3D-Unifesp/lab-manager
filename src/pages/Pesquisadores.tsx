@@ -1,17 +1,15 @@
 import { getLocale, useT } from "../i18n";
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy, UserPlus } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { Avatar } from "../components/ui/Avatar";
-import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { PageHeader } from "../components/ui/PageHeader";
 import { StatusBadge } from "../components/ui/StatusBadge";
-import { useCurrentProfile } from "../lib/currentUser";
+import { ViewToggle, useViewMode } from "../components/ui/ViewToggle";
 import { comparePresenca, getPresencaLabel, getPresencaVariant, usePesquisadoresCadastrados } from "../lib/pesquisadores";
 
-type Visualizacao = "cards" | "lista";
 type Ordenacao = "alfabetica" | "vinculo" | "presenca";
 const TODOS_VINCULOS = "Todos";
 
@@ -55,8 +53,7 @@ function CopyEmailButton({ email }: { email: string }) {
 export function Pesquisadores() {
   const t = useT();
   const { pesquisadores } = usePesquisadoresCadastrados();
-  const { currentProfile } = useCurrentProfile();
-  const [visualizacao, setVisualizacao] = useState<Visualizacao>("cards");
+  const [visualizacao, setVisualizacao] = useViewMode("lab-manager:researchers-view");
   const [ordenacao, setOrdenacao] = useState<Ordenacao>("alfabetica");
   const [vinculoFiltro, setVinculoFiltro] = useState(TODOS_VINCULOS);
 
@@ -128,46 +125,7 @@ export function Pesquisadores() {
                 ))}
               </select>
             </label>
-            <div className="flex min-h-9 items-center rounded-md border border-border bg-surface p-1">
-              <button
-                type="button"
-                title={t("researchers.viewCards")}
-                aria-label={t("researchers.viewCards")}
-                aria-pressed={visualizacao === "cards"}
-                onClick={() => setVisualizacao("cards")}
-                className={[
-                  "inline-flex min-h-7 items-center justify-center rounded px-3 text-[12px] font-semibold transition",
-                  visualizacao === "cards"
-                    ? "bg-primary text-white"
-                    : "text-primary hover:bg-primary-soft",
-                ].join(" ")}
-              >
-                {t("researchers.cards")}
-              </button>
-              <button
-                type="button"
-                title={t("researchers.viewList")}
-                aria-label={t("researchers.viewList")}
-                aria-pressed={visualizacao === "lista"}
-                onClick={() => setVisualizacao("lista")}
-                className={[
-                  "inline-flex min-h-7 items-center justify-center rounded px-3 text-[12px] font-semibold transition",
-                  visualizacao === "lista"
-                    ? "bg-primary text-white"
-                    : "text-primary hover:bg-primary-soft",
-                ].join(" ")}
-              >
-                {t("researchers.list")}
-              </button>
-            </div>
-            {currentProfile?.role === "coordinator" ? (
-              <Link to="/usuarios/convites">
-                <Button fullWidth variant="secondary">
-                  <UserPlus className="mr-2 h-5 w-5" aria-hidden="true" />
-                  {t("researchers.manageInvites")}
-                </Button>
-              </Link>
-            ) : null}
+            <ViewToggle mode={visualizacao} onChange={setVisualizacao} />
           </div>
         }
       />

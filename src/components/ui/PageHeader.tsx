@@ -18,7 +18,7 @@ export function PageHeader({ action, description, title }: PageHeaderProps) {
           {description}
         </p>
       </div>
-      {action ? <div className="w-full md:w-auto">{action}</div> : null}
+      {action ? <div className="w-full md:w-auto md:shrink-0">{action}</div> : null}
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { createContext, ReactNode, useContext, useEffect, useState } from "react
 import { useAuth } from "../../lib/auth";
 import { canMaintain } from "../../lib/domain";
 import { countPendingTasks, toLocalDate } from "../../lib/projects";
-import { countNewFeedback, countOpenMaintenanceRequests, countPendingBookings, countRequestedPurchases, listMyPendingTasks } from "../../lib/supabaseRepository";
+import { countNewFeedback, countPendingCatalogSuggestions, countOpenMaintenanceRequests, countPendingBookings, countRequestedPurchases, listMyPendingTasks } from "../../lib/supabaseRepository";
 import { supabase } from "../../lib/supabaseClient";
 import { FEEDBACK_CHANGED_EVENT } from "../feedback/FeedbackProvider";
 
@@ -22,6 +22,10 @@ type Attention = {
   urgentRequests: number;
   /** Mensagens de feedback ainda não vistas (só para coordenadores). */
   feedback: number;
+  /** Sugestões de projeto aguardando decisão (só coordenador). */
+  projectSuggestions: number;
+  /** Sugestões de habilidade aguardando decisão (só coordenador). */
+  skillSuggestions: number;
   /** Pedidos de compra aguardando decisão (só coordenador). */
   purchases: number;
   /** Quantos dos pedidos aguardando decisão são urgentes (só coordenador). */
@@ -40,6 +44,8 @@ const emptyCounts: Attention = {
   maintenanceRequests: 0,
   urgentRequests: 0,
   feedback: 0,
+  projectSuggestions: 0,
+  skillSuggestions: 0,
   purchases: 0,
   urgentPurchases: 0,
   pendingBookings: 0,
@@ -75,15 +81,18 @@ export function AttentionProvider({ children }: { children: ReactNode }) {
         wantsFeedback ? countNewFeedback() : Promise.resolve(0),
         wantsPurchases ? countRequestedPurchases() : Promise.resolve({ open: 0, urgent: 0 }),
         wantsPurchases ? countPendingBookings() : Promise.resolve(0),
+        wantsPurchases ? countPendingCatalogSuggestions() : Promise.resolve({ projects: 0, skills: 0 }),
         listMyPendingTasks(profileId, hoje),
       ])
-        .then(([requests, feedback, purchases, pendingBookings, myTasks]) => {
+        .then(([requests, feedback, purchases, pendingBookings, catalog, myTasks]) => {
           if (!ativo) return;
           const tasks = countPendingTasks(myTasks, hoje);
           setCounts({
             maintenanceRequests: requests.open,
             urgentRequests: requests.urgent,
             feedback,
+            projectSuggestions: catalog.projects,
+            skillSuggestions: catalog.skills,
             purchases: purchases.open,
             urgentPurchases: purchases.urgent,
             pendingBookings,

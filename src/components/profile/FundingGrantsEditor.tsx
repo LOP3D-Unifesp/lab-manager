@@ -10,6 +10,8 @@ import { MoneyInput } from "../ui/MoneyInput";
 import { inputClassName } from "../ui/formStyles";
 
 /** Resposta da última tentativa de entrar num projeto, mostrada junto do botão. */
+const OTHER_PROJECT = "__other__";
+
 export type JoinFeedback = { projectId: string; ok: boolean; message: string };
 
 type FundingGrantsEditorProps = {
@@ -96,10 +98,17 @@ function ContractRow({ busy, dirty, disabled, grantId, onOpen, onRemove, onUploa
   );
 }
 
-function Field({ children, label }: { children: ReactNode; label: string }) {
+function Field({ children, label, required }: { children: ReactNode; label: string; required?: boolean }) {
   return (
     <label className="grid min-w-0 gap-2 text-sm font-semibold">
-      {label}
+      <span>
+        {label}
+        {required ? (
+          <span aria-hidden="true" className="ml-0.5 text-danger">
+            *
+          </span>
+        ) : null}
+      </span>
       {children}
     </label>
   );
@@ -127,6 +136,7 @@ export function FundingGrantsEditor({
 
   return (
     <div className="grid gap-3">
+      {value.length > 0 ? <p className="text-sm text-muted">{t("grants.requiredLegend")}</p> : null}
       {value.length === 0 ? (
         <p className="rounded-lg border border-dashed border-border bg-background p-3 text-base text-muted">{t("grants.none")}</p>
       ) : (
@@ -150,14 +160,19 @@ export function FundingGrantsEditor({
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label={t("grants.project")}>
+                <Field label={t("grants.project")} required>
                   <select
                     className={inputClassName}
                     disabled={disabled}
-                    onChange={(event) => updateGrant(index, { project_id: event.target.value || null })}
-                    value={grant.project_id ?? ""}
+                    onChange={(event) => {
+                      const chosen = event.target.value;
+                      if (chosen === OTHER_PROJECT) updateGrant(index, { project_id: null, suggested_project_name: grant.suggested_project_name ?? "" });
+                      else updateGrant(index, { project_id: chosen || null, suggested_project_name: null });
+                    }}
+                    value={grant.project_id ?? (grant.suggested_project_name != null ? OTHER_PROJECT : "")}
                   >
                     <option value="">{t("grants.chooseProject")}</option>
+                    <option value={OTHER_PROJECT}>{t("grants.otherProject")}</option>
                     {projects.map((item) => (
                       <option key={item.id} value={item.id}>
                         {item.name}
@@ -168,7 +183,7 @@ export function FundingGrantsEditor({
                   </select>
                 </Field>
 
-                <Field label={t("grants.agency")}>
+                <Field label={t("grants.agency")} required>
                   <select
                     className={inputClassName}
                     disabled={disabled}
@@ -187,6 +202,20 @@ export function FundingGrantsEditor({
                 </Field>
               </div>
 
+              {!grant.project_id && grant.suggested_project_name != null ? (
+                <div className="grid gap-2 rounded-lg border border-border bg-surface p-3">
+                  <Field label={t("grants.otherName")} required>
+                    <input
+                      className={inputClassName}
+                      disabled={disabled}
+                      maxLength={200}
+                      onChange={(event) => updateGrant(index, { suggested_project_name: event.target.value })}
+                      value={grant.suggested_project_name}
+                    />
+                  </Field>
+                  <p className="text-sm text-muted">{t("grants.otherHint")}</p>
+                </div>
+              ) : null}
               {project && !project.is_member ? (
                 <div className="grid gap-2 rounded-lg border border-warning bg-warning-soft p-3 text-sm text-text">
                   <div className="flex flex-wrap items-center justify-between gap-3">
@@ -218,7 +247,7 @@ export function FundingGrantsEditor({
               ) : null}
 
               {grant.agency === "other" ? (
-                <Field label={t("grants.whichAgency")}>
+                <Field label={t("grants.whichAgency")} required>
                   <input
                     className={inputClassName}
                     disabled={disabled}
@@ -230,7 +259,7 @@ export function FundingGrantsEditor({
               ) : null}
 
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <Field label={t("grants.monthlyValue")}>
+                <Field label={t("grants.monthlyValue")} required>
                   <MoneyInput
                     className={inputClassName}
                     disabled={disabled}
@@ -238,7 +267,7 @@ export function FundingGrantsEditor({
                     value={grant.monthly_value === null ? "" : formatMoneyField(grant.monthly_value)}
                   />
                 </Field>
-                <Field label={t("grants.weeklyHours")}>
+                <Field label={t("grants.weeklyHours")} required>
                   <input
                     className={inputClassName}
                     disabled={disabled}
@@ -250,7 +279,7 @@ export function FundingGrantsEditor({
                     value={grant.weekly_hours ?? ""}
                   />
                 </Field>
-                <Field label={t("grants.startDate")}>
+                <Field label={t("grants.startDate")} required>
                   <input
                     className={inputClassName}
                     disabled={disabled}
@@ -259,7 +288,7 @@ export function FundingGrantsEditor({
                     value={grant.start_date ?? ""}
                   />
                 </Field>
-                <Field label={t("grants.endDate")}>
+                <Field label={t("grants.endDate")} required>
                   <input
                     className={inputClassName}
                     disabled={disabled}

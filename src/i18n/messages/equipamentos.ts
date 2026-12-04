@@ -3,7 +3,7 @@ import type { Entry } from "../catalog";
 export const equipamentos = {
   "equipment.title": { pt: "Equipamentos", en: "Equipment", es: "Equipos" },
   "equipment.subtitle": { pt: "Impressoras, scanners e demais equipamentos do laboratório, com situação e compatibilidade de materiais.", en: "Printers, scanners and other lab equipment, with status and material compatibility.", es: "Impresoras, escáneres y demás equipos del laboratorio, con estado y compatibilidad de materiales." },
-  "equipment.register": { pt: "Cadastrar equipamento", en: "Register equipment", es: "Registrar equipo" },
+  "equipment.register": { pt: "Novo equipamento", en: "New equipment", es: "Nuevo equipo" },
   "equipment.edit": { pt: "Editar equipamento", en: "Edit equipment", es: "Editar equipo" },
   "equipment.editNamed": { pt: "Editar {name}", en: "Edit {name}", es: "Editar {name}" },
   "equipment.section": { pt: "Seção", en: "Section", es: "Sección" },
@@ -28,7 +28,7 @@ export const equipamentos = {
   "equipment.compatibleMaterials": { pt: "Materiais compatíveis", en: "Compatible materials", es: "Materiales compatibles" },
   "equipment.noCompatibleMaterial": { pt: "Nenhum material compatível", en: "No compatible material", es: "Ningún material compatible" },
   "equipment.history": { pt: "Histórico", en: "History", es: "Historial" },
-  "equipment.openRequest": { pt: "Abrir chamado", en: "Open request", es: "Abrir solicitud" },
+  "equipment.openRequest": { pt: "Novo chamado", en: "New request", es: "Nueva solicitud" },
   "equipment.reportProblem": { pt: "Reportar problema", en: "Report a problem", es: "Reportar problema" },
   "equipment.openRequests_one": { pt: "{count} chamado aberto", en: "{count} open request", es: "{count} solicitud abierta" },
   "equipment.openRequests_other": { pt: "{count} chamados abertos", en: "{count} open requests", es: "{count} solicitudes abiertas" },

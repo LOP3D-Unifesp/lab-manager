@@ -3,7 +3,7 @@ import type { Entry } from "../catalog";
 export const inventario = {
   "inventory.title": { pt: "Inventário", en: "Inventory", es: "Inventario" },
   "inventory.subtitle": { pt: "Filamentos, resinas e outros insumos, com a quantidade que resta e de quem é cada item (um projeto ou o estoque geral).", en: "Filaments, resins and other supplies, with the amount left and who owns each item (a project or the general stock).", es: "Filamentos, resinas y otros insumos, con la cantidad restante y de quién es cada artículo (un proyecto o el stock general)." },
-  "inventory.registerItem": { pt: "Cadastrar item", en: "Register item", es: "Registrar artículo" },
+  "inventory.registerItem": { pt: "Novo item", en: "New item", es: "Nuevo artículo" },
   "inventory.newMaterial": { pt: "Novo material", en: "New material", es: "Nuevo material" },
   "inventory.tabStock": { pt: "Estoque", en: "Stock", es: "Stock" },
   "inventory.tabMaterials": { pt: "Materiais", en: "Materials", es: "Materiales" },

@@ -1,16 +1,20 @@
 import { useT } from "../i18n";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { FolderKanban, Plus } from "lucide-react";
+import { FolderKanban, Lightbulb, Plus } from "lucide-react";
 
 import { GeneralTasksBoard } from "../components/projetos/GeneralTasksBoard";
+import { MySuggestions } from "../components/catalogo/MySuggestions";
+import { PendingSuggestions } from "../components/catalogo/PendingSuggestions";
 import { ProjectFormModal } from "../components/projetos/ProjectFormModal";
+import { ProjectRow } from "../components/projetos/ProjectRow";
 import { ProjectStats } from "../components/projetos/ProjectStats";
 import { Avatar } from "../components/ui/Avatar";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { PageHeader } from "../components/ui/PageHeader";
 import { StatusBadge } from "../components/ui/StatusBadge";
+import { ViewToggle, useViewMode } from "../components/ui/ViewToggle";
 import { useAuth } from "../lib/auth";
 import {
   filterProjects,
@@ -18,16 +22,22 @@ import {
   formatProjectPeriod,
   getProjectErrorMessage,
   getProjectFundingTotal,
+  getProjectKindLabel,
   getProjectStatusLabel,
   getProjectStatusVariant,
+  matchesStatusFilter,
+  projectKindOptions,
   projectStatusOptions,
   sortProjects,
   type Project,
   type ProjectDirectoryEntry,
   type ProjectFundingFilter,
+  type ProjectKindFilter,
   type ProjectStatus,
+  type ProjectStatusFilter,
 } from "../lib/projects";
-import { listProjectDirectory, listProjects } from "../lib/supabaseRepository";
+import { getCatalogSuggestionErrorMessage, type CatalogSuggestion, type MyCatalogSuggestion } from "../lib/catalogSuggestions";
+import { listMyCatalogSuggestions, listPendingCatalogSuggestions, listProjectDirectory, listProjects, resolveCatalogSuggestion } from "../lib/supabaseRepository";
 
 const selectClassName =
   "min-h-11 rounded-lg border border-border bg-surface px-4 text-base outline-none transition focus:border-primary";
@@ -46,9 +56,49 @@ export function Projetos() {
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [erro, setErro] = useState("");
   const [modalAberto, setModalAberto] = useState(false);
-  const [status, setStatus] = useState<ProjectStatus | "all">("all");
+  const [status, setStatus] = useState<ProjectStatusFilter>("current");
+  const [kind, setKind] = useState<ProjectKindFilter>("all");
   const [funding, setFunding] = useState<ProjectFundingFilter>("all");
   const [busca, setBusca] = useState("");
+  const [modo, changeMode] = useViewMode("lab-manager:projects-view");
+  const [sugestoes, setSugestoes] = useState<CatalogSuggestion[]>([]);
+  const [sugestaoEmRevisao, setSugestaoEmRevisao] = useState<CatalogSuggestion | null>(null);
+  const [sugestaoOcupada, setSugestaoOcupada] = useState<string | null>(null);
+  const [sugerindo, setSugerindo] = useState(false);
+  const [aviso, setAviso] = useState("");
+  const [minhasSugestoes, setMinhasSugestoes] = useState<MyCatalogSuggestion[]>([]);
+
+  function carregarMinhasSugestoes() {
+    if (!profile?.id) return;
+    listMyCatalogSuggestions(profile.id, "project")
+      .then(setMinhasSugestoes)
+      .catch(() => undefined);
+  }
+
+  useEffect(carregarMinhasSugestoes, [profile?.id, sugestoes]);
+
+  useEffect(() => {
+    if (!isCoordinator) return undefined;
+    let ativo = true;
+    listPendingCatalogSuggestions("project")
+      .then((data) => ativo && setSugestoes(data))
+      .catch(() => undefined);
+    return () => {
+      ativo = false;
+    };
+  }, [isCoordinator]);
+
+  async function descartarSugestao(item: CatalogSuggestion) {
+    setSugestaoOcupada(item.id);
+    try {
+      await resolveCatalogSuggestion(item.id, "dismissed");
+      setSugestoes((atuais) => atuais.filter((s) => s.id !== item.id));
+    } catch (error) {
+      setErro(getCatalogSuggestionErrorMessage(error));
+    } finally {
+      setSugestaoOcupada(null);
+    }
+  }
 
   useEffect(() => {
     let ativo = true;
@@ -74,13 +124,13 @@ export function Projetos() {
   const diretorioVisivel = useMemo(() => {
     const termo = busca.trim().toLowerCase();
     return (diretorio ?? []).filter(
-      (item) => (status === "all" || item.status === status) && (!termo || item.name.toLowerCase().includes(termo)),
+      (item) => matchesStatusFilter(item.status, status) && (kind === "all" || item.kind === kind) && (!termo || item.name.toLowerCase().includes(termo)),
     );
-  }, [diretorio, status, busca]);
+  }, [diretorio, status, kind, busca]);
 
   const visiveis = useMemo(
-    () => sortProjects(filterProjects(projects ?? [], { status, funding, search: busca })),
-    [projects, status, funding, busca],
+    () => sortProjects(filterProjects(projects ?? [], { status, funding, search: busca, kind })),
+    [projects, status, funding, busca, kind],
   );
 
   return (
@@ -100,9 +150,30 @@ export function Projetos() {
               <Plus className="mr-2 h-5 w-5" aria-hidden="true" />
               {t("projects.new")}
             </Button>
+          ) : !isCoordinator ? (
+            <Button variant="secondary" onClick={() => setSugerindo(true)}>
+              <Lightbulb className="mr-2 h-5 w-5" aria-hidden="true" />
+              {t("suggest.projectTitle")}
+            </Button>
           ) : undefined
         }
       />
+
+      {aviso ? (
+        <p role="status" className="mb-5 rounded-lg border border-success bg-success-soft p-3 text-base font-semibold text-success-dark">{aviso}</p>
+      ) : null}
+
+      <MySuggestions title={t("suggest.mineProjects")} items={minhasSugestoes} />
+
+      {isCoordinator ? (
+        <PendingSuggestions
+          title={t("suggest.pendingProjects", { count: sugestoes.length })}
+          items={sugestoes}
+          busyId={sugestaoOcupada}
+          onReview={setSugestaoEmRevisao}
+          onDismiss={descartarSugestao}
+        />
+      ) : null}
 
       <div role="tablist" aria-label={t("projects.view")} className="mb-5 inline-flex rounded-lg border border-border bg-surface p-1">
         {(
@@ -133,6 +204,7 @@ export function Projetos() {
           projects={projects}
           onSelect={(filter) => {
             setBusca("");
+            setKind("all");
             setStatus(filter.status ?? "all");
             setFunding(filter.funding ?? "all");
           }}
@@ -141,9 +213,9 @@ export function Projetos() {
 
       {vista === "todos" ? (
         <>
-          <div className="mb-5 grid gap-3 sm:grid-cols-[1fr_200px]">
+          <div className="mb-5 flex flex-wrap items-center gap-3">
             <input
-              className={selectClassName}
+              className={`${selectClassName} min-w-[14rem] flex-1`}
               placeholder={t("projects.searchByName")}
               value={busca}
               onChange={(event) => setBusca(event.target.value)}
@@ -152,8 +224,9 @@ export function Projetos() {
               aria-label={t("projects.filterStatus")}
               className={selectClassName}
               value={status}
-              onChange={(event) => setStatus(event.target.value as ProjectStatus | "all")}
+              onChange={(event) => setStatus(event.target.value as ProjectStatusFilter)}
             >
+              <option value="current">{t("projects.currentStatuses")}</option>
               <option value="all">{t("projects.allStatuses")}</option>
               {projectStatusOptions.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -161,6 +234,20 @@ export function Projetos() {
                 </option>
               ))}
             </select>
+            <select
+              aria-label={t("projects.filterKind")}
+              className={selectClassName}
+              value={kind}
+              onChange={(event) => setKind(event.target.value as ProjectKindFilter)}
+            >
+              <option value="all">{t("projects.allKinds")}</option>
+              {projectKindOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <ViewToggle mode={modo} onChange={changeMode} />
           </div>
           {erro ? (
             <p className="mb-4 rounded-lg border border-danger bg-danger-soft p-3 text-base font-semibold text-danger">{erro}</p>
@@ -171,18 +258,41 @@ export function Projetos() {
               <p className="py-4 text-center text-lg font-semibold">{t("projects.noneFiltered")}</p>
             </Card>
           ) : null}
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className={modo === "lista" ? "grid gap-2" : "grid gap-4 md:grid-cols-2 xl:grid-cols-3"}>
             {diretorioVisivel.map((project) => {
               const periodo = formatProjectPeriod(project.starts_on, project.ends_on);
+              if (modo === "lista") {
+                return (
+                  <ProjectRow
+                    key={project.id}
+                    to={`/projetos/${project.id}`}
+                    name={project.name}
+                    description={project.description}
+                    kind={project.kind}
+                    status={project.status}
+                    period={periodo}
+                    members={project.members}
+                    extra={
+                      <>
+                        {project.is_member ? <StatusBadge label={t("projects.badgeMember")} variant="success" /> : null}
+                        {project.my_request_id ? <StatusBadge label={t("projects.badgeRequested")} variant="warning" /> : null}
+                      </>
+                    }
+                  />
+                );
+              }
               return (
                 <Link key={project.id} to={`/projetos/${project.id}`} className="block h-full min-w-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-primary">
                   <Card className="h-full transition hover:border-primary">
                     <div className="flex h-full flex-col gap-3">
-                      <div className="flex items-center justify-between gap-3">
-                        <h3 className="min-w-0 truncate text-xl font-bold leading-snug text-text" title={project.name}>
+                      <div className="grid gap-2">
+                        <h3 className="line-clamp-2 min-h-[3.25rem] break-words text-xl font-bold leading-snug text-text" title={project.name}>
                           {project.name}
                         </h3>
-                        <StatusBadge label={getProjectStatusLabel(project.status)} variant={getProjectStatusVariant(project.status)} />
+                        <div className="flex flex-wrap gap-1.5">
+                          {project.kind ? <StatusBadge label={getProjectKindLabel(project.kind)} variant="neutral" /> : null}
+                          <StatusBadge label={getProjectStatusLabel(project.status)} variant={getProjectStatusVariant(project.status)} />
+                        </div>
                       </div>
                       {/* Descrição e período reservam o espaço mesmo vazios, para as linhas seguintes alinharem entre os cartões. */}
                       <p className="line-clamp-2 min-h-[3rem] text-base text-muted">{project.description ?? ""}</p>
@@ -221,9 +331,9 @@ export function Projetos() {
         )
       ) : (
         <>
-          <div className="mb-5 grid gap-3 sm:grid-cols-[1fr_200px_200px]">
+          <div className="mb-5 flex flex-wrap items-center gap-3">
             <input
-              className={selectClassName}
+              className={`${selectClassName} min-w-[14rem] flex-1`}
               placeholder={t("projects.searchByName")}
               value={busca}
               onChange={(event) => setBusca(event.target.value)}
@@ -232,10 +342,24 @@ export function Projetos() {
               aria-label={t("projects.filterStatus")}
               className={selectClassName}
               value={status}
-              onChange={(event) => setStatus(event.target.value as ProjectStatus | "all")}
+              onChange={(event) => setStatus(event.target.value as ProjectStatusFilter)}
             >
+              <option value="current">{t("projects.currentStatuses")}</option>
               <option value="all">{t("projects.allStatuses")}</option>
               {projectStatusOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label={t("projects.filterKind")}
+              className={selectClassName}
+              value={kind}
+              onChange={(event) => setKind(event.target.value as ProjectKindFilter)}
+            >
+              <option value="all">{t("projects.allKinds")}</option>
+              {projectKindOptions.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>
@@ -251,6 +375,7 @@ export function Projetos() {
               <option value="funded">{t("projects.fundingYes")}</option>
               <option value="unfunded">{t("projects.fundingNo")}</option>
             </select>
+            <ViewToggle mode={modo} onChange={changeMode} />
           </div>
 
           {erro ? (
@@ -273,20 +398,45 @@ export function Projetos() {
             </Card>
           ) : null}
 
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className={modo === "lista" ? "grid gap-2" : "grid gap-4 md:grid-cols-2 xl:grid-cols-3"}>
             {visiveis.map((project) => {
               const total = getProjectFundingTotal(project);
               const agencias = [...new Set(project.funding.map((entry) => entry.agency_acronym))];
               const periodo = formatProjectPeriod(project.starts_on, project.ends_on);
+              if (modo === "lista") {
+                return (
+                  <ProjectRow
+                    key={project.id}
+                    to={`/projetos/${project.id}`}
+                    name={project.name}
+                    description={project.description}
+                    kind={project.kind}
+                    status={project.status}
+                    period={periodo}
+                    members={project.members}
+                    extra={
+                      <>
+                        {agencias.map((acronym) => (
+                          <StatusBadge key={acronym} label={acronym} variant="info" />
+                        ))}
+                        {total > 0 ? <span className="text-sm font-semibold text-text">{formatCurrencyBRL(total)}</span> : null}
+                      </>
+                    }
+                  />
+                );
+              }
               return (
                 <Link key={project.id} to={`/projetos/${project.id}`} className="block h-full min-w-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-primary">
                   <Card className="h-full transition hover:border-primary">
                     <div className="flex h-full flex-col gap-3">
-                      <div className="flex items-center justify-between gap-3">
-                        <h3 className="min-w-0 truncate text-xl font-bold leading-snug text-text" title={project.name}>
+                      <div className="grid gap-2">
+                        <h3 className="line-clamp-2 min-h-[3.25rem] break-words text-xl font-bold leading-snug text-text" title={project.name}>
                           {project.name}
                         </h3>
-                        <StatusBadge label={getProjectStatusLabel(project.status)} variant={getProjectStatusVariant(project.status)} />
+                        <div className="flex flex-wrap gap-1.5">
+                          {project.kind ? <StatusBadge label={getProjectKindLabel(project.kind)} variant="neutral" /> : null}
+                          <StatusBadge label={getProjectStatusLabel(project.status)} variant={getProjectStatusVariant(project.status)} />
+                        </div>
                       </div>
                       {/* Descrição e período reservam o espaço mesmo vazios, para as linhas seguintes alinharem entre os cartões. */}
                       <p className="line-clamp-2 min-h-[3rem] text-base text-muted">{project.description ?? ""}</p>
@@ -323,6 +473,31 @@ export function Projetos() {
 
         </>
       )}
+
+      {sugerindo ? (
+        <ProjectFormModal
+          suggestOnly
+          onClose={() => setSugerindo(false)}
+          onSaved={() => undefined}
+          onSuggested={() => {
+            setSugerindo(false);
+            setAviso(t("suggest.sent"));
+            carregarMinhasSugestoes();
+          }}
+        />
+      ) : null}
+
+      {sugestaoEmRevisao ? (
+        <ProjectFormModal
+          suggestion={sugestaoEmRevisao}
+          onClose={() => setSugestaoEmRevisao(null)}
+          onSaved={(id) => {
+            setSugestoes((atuais) => atuais.filter((s) => s.id !== sugestaoEmRevisao.id));
+            setSugestaoEmRevisao(null);
+            navigate(`/projetos/${id}`);
+          }}
+        />
+      ) : null}
 
       {modalAberto ? (
         <ProjectFormModal

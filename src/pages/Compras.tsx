@@ -129,7 +129,7 @@ export function Compras() {
         title={t("purchases.title")}
         description={t("purchases.subtitle")}
         action={
-          <Button fullWidth variant="success" onClick={() => setFormulario({ purchase: null })}>
+          <Button fullWidth variant="primary" onClick={() => setFormulario({ purchase: null })}>
             <Plus className="mr-2 h-5 w-5" aria-hidden="true" />
             {t("purchases.new")}
           </Button>

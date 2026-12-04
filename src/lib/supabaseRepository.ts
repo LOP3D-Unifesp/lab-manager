@@ -21,6 +21,7 @@ import type {
   FundingCategory,
   Project,
   ProjectFunding,
+  ProjectKind,
   ProjectStatus,
   PersonalOrder,
   ProjectTask,
@@ -30,6 +31,7 @@ import type {
   ProjectJoinRequest,
   ProjectMember,
 } from "./projects";
+import type { CatalogSuggestion, CatalogSuggestionKind, MyCatalogSuggestion } from "./catalogSuggestions";
 import {
   AvailabilitySlot,
   AcademicAffiliation,
@@ -89,7 +91,7 @@ export const publicProfileSelect = [
   "email",
   "role",
   "academic_affiliation",
-  "funding_grants:profile_funding_grants(id, agency, agency_other, grant_name, weekly_hours, monthly_value, project_id, start_date, end_date, process_number)",
+  "funding_grants:profile_funding_grants(id, agency, agency_other, grant_name, weekly_hours, monthly_value, project_id, suggested_project_name, start_date, end_date, process_number)",
   "weekly_workload_hours",
   "lattes_url",
   "nationality_country_code",
@@ -133,6 +135,7 @@ function mapGrant(grant: FundingGrant): FundingGrant {
     weekly_hours: grant.weekly_hours,
     monthly_value: grant.monthly_value,
     project_id: grant.project_id,
+    suggested_project_name: grant.project_id ? null : (grant.suggested_project_name?.trim() || null),
     start_date: grant.start_date,
     end_date: grant.end_date,
     process_number: grant.process_number,
@@ -1209,6 +1212,7 @@ const projectSelect = [
   "name",
   "description",
   "status",
+  "kind",
   "starts_on",
   "ends_on",
   "created_at",
@@ -1269,6 +1273,7 @@ export type ProjectInput = {
   name: string;
   description: string | null;
   status: ProjectStatus;
+  kind: ProjectKind | null;
   starts_on: string | null;
   ends_on: string | null;
 };
@@ -2171,4 +2176,87 @@ export async function listProjectJoinRequests(projectId: string): Promise<Projec
   return ((data ?? []) as unknown as Array<Omit<ProjectJoinRequest, "requester_name" | "requester_avatar_url"> & { requester: { full_name: string; avatar_url: string | null } | null }>).map(
     ({ requester, ...row }) => ({ ...row, requester_name: requester?.full_name ?? "", requester_avatar_url: requester?.avatar_url ?? null }),
   );
+}
+
+// ---------------------------------------------------------------------------
+// Sugestões de projeto e de habilidade
+// ---------------------------------------------------------------------------
+
+export async function createCatalogSuggestion(params: {
+  kind: CatalogSuggestionKind;
+  name: string;
+  description?: string | null;
+  projectKind?: ProjectKind | null;
+  startsOn?: string | null;
+  endsOn?: string | null;
+}) {
+  const { data, error } = await client().rpc("create_catalog_suggestion", {
+    p_kind: params.kind,
+    p_name: params.name,
+    p_description: params.description ?? undefined,
+    p_project_kind: params.projectKind ?? undefined,
+    p_starts_on: params.startsOn ?? undefined,
+    p_ends_on: params.endsOn ?? undefined,
+  });
+  throwIfError(error);
+  return data as string;
+}
+
+// Coordenação: o que ainda espera decisão, da mais antiga para a mais nova.
+export async function listPendingCatalogSuggestions(kind?: CatalogSuggestionKind) {
+  let query = client()
+    .from("catalog_suggestions")
+    .select("id, kind, name, description, project_kind, starts_on, ends_on, created_by, created_at, author:profiles!catalog_suggestions_created_by_fkey(full_name)")
+    .eq("status", "pending")
+    .order("created_at");
+  if (kind) query = query.eq("kind", kind);
+  const { data, error } = await query;
+  throwIfError(error);
+  return ((data ?? []) as unknown as Array<Omit<CatalogSuggestion, "author_name"> & { author: { full_name: string } | null }>).map(
+    ({ author, ...row }) => ({ ...row, author_name: author?.full_name ?? null }),
+  ) as CatalogSuggestion[];
+}
+
+export async function resolveCatalogSuggestion(id: string, status: "approved" | "dismissed", created?: { projectId?: string; skillId?: string }) {
+  const { error } = await client().rpc("resolve_catalog_suggestion", {
+    p_id: id,
+    p_status: status,
+    p_project_id: created?.projectId ?? undefined,
+    p_skill_id: created?.skillId ?? undefined,
+  });
+  throwIfError(error);
+}
+
+// Coordenação: quantas sugestões de projeto e de habilidade esperam decisão (para a Inicial).
+export async function countPendingCatalogSuggestions() {
+  const { data, error } = await client().from("catalog_suggestions").select("kind").eq("status", "pending");
+  throwIfError(error);
+  const rows = (data ?? []) as Array<{ kind: CatalogSuggestionKind }>;
+  return { projects: rows.filter((row) => row.kind === "project").length, skills: rows.filter((row) => row.kind === "skill").length };
+}
+
+// O que a própria pessoa já sugeriu, da mais nova para a mais antiga.
+export async function listMyCatalogSuggestions(profileId: string, kind: CatalogSuggestionKind) {
+  const { data, error } = await client()
+    .from("catalog_suggestions")
+    .select("id, kind, name, status, project_id, created_at")
+    .eq("created_by", profileId)
+    .eq("kind", kind)
+    .order("created_at", { ascending: false })
+    .limit(20);
+  throwIfError(error);
+  return (data ?? []) as MyCatalogSuggestion[];
+}
+
+// Traduz o nome (português) para inglês e espanhol pela função translate-name. É um favor: se falhar ou não
+// estiver configurada, devolve vazio e o nome em português continua valendo.
+export async function translateName(text: string): Promise<{ en: string | null; es: string | null }> {
+  try {
+    const { data, error } = await client().functions.invoke("translate-name", { body: { text } });
+    if (error || !data) return { en: null, es: null };
+    const result = data as { en?: unknown; es?: unknown };
+    return { en: typeof result.en === "string" ? result.en : null, es: typeof result.es === "string" ? result.es : null };
+  } catch {
+    return { en: null, es: null };
+  }
 }
