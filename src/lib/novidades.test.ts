@@ -10,7 +10,7 @@ const lista: Novidade[] = [
 
 describe("novidadesNaoVistas", () => {
   it("sem registro, mostra só o que saiu depois da criação da conta", () => {
-    expect(novidadesNaoVistas(lista, null, "2026-12-03T10:00:00Z")).toEqual([]);
+    expect(novidadesNaoVistas([{ id: "2026-12-02", itens: [] }], null, "2026-12-03T10:00:00Z")).toEqual([]);
     expect(novidadesNaoVistas([{ id: "2026-12-05", itens: [] }], null, "2026-12-01T10:00:00Z")).toHaveLength(1);
     expect(novidadesNaoVistas([{ id: "2026-12-05", itens: [] }], null, "2026-12-06T10:00:00Z")).toEqual([]);
     expect(novidadesNaoVistas(lista, null)).toEqual([]);
