@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(7);
+select plan(8);
 
 insert into auth.users (id, email) values
     ('c0000000-0000-0000-0000-000000000001', 'kind-coordinator@example.com'),
@@ -50,6 +50,13 @@ reset role;
 select is(
     (select suggested_project_name from public.profile_funding_grants where profile_id = 'c0000000-0000-0000-0000-000000000002'),
     null, 'the suggestion is dropped when a registered project is chosen'
+);
+
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"c0000000-0000-0000-0000-000000000002"}', true);
+select lives_ok(
+    $$ select suggested_project_name from public.profile_funding_grants $$,
+    'authenticated users can read the suggested project name column'
 );
 
 select * from finish();

@@ -8,6 +8,9 @@ alter table public.profile_funding_grants
   add column suggested_project_name text
     check (suggested_project_name is null or length(btrim(suggested_project_name)) between 1 and 200);
 
+-- A leitura das bolsas é liberada coluna a coluna (o caminho do contrato fica de fora): a coluna nova precisa do próprio grant.
+grant select (suggested_project_name) on table public.profile_funding_grants to authenticated;
+
 comment on column public.profile_funding_grants.suggested_project_name is
   'Projeto ainda não cadastrado, informado pela pessoa ao escolher "Outro"; a coordenação cria o projeto e vincula.';
 
