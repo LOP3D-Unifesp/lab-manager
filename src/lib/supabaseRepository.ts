@@ -31,7 +31,7 @@ import type {
   ProjectJoinRequest,
   ProjectMember,
 } from "./projects";
-import type { CatalogSuggestion, CatalogSuggestionKind } from "./catalogSuggestions";
+import type { CatalogSuggestion, CatalogSuggestionKind, MyCatalogSuggestion } from "./catalogSuggestions";
 import {
   AvailabilitySlot,
   AcademicAffiliation,
@@ -2225,4 +2225,25 @@ export async function resolveCatalogSuggestion(id: string, status: "approved" | 
     p_skill_id: created?.skillId ?? undefined,
   });
   throwIfError(error);
+}
+
+// Coordenação: quantas sugestões de projeto e de habilidade esperam decisão (para a Inicial).
+export async function countPendingCatalogSuggestions() {
+  const { data, error } = await client().from("catalog_suggestions").select("kind").eq("status", "pending");
+  throwIfError(error);
+  const rows = (data ?? []) as Array<{ kind: CatalogSuggestionKind }>;
+  return { projects: rows.filter((row) => row.kind === "project").length, skills: rows.filter((row) => row.kind === "skill").length };
+}
+
+// O que a própria pessoa já sugeriu, da mais nova para a mais antiga.
+export async function listMyCatalogSuggestions(profileId: string, kind: CatalogSuggestionKind) {
+  const { data, error } = await client()
+    .from("catalog_suggestions")
+    .select("id, kind, name, status, project_id, created_at")
+    .eq("created_by", profileId)
+    .eq("kind", kind)
+    .order("created_at", { ascending: false })
+    .limit(20);
+  throwIfError(error);
+  return (data ?? []) as MyCatalogSuggestion[];
 }

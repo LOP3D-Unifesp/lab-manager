@@ -2,6 +2,7 @@ import { getLocale, localizedName, t } from "../i18n";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Lightbulb, Mail, Pencil, Phone, Plus, UserCheck, Users, X } from "lucide-react";
 
+import { MySuggestions } from "../components/catalogo/MySuggestions";
 import { PendingSuggestions } from "../components/catalogo/PendingSuggestions";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
@@ -10,10 +11,11 @@ import { PageHeader } from "../components/ui/PageHeader";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { useCurrentProfile } from "../lib/currentUser";
 import type { PublicProfile, ProfileSkill, Skill } from "../lib/domain";
-import { getCatalogSuggestionErrorMessage, type CatalogSuggestion } from "../lib/catalogSuggestions";
+import { getCatalogSuggestionErrorMessage, type CatalogSuggestion, type MyCatalogSuggestion } from "../lib/catalogSuggestions";
 import {
   createCatalogSuggestion,
   createSkill,
+  listMyCatalogSuggestions,
   listPendingCatalogSuggestions,
   listProfiles,
   listProfileSkills,
@@ -53,6 +55,16 @@ export function Habilidades() {
   const [sugestaoEmRevisao, setSugestaoEmRevisao] = useState<CatalogSuggestion | null>(null);
   const [sugestaoOcupada, setSugestaoOcupada] = useState<string | null>(null);
   const [sugerindo, setSugerindo] = useState(false);
+  const [minhasSugestoes, setMinhasSugestoes] = useState<MyCatalogSuggestion[]>([]);
+
+  function carregarMinhasSugestoes() {
+    if (!currentProfile?.id) return;
+    listMyCatalogSuggestions(currentProfile.id, "skill")
+      .then(setMinhasSugestoes)
+      .catch(() => undefined);
+  }
+
+  useEffect(carregarMinhasSugestoes, [currentProfile?.id, sugestoes]);
   const [salvando, setSalvando] = useState(false);
 
   async function carregarDados() {
@@ -169,6 +181,7 @@ export function Habilidades() {
           return;
         }
         setSucesso(t("suggest.sent"));
+        carregarMinhasSugestoes();
         fecharGerenciamento();
         return;
       }
@@ -271,6 +284,8 @@ export function Habilidades() {
           </Button>
         )}
       />
+
+      <MySuggestions title={t("suggest.mineSkills")} items={minhasSugestoes} />
 
       {isCoordinator ? (
         <PendingSuggestions

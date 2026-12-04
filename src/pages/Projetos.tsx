@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { FolderKanban, LayoutGrid, Lightbulb, List, Plus } from "lucide-react";
 
 import { GeneralTasksBoard } from "../components/projetos/GeneralTasksBoard";
+import { MySuggestions } from "../components/catalogo/MySuggestions";
 import { PendingSuggestions } from "../components/catalogo/PendingSuggestions";
 import { ProjectFormModal } from "../components/projetos/ProjectFormModal";
 import { ProjectRow } from "../components/projetos/ProjectRow";
@@ -34,8 +35,8 @@ import {
   type ProjectStatus,
   type ProjectStatusFilter,
 } from "../lib/projects";
-import { getCatalogSuggestionErrorMessage, type CatalogSuggestion } from "../lib/catalogSuggestions";
-import { listPendingCatalogSuggestions, listProjectDirectory, listProjects, resolveCatalogSuggestion } from "../lib/supabaseRepository";
+import { getCatalogSuggestionErrorMessage, type CatalogSuggestion, type MyCatalogSuggestion } from "../lib/catalogSuggestions";
+import { listMyCatalogSuggestions, listPendingCatalogSuggestions, listProjectDirectory, listProjects, resolveCatalogSuggestion } from "../lib/supabaseRepository";
 
 type ViewMode = "cards" | "lista";
 const VIEW_KEY = "lab-manager:projects-view";
@@ -103,6 +104,16 @@ export function Projetos() {
   const [sugestaoOcupada, setSugestaoOcupada] = useState<string | null>(null);
   const [sugerindo, setSugerindo] = useState(false);
   const [aviso, setAviso] = useState("");
+  const [minhasSugestoes, setMinhasSugestoes] = useState<MyCatalogSuggestion[]>([]);
+
+  function carregarMinhasSugestoes() {
+    if (!profile?.id) return;
+    listMyCatalogSuggestions(profile.id, "project")
+      .then(setMinhasSugestoes)
+      .catch(() => undefined);
+  }
+
+  useEffect(carregarMinhasSugestoes, [profile?.id, sugestoes]);
 
   useEffect(() => {
     if (!isCoordinator) return undefined;
@@ -198,6 +209,8 @@ export function Projetos() {
       {aviso ? (
         <p role="status" className="mb-5 rounded-lg border border-success bg-success-soft p-3 text-base font-semibold text-success-dark">{aviso}</p>
       ) : null}
+
+      <MySuggestions title={t("suggest.mineProjects")} items={minhasSugestoes} />
 
       {isCoordinator ? (
         <PendingSuggestions
@@ -516,6 +529,7 @@ export function Projetos() {
           onSuggested={() => {
             setSugerindo(false);
             setAviso(t("suggest.sent"));
+            carregarMinhasSugestoes();
           }}
         />
       ) : null}

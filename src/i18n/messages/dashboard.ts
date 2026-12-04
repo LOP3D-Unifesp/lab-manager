@@ -67,6 +67,8 @@ export const dashboard = {
   "home.decision.purchases": { pt: "Compras para decidir", en: "Purchases to decide", es: "Compras por decidir" },
   "home.decision.requests": { pt: "Chamados abertos", en: "Open requests", es: "Solicitudes abiertas" },
   "home.decision.joinRequests": { pt: "Pedidos de entrada em projetos", en: "Project join requests", es: "Pedidos de ingreso a proyectos" },
+  "home.decision.projectSuggestions": { pt: "Projetos sugeridos", en: "Suggested projects", es: "Proyectos sugeridos" },
+  "home.decision.skillSuggestions": { pt: "Habilidades sugeridas", en: "Suggested skills", es: "Habilidades sugeridas" },
   "home.decision.feedback": { pt: "Sugestões novas", en: "New suggestions", es: "Sugerencias nuevas" },
   "home.urgentCount_one": { pt: "{count} urgente", en: "{count} urgent", es: "{count} urgente" },
   "home.urgentCount_other": { pt: "{count} urgentes", en: "{count} urgent", es: "{count} urgentes" },

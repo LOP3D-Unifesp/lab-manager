@@ -17,6 +17,16 @@ export type CatalogSuggestion = {
   created_at: string;
 };
 
+/** Sugestão enviada pela própria pessoa, em qualquer situação. */
+export type MyCatalogSuggestion = {
+  id: string;
+  kind: CatalogSuggestionKind;
+  name: string;
+  status: "pending" | "approved" | "dismissed";
+  project_id: string | null;
+  created_at: string;
+};
+
 export function getCatalogSuggestionErrorMessage(error: unknown) {
   const text = error instanceof Error ? error.message : typeof error === "object" && error ? JSON.stringify(error) : String(error ?? "");
   if (text.includes("project_exists")) return t("suggest.errProjectExists");

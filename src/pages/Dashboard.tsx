@@ -82,6 +82,8 @@ export function Dashboard() {
     maintenanceRequests: attention.maintenanceRequests,
     urgentRequests: attention.urgentRequests,
     feedback: attention.feedback,
+    projectSuggestions: attention.projectSuggestions,
+    skillSuggestions: attention.skillSuggestions,
     joinRequests: directory.reduce((total, entry) => total + entry.pending_count, 0),
   });
   const firstName = getFirstName(currentProfile.full_name);

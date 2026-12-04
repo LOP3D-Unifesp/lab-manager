@@ -78,12 +78,23 @@ describe("o que espera decisão", () => {
     urgentRequests: 0,
     feedback: 0,
     joinRequests: 0,
+    projectSuggestions: 0,
+    skillSuggestions: 0,
   };
 
   it("coordenador vê reservas, compras, chamados, pedidos de entrada e sugestões, só os que têm algo", () => {
     const items = getDecisionItems({ ...base, isCoordinator: true, canMaintain: true, pendingBookings: 2, purchases: 1, urgentPurchases: 1, maintenanceRequests: 3, joinRequests: 1, feedback: 4 });
     expect(items.map((item) => item.key)).toEqual(["bookings", "purchases", "requests", "joinRequests", "feedback"]);
     expect(items.find((item) => item.key === "purchases")?.urgent).toBe(1);
+  });
+
+  it("coordenador vê as sugestões de projeto e de habilidade, e só ele", () => {
+    const items = getDecisionItems({ ...base, isCoordinator: true, projectSuggestions: 2, skillSuggestions: 1 });
+    expect(items.map((item) => [item.key, item.count, item.to])).toEqual([
+      ["projectSuggestions", 2, "/projetos?vista=lista"],
+      ["skillSuggestions", 1, "/habilidades"],
+    ]);
+    expect(getDecisionItems({ ...base, projectSuggestions: 2, skillSuggestions: 1 })).toEqual([]);
   });
 
   it("some quando não há nada pendente", () => {
