@@ -122,6 +122,7 @@ export const admin = {
   "invites.stageRevoked": { pt: "Revogado", en: "Revoked", es: "Revocada" },
   "invites.roleCoordinator": { pt: "Coordenador(a)", en: "Coordinator", es: "Coordinador(a)" },
   "invites.roleResearcher": { pt: "Pesquisador(a)", en: "Researcher", es: "Investigador(a)" },
+  "invites.noDeadline": { pt: "Sem prazo de validade", en: "No expiry", es: "Sin vencimiento" },
   "invites.deadlineEnded": { pt: "Prazo encerrado", en: "Deadline ended", es: "Plazo vencido" },
   "invites.remaining": { pt: "{hours}h {minutes}min restantes", en: "{hours}h {minutes}min left", es: "{hours}h {minutes}min restantes" },
   "invites.newTitle": { pt: "Novo convite", en: "New invitation", es: "Nueva invitación" },

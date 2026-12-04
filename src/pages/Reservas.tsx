@@ -1076,6 +1076,7 @@ export function Reservas() {
         disabled={salvando}
         equipmentName={getNomeImpressora}
         personName={getNomeResponsavel}
+        formatRange={formatarIntervalo}
         onReport={setResultadoParaInformar}
       />
 
@@ -1730,6 +1731,7 @@ export function Reservas() {
         <ReleasedResultModal
           booking={resultadoParaInformar}
           equipmentName={getNomeImpressora(resultadoParaInformar.equipment_id)}
+          timeRange={formatarIntervalo(resultadoParaInformar)}
           onDone={async () => {
             await carregarDados();
             setResultadoParaInformar(null);

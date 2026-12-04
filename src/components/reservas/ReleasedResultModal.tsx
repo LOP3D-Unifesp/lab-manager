@@ -9,6 +9,7 @@ import { Modal } from "../ui/Modal";
 type Props = {
   booking: EquipmentBooking;
   equipmentName: string;
+  timeRange: string;
   onDone: () => void | Promise<void>;
   onClose: () => void;
 };
@@ -16,7 +17,7 @@ type Props = {
 const fieldClassName = "min-h-11 w-full rounded-lg border border-border bg-background px-3 text-base text-text outline-none transition focus:border-primary";
 
 // Outra pessoa liberou a máquina: quem reservou conta o que aconteceu e onde a peça ficou.
-export function ReleasedResultModal({ booking, equipmentName, onClose, onDone }: Props) {
+export function ReleasedResultModal({ booking, equipmentName, timeRange, onClose, onDone }: Props) {
   const t = useT();
   const [worked, setWorked] = useState(true);
   const [reason, setReason] = useState<FailureReason>("unknown");
@@ -45,7 +46,7 @@ export function ReleasedResultModal({ booking, equipmentName, onClose, onDone }:
   }
 
   return (
-    <Modal title={t("results.modalTitle")} description={`${equipmentName} · ${booking.project_name}`} onClose={onClose}>
+    <Modal title={t("results.modalTitle")} description={`${equipmentName} · ${timeRange} · ${booking.project_name}${booking.notes ? ` · ${booking.notes}` : ""}`} onClose={onClose}>
       <form className="grid gap-4" onSubmit={save}>
         <fieldset className="grid gap-2 sm:grid-cols-2">
           <legend className="sr-only">{t("results.modalTitle")}</legend>

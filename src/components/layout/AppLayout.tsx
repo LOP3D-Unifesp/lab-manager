@@ -61,7 +61,7 @@ export function AppLayout({ children }: AppLayoutProps) {
           </div>
         </header>
 
-        <main className="flex-1 px-5 pb-28 pt-6 sm:px-8 lg:px-10 lg:pb-10 lg:pt-10">
+        <main className="flex-1 px-5 pb-28 pt-6 sm:px-8 lg:px-10 lg:pb-24 lg:pt-10">
           <div className="mx-auto w-full max-w-7xl">{children}</div>
         </main>
 
