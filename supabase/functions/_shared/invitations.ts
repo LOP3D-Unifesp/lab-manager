@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient, type User } from "https://esm.sh/@supabase/supabase-js@2";
 
-// Beta: convite sem prazo prático (10 anos). Reduzir quando o beta terminar.
-export const INVITATION_TTL_HOURS = 24 * 365 * 10;
+// Igual ao prazo do link do Auth em produção (mailer_otp_exp = 30 dias).
+export const INVITATION_TTL_HOURS = 24 * 30;
 export const RESEND_COOLDOWN_MINUTES = 5;
 
 export const corsHeaders = {
