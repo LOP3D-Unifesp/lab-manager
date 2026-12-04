@@ -482,7 +482,7 @@ export function Equipamentos() {
               return (
                 <Card key={item.id} className="flex min-h-full flex-col">
                   {item.photo_url ? (
-                    <img src={item.photo_url} alt={t("equipment.photoAlt", { name: item.name })} loading="lazy" className="mb-4 h-40 w-full rounded-lg border border-border object-cover" />
+                    <img src={item.photo_url} alt={t("equipment.photoAlt", { name: item.name })} loading="lazy" className="mb-4 h-44 w-full rounded-lg border border-border bg-white object-contain p-2" />
                   ) : null}
                   <div className="flex items-start justify-between gap-4">
                     <h3 className="min-w-0 flex-1 break-words text-2xl font-bold text-text">{item.name}</h3>
@@ -887,6 +887,15 @@ export function Equipamentos() {
             {tipoDoForm?.uses_material ? (
               <fieldset className="grid gap-3 rounded-lg border border-border bg-background p-4">
                 <legend className="px-1 text-base font-semibold text-text">{t("equipment.compatibleMaterials")}</legend>
+                {materials.length > 0 ? (
+                  <button
+                    type="button"
+                    className="w-fit text-sm font-semibold text-primary underline"
+                    onClick={() => atualizarForm({ materialIds: form.materialIds.length === materials.length ? [] : materials.map((material) => material.id) })}
+                  >
+                    {form.materialIds.length === materials.length ? t("equipment.clearMaterials") : t("equipment.selectAllMaterials")}
+                  </button>
+                ) : null}
                 {materials.length > 0 ? (
                   <div className="flex flex-wrap gap-2">
                     {materials.map((material) => {

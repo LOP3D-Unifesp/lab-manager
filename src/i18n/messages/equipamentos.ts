@@ -28,6 +28,8 @@ export const equipamentos = {
   "equipment.compatibleMaterials": { pt: "Materiais compatíveis", en: "Compatible materials", es: "Materiales compatibles" },
   "equipment.noCompatibleMaterial": { pt: "Nenhum material compatível", en: "No compatible material", es: "Ningún material compatible" },
   "equipment.history": { pt: "Histórico", en: "History", es: "Historial" },
+  "equipment.selectAllMaterials": { pt: "Selecionar todos", en: "Select all", es: "Seleccionar todos" },
+  "equipment.clearMaterials": { pt: "Limpar seleção", en: "Clear selection", es: "Limpiar selección" },
   "equipment.photo": { pt: "Foto", en: "Photo", es: "Foto" },
   "equipment.photoChoose": { pt: "Escolher foto", en: "Choose photo", es: "Elegir foto" },
   "equipment.photoChange": { pt: "Trocar foto", en: "Change photo", es: "Cambiar foto" },
