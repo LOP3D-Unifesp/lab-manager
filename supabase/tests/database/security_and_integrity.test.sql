@@ -3017,9 +3017,9 @@ select throws_ok(
   'an extension must end in the future'
 );
 select throws_ok(
-  $$ select public.extend_booking('00000000-0000-0000-0000-00000000bf01', 45) $$,
+  $$ select public.extend_booking('00000000-0000-0000-0000-00000000bf01', 40) $$,
   'P0001', 'invalid_duration',
-  'extensions come in half hours'
+  'extensions come in quarter hours'
 );
 select throws_ok(
   $$ select public.extend_booking('00000000-0000-0000-0000-00000000bf01', 90) $$,

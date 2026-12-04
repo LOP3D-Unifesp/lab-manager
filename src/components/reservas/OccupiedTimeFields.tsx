@@ -6,7 +6,7 @@ export type OccupiedField = "preparo" | "folga" | "resfriamento";
 type Props = {
   /** O que vai ocupar a máquina; nulo enquanto o tempo de impressão não estiver informado. */
   tempo: TempoOcupado | null;
-  /** Total já arredondado para meia hora, como o banco espera. */
+  /** Total já arredondado para 15 minutos, como o banco espera. */
   total: number | null;
   /** Há algo digitado no tempo de impressão, mas não é um tempo possível. */
   printInvalid: boolean;

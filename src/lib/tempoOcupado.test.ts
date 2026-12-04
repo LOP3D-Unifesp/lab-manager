@@ -10,11 +10,12 @@ import {
 } from "./domain";
 
 describe("tempo de máquina ocupada", () => {
-  it("soma preparo, impressão, folga e resfriamento e arredonda para meia hora", () => {
+  it("soma preparo, impressão, folga e resfriamento e arredonda para 15 minutos", () => {
     // 30 de preparo + 45 do arquivo + 5 de folga = 80 minutos: 1h30.
     expect(calcularTempoOcupado({ print: 45, setup: 30, buffer: 5, cooldown: 0 })).toBe(90);
     expect(calcularTempoOcupado({ print: 30, setup: 0, buffer: 0, cooldown: 0 })).toBe(30);
-    expect(calcularTempoOcupado({ print: 30, setup: 0, buffer: 0, cooldown: 1 })).toBe(60);
+    expect(calcularTempoOcupado({ print: 30, setup: 0, buffer: 0, cooldown: 1 })).toBe(45);
+    expect(calcularTempoOcupado({ print: 10, setup: 0, buffer: 0, cooldown: 0 })).toBe(15);
     expect(calcularTempoOcupado({ print: 190, setup: 30, buffer: 20, cooldown: 60 })).toBe(300);
   });
 
@@ -65,9 +66,9 @@ describe("tempo de máquina ocupada", () => {
 describe("empréstimo de vários dias", () => {
   const inicio = new Date("2026-12-10T09:00:00Z");
 
-  it("conta da retirada à devolução, para cima em meias horas", () => {
+  it("conta da retirada à devolução, para cima em intervalos de 15 minutos", () => {
     expect(calcularDuracaoEmprestimo(inicio, new Date("2026-12-13T09:00:00Z"))).toBe(4320);
-    expect(calcularDuracaoEmprestimo(inicio, new Date("2026-12-10T09:10:00Z"))).toBe(30);
+    expect(calcularDuracaoEmprestimo(inicio, new Date("2026-12-10T09:10:00Z"))).toBe(15);
     expect(calcularDuracaoEmprestimo(new Date("2026-12-10T09:05:00Z"), new Date("2026-12-11T09:00:00Z"))).toBe(1440);
   });
 

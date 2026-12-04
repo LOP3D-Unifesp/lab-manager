@@ -419,6 +419,8 @@ export type EquipmentBooking = {
   starts_at: string;
   ends_at: string;
   estimated_duration_minutes: number;
+  duration_adjustment_minutes?: number;
+  updated_at?: string;
   status: BookingStatus;
   notes: string | null;
   cancelled_at: string | null;
@@ -499,9 +501,9 @@ export type MaintenanceBlock = {
   updated_at: string;
 };
 
-export const DURACAO_MINIMA_RESERVA_MINUTOS = 30;
+export const DURACAO_MINIMA_RESERVA_MINUTOS = 15;
 export const DURACAO_MAXIMA_RESERVA_MINUTOS = 24 * 60;
-export const INCREMENTO_RESERVA_MINUTOS = 30;
+export const INCREMENTO_RESERVA_MINUTOS = 15;
 
 export function formatScheduleTime(value: string) {
   const [hour = "0", minute = "00"] = value.slice(0, 5).split(":");
@@ -739,14 +741,14 @@ export function calcularTempoOcupado(tempo: TempoOcupado) {
   const { print, setup, buffer, cooldown } = tempo;
   if (!Number.isInteger(print) || print < 1 || print > IMPRESSAO_MAXIMA_MINUTOS) return null;
   if (![setup, buffer, cooldown].every((valor) => Number.isInteger(valor) && valor >= 0 && valor <= AJUSTE_MAXIMO_IMPRESSAO_MINUTOS)) return null;
-  const total = Math.ceil((print + setup + buffer + cooldown) / 30) * 30;
+  const total = Math.ceil((print + setup + buffer + cooldown) / 15) * 15;
   return total <= OCUPACAO_MAXIMA_IMPRESSORA_MINUTOS ? total : null;
 }
 
-// Empréstimo de vários dias: da retirada à devolução, para cima em meias horas, até 30 dias.
+// Empréstimo de vários dias: da retirada à devolução, arredondado para 15 minutos, até 30 dias.
 export function calcularDuracaoEmprestimo(inicio: Date, devolucao: Date) {
-  const minutos = Math.ceil((devolucao.getTime() - inicio.getTime()) / 60000 / 30) * 30;
-  return minutos >= 30 && minutos <= EMPRESTIMO_MAXIMO_MINUTOS ? minutos : null;
+  const minutos = Math.ceil((devolucao.getTime() - inicio.getTime()) / 60000 / 15) * 15;
+  return minutos >= 15 && minutos <= EMPRESTIMO_MAXIMO_MINUTOS ? minutos : null;
 }
 
 // 45 min, 2h, 1h30.

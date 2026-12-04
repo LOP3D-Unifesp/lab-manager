@@ -116,6 +116,7 @@ import {
   setBookingTask,
   setBookingStatus,
   updateBooking,
+  moveBookingOnTimeline,
 } from "../lib/supabaseRepository";
 
 function formatarDataHora(valor: string | undefined, timezone: string) {
@@ -193,7 +194,7 @@ const reservaVazia: FormularioReserva = {
 function camposDeDuracao(reserva: EquipmentBooking, imprime: boolean, timezone: string): Partial<FormularioReserva> {
   if (imprime) {
     const tempo = getTempoOcupadoDaReserva(reserva);
-    const impressao = tempo?.print ?? reserva.estimated_duration_minutes;
+    const impressao = tempo?.print ?? reserva.estimated_duration_minutes - (reserva.duration_adjustment_minutes ?? 0);
     return {
       print_hours: Math.floor(impressao / 60) > 0 ? String(Math.floor(impressao / 60)) : "",
       print_minutes: impressao % 60 > 0 ? String(impressao % 60) : "",
@@ -202,11 +203,12 @@ function camposDeDuracao(reserva: EquipmentBooking, imprime: boolean, timezone: 
       resfriamento: String(tempo?.cooldown ?? 0),
     };
   }
-  if (reserva.estimated_duration_minutes > 24 * 60) {
-    const fim = new Date(reserva.ends_at);
+  const duracaoBase = reserva.estimated_duration_minutes - (reserva.duration_adjustment_minutes ?? 0);
+  if (duracaoBase > 24 * 60) {
+    const fim = new Date(new Date(reserva.starts_at).getTime() + duracaoBase * 60000);
     return { multi_day: true, return_date: getDataNoFuso(fim, timezone), return_time: getHorarioNoFuso(fim, timezone) };
   }
-  return { duration_hours: String(reserva.estimated_duration_minutes / 60) };
+  return { duration_hours: String(duracaoBase / 60) };
 }
 
 const campoClassName =
@@ -264,6 +266,8 @@ export function Reservas() {
   useLabClock();
   const [modalAberto, setModalAberto] = useState(false);
   const [reservaEmEdicao, setReservaEmEdicao] = useState<EquipmentBooking | null>(null);
+  const [proposta, setProposta] = useState<{ booking: EquipmentBooking; equipmentId: string; start: Date; end: Date } | null>(null);
+  const [erroProposta, setErroProposta] = useState("");
   const [reservaParaCancelar, setReservaParaCancelar] =
     useState<EquipmentBooking | null>(null);
   const [reservaParaRejeitar, setReservaParaRejeitar] =
@@ -428,9 +432,15 @@ export function Reservas() {
           buffer: campoDeMinutos(novaReserva.folga, sugerirFolga(impressaoMinutos)),
           cooldown: campoDeMinutos(novaReserva.resfriamento, materialEscolhido?.cooldown_minutes ?? 0),
         };
-  const ocupacaoDaImpressora = tempoOcupado ? calcularTempoOcupado(tempoOcupado) : null;
+  const tempoAnterior = reservaEmEdicao ? getTempoOcupadoDaReserva(reservaEmEdicao) : null;
+  const temposIguais = tempoOcupado && tempoAnterior &&
+    tempoOcupado.print === tempoAnterior.print && tempoOcupado.setup === tempoAnterior.setup &&
+    tempoOcupado.buffer === tempoAnterior.buffer && tempoOcupado.cooldown === tempoAnterior.cooldown;
+  const ocupacaoDaImpressora = temposIguais
+    ? reservaEmEdicao!.estimated_duration_minutes - (reservaEmEdicao!.duration_adjustment_minutes ?? 0)
+    : tempoOcupado ? calcularTempoOcupado(tempoOcupado) : null;
   const devolucaoSelecionada = novaReserva.multi_day && novaReserva.return_date && novaReserva.return_time ? criarDataNoFuso(novaReserva.return_date, novaReserva.return_time, timezone) : null;
-  const duracaoMinutos = !modoDefinido
+  const duracaoBase = !modoDefinido
     ? null
     : modoImpressao
     ? ocupacaoDaImpressora
@@ -439,6 +449,8 @@ export function Reservas() {
         ? calcularDuracaoEmprestimo(inicioSelecionado, devolucaoSelecionada)
         : null
       : calcularDuracaoMinutos(novaReserva.duration_hours);
+  const duracaoAjustada = duracaoBase === null ? null : duracaoBase + (reservaEmEdicao?.duration_adjustment_minutes ?? 0);
+  const duracaoMinutos = duracaoAjustada !== null && duracaoAjustada >= 15 && duracaoAjustada <= 43200 ? duracaoAjustada : null;
   const textosDeAjuste: Record<OccupiedField, string> = {
     preparo: novaReserva.preparo ?? String(PREPARO_PADRAO_MINUTOS),
     folga: novaReserva.folga ?? String(sugerirFolga(impressaoMinutos ?? 0)),
@@ -1022,6 +1034,35 @@ export function Reservas() {
 
   return (
     <div>
+      {proposta ? (
+        <Modal title={t("bookings.moveConfirm")} onClose={() => { if (!salvando) setProposta(null); }}>
+          <div className="grid gap-4">
+            <p className="text-base text-text">{getNomeImpressora(proposta.equipmentId)} · {formatarIntervalo({ starts_at: proposta.start.toISOString(), ends_at: proposta.end.toISOString() })}</p>
+            {erroProposta ? <p role="alert" className="text-danger">{erroProposta}</p> : null}
+            <div className="flex justify-end gap-3">
+              <Button variant="ghost" disabled={salvando} onClick={() => setProposta(null)}>{t("common.cancel")}</Button>
+              <Button disabled={salvando} onClick={async () => {
+                const duration = (proposta.end.getTime() - proposta.start.getTime()) / 60000;
+                if (duration < 15 || duration > 43200 || duration % 15 !== 0 || (proposta.booking.status === "in_progress" && duration <= proposta.booking.estimated_duration_minutes)) {
+                  setErroProposta(t("bookings.moveInvalid"));
+                  return;
+                }
+                if (!proposta.booking.updated_at) { setErroProposta(t("bookings.moveStale")); return; }
+                try {
+                  setSalvando(true);
+                  setErroProposta("");
+                  await moveBookingOnTimeline(proposta.booking.id, proposta.equipmentId, proposta.start.toISOString(), duration, proposta.booking.updated_at);
+                  await carregarDados();
+                  setProposta(null);
+                } catch (error) {
+                  setErroProposta(String(error).includes("booking_changed") ? t("bookings.moveStale") : getMensagemErroReserva(error));
+                  await carregarDados().catch(() => {});
+                } finally { setSalvando(false); }
+              }}>{salvando ? t("common.saving") : t("common.save")}</Button>
+            </div>
+          </div>
+        </Modal>
+      ) : null}
       <PageHeader
         title={t("bookings.title")}
         description={t("bookings.subtitle")}
@@ -1145,16 +1186,16 @@ export function Reservas() {
       {equipmentList.length > 0 && inicioDia ? (
         <div className="grid gap-5">
           <Card className="min-w-0 p-4 sm:p-5">
-            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <div>
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+              <div className="min-w-0 flex-[1_1_24rem]">
                 <h3 className="text-xl font-bold text-text">{t("bookings.timeline")}</h3>
-                <p className="mt-1 text-base text-muted">{t("bookings.timelineHint")}</p>
+                <p className="mt-1 text-base text-muted">{t("bookings.timelineHint")} {t("bookings.moveHint")}</p>
               </div>
-              <div className="min-w-0">
+              <div className="min-w-0 max-w-full">
                 <label className="sr-only" htmlFor="data-agenda">
                   {t("bookings.date")}
                 </label>
-                <div className="flex items-center gap-1">
+                <div className="flex max-w-full items-center gap-1">
                   {/* "Hoje" fica antes das setas para elas não saírem do lugar quando ele aparece. */}
                   {dataAgenda !== getHojeNoFuso(timezone) ? (
                     <button type="button" className="min-h-11 shrink-0 rounded-lg px-2 text-base font-semibold text-primary transition hover:bg-primary-soft" onClick={() => mostrarData(getHojeNoFuso(timezone))}>
@@ -1192,6 +1233,12 @@ export function Reservas() {
               formatRange={formatarIntervalo}
               onSelectBooking={selecionarReserva}
               onSelectFree={reservarNoHorario}
+              canMove={(booking) => podeGerenciarReserva(booking) && reservaPodeSerEditada(booking)}
+              canExtend={(booking) => booking.status === "in_progress" && podeEstender(booking)}
+              onPropose={(booking, equipmentId, start, end) => {
+                setErroProposta("");
+                setProposta({ booking, equipmentId, start, end });
+              }}
             />
           </Card>
 
@@ -1435,9 +1482,9 @@ export function Reservas() {
                     <input
                       className={campoClassName}
                       inputMode="decimal"
-                      min="0.5"
+                      min="0.25"
                       max="24"
-                      step="0.5"
+                      step="0.25"
                       type="number"
                       placeholder={t("bookings.durationPlaceholder")}
                       required
@@ -1561,6 +1608,9 @@ export function Reservas() {
                   }}
                   onReset={() => setNovaReserva((reserva) => ({ ...reserva, preparo: null, folga: null, resfriamento: null }))}
                 />
+              ) : null}
+              {reservaEmEdicao?.duration_adjustment_minutes ? (
+                <p className="text-sm font-semibold text-muted">{t("bookings.durationAdjustment", { minutes: reservaEmEdicao.duration_adjustment_minutes })}</p>
               ) : null}
             </div>
 

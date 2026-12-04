@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { Check, Clock, Wrench, X } from "lucide-react";
 
 import { useT } from "../../i18n";
@@ -36,9 +36,15 @@ type Props = {
   formatRange: (interval: { starts_at: string; ends_at: string }) => string;
   onSelectBooking: (bookingId: string) => void;
   onSelectFree: (equipmentId: string, time: string) => void;
+  canMove: (booking: EquipmentBooking) => boolean;
+  canExtend: (booking: EquipmentBooking) => boolean;
+  onPropose: (booking: EquipmentBooking, equipmentId: string, start: Date, end: Date) => void;
 };
 
+type Drag = { booking: EquipmentBooking; mode: "move" | "start" | "end"; x: number; trackWidth: number; equipmentId: string; delta: number };
+
 const SLOT = 30;
+const DRAG_SLOT = 15;
 // Manutenção e equipamento fora de operação: cinza listrado, é indisponibilidade e não um aviso.
 const unavailableClassName =
   "border border-border bg-column bg-[repeating-linear-gradient(135deg,transparent_0_6px,rgb(var(--c-border)/0.6)_6px_12px)] text-muted";
@@ -53,8 +59,22 @@ function getBlockClassName(booking: EquipmentBooking, waiting: boolean) {
 const formatSlot = (minute: number) => `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
 
 // Um equipamento por linha e as horas na horizontal: o dia inteiro do laboratório numa tela.
-export function DayTimeline({ awaiting, bookings, dayStart, equipment, formatRange, maintenance, now, onSelectBooking, onSelectFree, periods, personName, selectedId, focusProjectId }: Props) {
+export function DayTimeline({ awaiting, bookings, dayStart, equipment, formatRange, maintenance, now, onSelectBooking, onSelectFree, periods, personName, selectedId, focusProjectId, canMove, canExtend, onPropose }: Props) {
   const t = useT();
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const dragRef = useRef<Drag | null>(null);
+  const suppressClick = useRef(false);
+  useEffect(() => {
+    function cancel(event: KeyboardEvent) {
+      if (event.key === "Escape" && dragRef.current) {
+        dragRef.current = null;
+        setDrag(null);
+        suppressClick.current = true;
+      }
+    }
+    window.addEventListener("keydown", cancel);
+    return () => window.removeEventListener("keydown", cancel);
+  }, []);
   const visible = bookings.filter(reservaApareceNaAgenda);
   const nowMinute = (now.getTime() - dayStart.getTime()) / 60000;
   const isToday = nowMinute >= 0 && nowMinute < 24 * 60;
@@ -84,6 +104,47 @@ export function DayTimeline({ awaiting, bookings, dayStart, equipment, formatRan
 
   const left = (minute: number) => `${((minute - range.from) / total) * 100}%`;
   const width = (minutes: number) => `${(minutes / total) * 100}%`;
+
+  function startDrag(event: PointerEvent<HTMLButtonElement>, booking: EquipmentBooking) {
+    if (event.button !== 0) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const track = event.currentTarget.parentElement;
+    if (!track) return;
+    const atStart = event.clientX - rect.left < Math.min(10, rect.width / 4);
+    const atEnd = rect.right - event.clientX < Math.min(10, rect.width / 4);
+    const mode = atStart && canMove(booking) ? "start" : atEnd && (canMove(booking) || canExtend(booking)) ? "end" : canMove(booking) ? "move" : null;
+    if (!mode) return;
+    if (mode === "start" && new Date(booking.starts_at).getTime() < dayStart.getTime()) return;
+    if (mode === "end" && new Date(booking.ends_at).getTime() > dayStart.getTime() + 86400000) return;
+    const value: Drag = { booking, mode, x: event.clientX, trackWidth: track.getBoundingClientRect().width, equipmentId: booking.equipment_id, delta: 0 };
+    dragRef.current = value;
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function moveDrag(event: PointerEvent<HTMLButtonElement>) {
+    const current = dragRef.current;
+    if (!current) return;
+    const delta = Math.round(((event.clientX - current.x) / current.trackWidth * total) / DRAG_SLOT) * DRAG_SLOT;
+    const row = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>("[data-equipment-row]");
+    const equipmentId = current.mode === "move" ? row?.dataset.equipmentRow ?? current.booking.equipment_id : current.booking.equipment_id;
+    const next = { ...current, delta, equipmentId };
+    dragRef.current = next;
+    setDrag(next);
+  }
+
+  function finishDrag(event: PointerEvent<HTMLButtonElement>, cancelled = false) {
+    const current = dragRef.current;
+    dragRef.current = null;
+    setDrag(null);
+    if (!current || cancelled) return;
+    const changed = current.delta !== 0 || current.equipmentId !== current.booking.equipment_id;
+    if (!changed) return;
+    suppressClick.current = true;
+    const start = new Date(new Date(current.booking.starts_at).getTime() + (current.mode === "end" ? 0 : current.delta * 60000));
+    const end = new Date(new Date(current.booking.ends_at).getTime() + (current.mode === "start" ? 0 : current.delta * 60000));
+    onPropose(current.booking, current.equipmentId, start, end);
+    event.preventDefault();
+  }
 
   // `isolate`: as colunas fixas da linha do tempo não passam por cima do cabeçalho do app.
   return (
@@ -121,7 +182,7 @@ export function DayTimeline({ awaiting, bookings, dayStart, equipment, formatRan
                 </span>
               </div>
 
-              <div className="relative h-14 flex-1">
+              <div data-equipment-row={item.id} className="relative h-14 flex-1">
                 {slots.map((minute) => {
                   const start = dayStart.getTime() + minute * 60000;
                   const past = start + SLOT * 60000 <= now.getTime();
@@ -202,11 +263,17 @@ export function DayTimeline({ awaiting, bookings, dayStart, equipment, formatRan
                       className={[
                         "absolute inset-y-1 z-10 flex min-w-0 flex-col justify-center overflow-hidden rounded-md border px-1.5 text-left",
                         getBlockClassName(booking, waiting),
+                        canMove(booking) ? "pl-3" : "",
+                        canMove(booking) || canExtend(booking) ? "pr-3" : "",
                         selectedId === booking.id ? "ring-2 ring-primary" : "",
                         focusProjectId && booking.project_id !== focusProjectId ? "opacity-40" : "",
                       ].join(" ")}
-                      style={{ left: left(inDay.from), width: width(inDay.to - inDay.from) }}
-                      onClick={() => onSelectBooking(booking.id)}
+                      style={{ left: left(inDay.from), width: width(inDay.to - inDay.from), touchAction: canMove(booking) || canExtend(booking) ? "none" : undefined }}
+                      onPointerDown={(event) => startDrag(event, booking)}
+                      onPointerMove={moveDrag}
+                      onPointerUp={(event) => finishDrag(event)}
+                      onPointerCancel={(event) => finishDrag(event, true)}
+                      onClick={() => { if (suppressClick.current) { suppressClick.current = false; return; } onSelectBooking(booking.id); }}
                     >
                       <span className="flex min-w-0 items-center gap-1 text-sm font-bold">
                         <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: getProjectColor(booking.project_id) }} />
@@ -214,9 +281,20 @@ export function DayTimeline({ awaiting, bookings, dayStart, equipment, formatRan
                         <span className="truncate">{booking.project_name}</span>
                       </span>
                       <span className="truncate text-xs font-semibold opacity-80">{personName(booking.profile_id)}</span>
+                      {(canMove(booking) || canExtend(booking)) && <span aria-hidden="true" className="absolute inset-y-0 right-0 w-2 cursor-ew-resize border-l border-current opacity-40" />}
+                      {canMove(booking) && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-2 cursor-ew-resize border-r border-current opacity-40" />}
                     </button>
                   );
                 })}
+
+                {drag && drag.equipmentId === item.id && (() => {
+                  const start = new Date(drag.booking.starts_at).getTime() + (drag.mode === "end" ? 0 : drag.delta * 60000);
+                  const end = new Date(drag.booking.ends_at).getTime() + (drag.mode === "start" ? 0 : drag.delta * 60000);
+                  const from = Math.max(range.from, (start - dayStart.getTime()) / 60000);
+                  const to = Math.min(range.to, (end - dayStart.getTime()) / 60000);
+                  if (to <= from) return null;
+                  return <div aria-live="polite" className="pointer-events-none absolute inset-y-1 z-20 overflow-hidden rounded-md border-2 border-primary bg-primary-soft px-2 text-xs font-bold" style={{ left: left(from), width: width(to - from) }}>{formatRange({ starts_at: new Date(start).toISOString(), ends_at: new Date(end).toISOString() })}</div>;
+                })()}
 
                 {blocks.map((block) => {
                   const inDay = getMinutesInDay(block, dayStart);
