@@ -32,6 +32,12 @@ export function novidadesNaoVistas(lista: Novidade[], vistoId: string | null, co
   return indice === -1 ? lista.slice(0, 1) : lista.slice(0, indice);
 }
 
+// Ex.: "v2026.12.05 · fd36e7e" (data da última novidade e commit do build).
+export function getVersaoDoApp(lista: Novidade[] = NOVIDADES, commit = typeof __APP_COMMIT__ === "string" ? __APP_COMMIT__ : "dev") {
+  const data = lista[0]?.id.replace(/-/g, ".");
+  return [data ? `v${data}` : null, commit].filter(Boolean).join(" · ");
+}
+
 export function lerNovidadeVista(): string | null {
   try {
     return window.localStorage.getItem(NOVIDADE_VISTA_KEY);

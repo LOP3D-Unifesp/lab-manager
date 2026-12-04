@@ -194,6 +194,7 @@ export const sistema = {
   "env.errAnonKey": { pt: "VITE_SUPABASE_ANON_KEY não foi configurada.", en: "VITE_SUPABASE_ANON_KEY was not configured.", es: "VITE_SUPABASE_ANON_KEY no fue configurada." },
   "auth.errNotAuthenticated": { pt: "Usuário não autenticado.", en: "User not authenticated.", es: "Usuario no autenticado." },
   "invites.coordinatorUnavailable": { pt: "Coordenador não disponível", en: "Coordinator not available", es: "Coordinador no disponible" },
+  "app.versionHint": { pt: "Versão do app: data da última novidade e commit. Informe ao reportar um problema.", en: "App version: date of the latest update and commit. Include it when reporting a problem.", es: "Versión de la app: fecha de la última novedad y commit. Inclúyela al reportar un problema." },
   "app.loading": { pt: "Carregando...", en: "Loading...", es: "Cargando..." },
   "auth.errNotConfigured": { pt: "Supabase não está configurado.", en: "Supabase is not configured.", es: "Supabase no está configurado." },
 } satisfies Record<string, Entry>;

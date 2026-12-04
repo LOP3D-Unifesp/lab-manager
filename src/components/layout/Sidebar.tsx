@@ -9,6 +9,7 @@ import { useAttention } from "./AttentionProvider";
 import { useNotifications } from "./NotificationsProvider";
 import { LabLogo } from "../ui/LabLogo";
 import { AuthUserMenu } from "./AuthUserMenu";
+import { getVersaoDoApp } from "../../lib/novidades";
 import { EnvironmentBadge } from "./EnvironmentBadge";
 
 function canShowDesktopItem(item: NavigationItem, role?: string) {
@@ -177,6 +178,7 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
 
         <div className={["border-t border-border pt-3", collapsed ? "mt-3" : "mt-5"].join(" ")}>
           <AuthUserMenu collapsed={collapsed} />
+          {collapsed ? null : <p className="mt-2 px-1 text-xs text-muted" title={t("app.versionHint")}>{getVersaoDoApp()}</p>}
         </div>
       </div>
     </aside>
