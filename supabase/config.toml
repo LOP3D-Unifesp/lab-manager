@@ -244,7 +244,7 @@ max_frequency = "1s"
 # Number of characters used in the email OTP.
 otp_length = 6
 # Number of seconds before the email OTP expires (defaults to 1 hour).
-otp_expiry = 604800
+otp_expiry = 259200
 
 # Sem variáveis no assunto: o Auth escapa o texto ali e "LO&P3D" chegava como "LO&amp;P3D".
 [auth.email.template.invite]
