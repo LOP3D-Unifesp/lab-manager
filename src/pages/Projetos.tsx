@@ -18,14 +18,19 @@ import {
   formatProjectPeriod,
   getProjectErrorMessage,
   getProjectFundingTotal,
+  getProjectKindLabel,
   getProjectStatusLabel,
   getProjectStatusVariant,
+  matchesStatusFilter,
+  projectKindOptions,
   projectStatusOptions,
   sortProjects,
   type Project,
   type ProjectDirectoryEntry,
   type ProjectFundingFilter,
+  type ProjectKindFilter,
   type ProjectStatus,
+  type ProjectStatusFilter,
 } from "../lib/projects";
 import { listProjectDirectory, listProjects } from "../lib/supabaseRepository";
 
@@ -46,7 +51,8 @@ export function Projetos() {
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [erro, setErro] = useState("");
   const [modalAberto, setModalAberto] = useState(false);
-  const [status, setStatus] = useState<ProjectStatus | "all">("all");
+  const [status, setStatus] = useState<ProjectStatusFilter>("current");
+  const [kind, setKind] = useState<ProjectKindFilter>("all");
   const [funding, setFunding] = useState<ProjectFundingFilter>("all");
   const [busca, setBusca] = useState("");
 
@@ -74,13 +80,13 @@ export function Projetos() {
   const diretorioVisivel = useMemo(() => {
     const termo = busca.trim().toLowerCase();
     return (diretorio ?? []).filter(
-      (item) => (status === "all" || item.status === status) && (!termo || item.name.toLowerCase().includes(termo)),
+      (item) => matchesStatusFilter(item.status, status) && (kind === "all" || item.kind === kind) && (!termo || item.name.toLowerCase().includes(termo)),
     );
-  }, [diretorio, status, busca]);
+  }, [diretorio, status, kind, busca]);
 
   const visiveis = useMemo(
-    () => sortProjects(filterProjects(projects ?? [], { status, funding, search: busca })),
-    [projects, status, funding, busca],
+    () => sortProjects(filterProjects(projects ?? [], { status, funding, search: busca, kind })),
+    [projects, status, funding, busca, kind],
   );
 
   return (
@@ -133,6 +139,7 @@ export function Projetos() {
           projects={projects}
           onSelect={(filter) => {
             setBusca("");
+            setKind("all");
             setStatus(filter.status ?? "all");
             setFunding(filter.funding ?? "all");
           }}
@@ -141,7 +148,7 @@ export function Projetos() {
 
       {vista === "todos" ? (
         <>
-          <div className="mb-5 grid gap-3 sm:grid-cols-[1fr_200px]">
+          <div className="mb-5 grid gap-3 sm:grid-cols-[1fr_200px_160px]">
             <input
               className={selectClassName}
               placeholder={t("projects.searchByName")}
@@ -152,10 +159,24 @@ export function Projetos() {
               aria-label={t("projects.filterStatus")}
               className={selectClassName}
               value={status}
-              onChange={(event) => setStatus(event.target.value as ProjectStatus | "all")}
+              onChange={(event) => setStatus(event.target.value as ProjectStatusFilter)}
             >
+              <option value="current">{t("projects.currentStatuses")}</option>
               <option value="all">{t("projects.allStatuses")}</option>
               {projectStatusOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label={t("projects.filterKind")}
+              className={selectClassName}
+              value={kind}
+              onChange={(event) => setKind(event.target.value as ProjectKindFilter)}
+            >
+              <option value="all">{t("projects.allKinds")}</option>
+              {projectKindOptions.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>
@@ -182,7 +203,7 @@ export function Projetos() {
                         <h3 className="min-w-0 truncate text-xl font-bold leading-snug text-text" title={project.name}>
                           {project.name}
                         </h3>
-                        <StatusBadge label={getProjectStatusLabel(project.status)} variant={getProjectStatusVariant(project.status)} />
+                        <div className="flex shrink-0 flex-wrap justify-end gap-1.5">{project.kind ? <StatusBadge label={getProjectKindLabel(project.kind)} variant="neutral" /> : null}<StatusBadge label={getProjectStatusLabel(project.status)} variant={getProjectStatusVariant(project.status)} /></div>
                       </div>
                       {/* Descrição e período reservam o espaço mesmo vazios, para as linhas seguintes alinharem entre os cartões. */}
                       <p className="line-clamp-2 min-h-[3rem] text-base text-muted">{project.description ?? ""}</p>
@@ -221,7 +242,7 @@ export function Projetos() {
         )
       ) : (
         <>
-          <div className="mb-5 grid gap-3 sm:grid-cols-[1fr_200px_200px]">
+          <div className="mb-5 grid gap-3 sm:grid-cols-[1fr_200px_160px_200px]">
             <input
               className={selectClassName}
               placeholder={t("projects.searchByName")}
@@ -232,10 +253,24 @@ export function Projetos() {
               aria-label={t("projects.filterStatus")}
               className={selectClassName}
               value={status}
-              onChange={(event) => setStatus(event.target.value as ProjectStatus | "all")}
+              onChange={(event) => setStatus(event.target.value as ProjectStatusFilter)}
             >
+              <option value="current">{t("projects.currentStatuses")}</option>
               <option value="all">{t("projects.allStatuses")}</option>
               {projectStatusOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label={t("projects.filterKind")}
+              className={selectClassName}
+              value={kind}
+              onChange={(event) => setKind(event.target.value as ProjectKindFilter)}
+            >
+              <option value="all">{t("projects.allKinds")}</option>
+              {projectKindOptions.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>
@@ -286,7 +321,7 @@ export function Projetos() {
                         <h3 className="min-w-0 truncate text-xl font-bold leading-snug text-text" title={project.name}>
                           {project.name}
                         </h3>
-                        <StatusBadge label={getProjectStatusLabel(project.status)} variant={getProjectStatusVariant(project.status)} />
+                        <div className="flex shrink-0 flex-wrap justify-end gap-1.5">{project.kind ? <StatusBadge label={getProjectKindLabel(project.kind)} variant="neutral" /> : null}<StatusBadge label={getProjectStatusLabel(project.status)} variant={getProjectStatusVariant(project.status)} /></div>
                       </div>
                       {/* Descrição e período reservam o espaço mesmo vazios, para as linhas seguintes alinharem entre os cartões. */}
                       <p className="line-clamp-2 min-h-[3rem] text-base text-muted">{project.description ?? ""}</p>

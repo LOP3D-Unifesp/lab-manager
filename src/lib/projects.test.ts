@@ -39,6 +39,7 @@ function project(overrides: Partial<Project>): Project {
     name: "Projeto",
     description: null,
     status: "active",
+    kind: null,
     starts_on: null,
     ends_on: null,
     created_at: "2026-01-01",
@@ -81,19 +82,27 @@ describe("valores de fomento", () => {
 describe("lista de projetos", () => {
   const projects = [
     project({ id: "1", name: "Bio", status: "completed", funding: [funding] }),
-    project({ id: "2", name: "Ótica", status: "active" }),
-    project({ id: "3", name: "Aero", status: "active", funding: [funding] }),
+    project({ id: "2", name: "Ótica", status: "active", kind: "research" }),
+    project({ id: "3", name: "Aero", status: "active", kind: "teaching", funding: [funding] }),
+    project({ id: "4", name: "Arquivo", status: "archived" }),
   ];
+
+  it("por padrão (em andamento) esconde concluídos e arquivados e filtra por tipo", () => {
+    expect(filterProjects(projects, { status: "current", funding: "all", search: "" }).map((p) => p.id)).toEqual(["2", "3"]);
+    expect(filterProjects(projects, { status: "all", funding: "all", search: "" })).toHaveLength(4);
+    expect(filterProjects(projects, { status: "current", funding: "all", search: "", kind: "teaching" }).map((p) => p.id)).toEqual(["3"]);
+    expect(filterProjects(projects, { status: "all", funding: "all", search: "", kind: "all" })).toHaveLength(4);
+  });
 
   it("filtra por status, fomento e nome", () => {
     expect(filterProjects(projects, { status: "active", funding: "all", search: "" }).map((p) => p.id)).toEqual(["2", "3"]);
     expect(filterProjects(projects, { status: "all", funding: "funded", search: "" }).map((p) => p.id)).toEqual(["1", "3"]);
-    expect(filterProjects(projects, { status: "all", funding: "unfunded", search: "" }).map((p) => p.id)).toEqual(["2"]);
+    expect(filterProjects(projects, { status: "all", funding: "unfunded", search: "" }).map((p) => p.id)).toEqual(["2", "4"]);
     expect(filterProjects(projects, { status: "all", funding: "all", search: " aer" }).map((p) => p.id)).toEqual(["3"]);
   });
 
   it("ordena ativos primeiro e depois por nome", () => {
-    expect(sortProjects(projects).map((p) => p.id)).toEqual(["3", "2", "1"]);
+    expect(sortProjects(projects).map((p) => p.id)).toEqual(["3", "2", "1", "4"]);
   });
 
   it("só aceita novas impressões em projetos abertos", () => {

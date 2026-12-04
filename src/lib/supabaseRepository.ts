@@ -21,6 +21,7 @@ import type {
   FundingCategory,
   Project,
   ProjectFunding,
+  ProjectKind,
   ProjectStatus,
   PersonalOrder,
   ProjectTask,
@@ -89,7 +90,7 @@ export const publicProfileSelect = [
   "email",
   "role",
   "academic_affiliation",
-  "funding_grants:profile_funding_grants(id, agency, agency_other, grant_name, weekly_hours, monthly_value, project_id, start_date, end_date, process_number)",
+  "funding_grants:profile_funding_grants(id, agency, agency_other, grant_name, weekly_hours, monthly_value, project_id, suggested_project_name, start_date, end_date, process_number)",
   "weekly_workload_hours",
   "lattes_url",
   "nationality_country_code",
@@ -133,6 +134,7 @@ function mapGrant(grant: FundingGrant): FundingGrant {
     weekly_hours: grant.weekly_hours,
     monthly_value: grant.monthly_value,
     project_id: grant.project_id,
+    suggested_project_name: grant.project_id ? null : (grant.suggested_project_name?.trim() || null),
     start_date: grant.start_date,
     end_date: grant.end_date,
     process_number: grant.process_number,
@@ -1209,6 +1211,7 @@ const projectSelect = [
   "name",
   "description",
   "status",
+  "kind",
   "starts_on",
   "ends_on",
   "created_at",
@@ -1269,6 +1272,7 @@ export type ProjectInput = {
   name: string;
   description: string | null;
   status: ProjectStatus;
+  kind: ProjectKind | null;
   starts_on: string | null;
   ends_on: string | null;
 };

@@ -4,8 +4,10 @@ import { FormEvent, useState } from "react";
 import { createProject, updateProject } from "../../lib/supabaseRepository";
 import {
   getProjectErrorMessage,
+  projectKindOptions,
   projectStatusOptions,
   type Project,
+  type ProjectKind,
   type ProjectStatus,
 } from "../../lib/projects";
 import { Button } from "../ui/Button";
@@ -23,6 +25,7 @@ export function ProjectFormModal({ onClose, onSaved, project }: ProjectFormModal
   const [name, setName] = useState(project?.name ?? "");
   const [description, setDescription] = useState(project?.description ?? "");
   const [status, setStatus] = useState<ProjectStatus>(project?.status ?? "active");
+  const [kind, setKind] = useState<ProjectKind | "">(project?.kind ?? "");
   const [startsOn, setStartsOn] = useState(project?.starts_on ?? "");
   const [endsOn, setEndsOn] = useState(project?.ends_on ?? "");
   const [erro, setErro] = useState("");
@@ -44,6 +47,7 @@ export function ProjectFormModal({ onClose, onSaved, project }: ProjectFormModal
       name: trimmedName,
       description: description.trim() || null,
       status,
+      kind: kind || null,
       starts_on: startsOn || null,
       ends_on: endsOn || null,
     };
@@ -82,6 +86,17 @@ export function ProjectFormModal({ onClose, onSaved, project }: ProjectFormModal
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
+        </label>
+        <label className="grid gap-2 text-base font-semibold text-text">
+          {t("projectForm.kind")}
+          <select className={inputClassName} value={kind} onChange={(e) => setKind(e.target.value as ProjectKind | "")}>
+            <option value="">{t("projectForm.kindNone")}</option>
+            {projectKindOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
         </label>
         <div className="grid items-start gap-4 sm:grid-cols-3">
           <label className="grid gap-2 text-base font-semibold text-text">

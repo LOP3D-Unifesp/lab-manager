@@ -4,6 +4,22 @@ import type { StatusVariant } from "../components/ui/StatusBadge";
 
 export type ProjectStatus = "planning" | "active" | "paused" | "completed" | "archived";
 
+export type ProjectKind = "research" | "teaching" | "extension";
+
+export const projectKindOptions: Array<{ value: ProjectKind; label: string }> = [
+  { value: "research", get label() { return t("projects.kind.research"); } },
+  { value: "teaching", get label() { return t("projects.kind.teaching"); } },
+  { value: "extension", get label() { return t("projects.kind.extension"); } },
+];
+
+export function getProjectKindLabel(kind: ProjectKind) {
+  return projectKindOptions.find((option) => option.value === kind)?.label ?? kind;
+}
+
+/** "current" = projetos em andamento (esconde concluídos e arquivados); é o padrão das listas. */
+export type ProjectStatusFilter = ProjectStatus | "all" | "current";
+export type ProjectKindFilter = ProjectKind | "all";
+
 export const projectStatusOptions: Array<{ value: ProjectStatus; label: string }> = [
   { value: "planning", get label() { return t("opt.projectStatusOptions.planning"); } },
   { value: "active", get label() { return t("opt.projectStatusOptions.active"); } },
@@ -110,6 +126,7 @@ export type Project = {
   name: string;
   description: string | null;
   status: ProjectStatus;
+  kind: ProjectKind | null;
   starts_on: string | null;
   ends_on: string | null;
   created_at: string;
@@ -157,13 +174,20 @@ export function formatProjectPeriod(startsOn: string | null, endsOn: string | nu
 
 export type ProjectFundingFilter = "all" | "funded" | "unfunded";
 
+export function matchesStatusFilter(status: ProjectStatus, filter: ProjectStatusFilter) {
+  if (filter === "all") return true;
+  if (filter === "current") return isProjectOpen(status);
+  return status === filter;
+}
+
 export function filterProjects(
   projects: Project[],
-  filters: { status: ProjectStatus | "all"; funding: ProjectFundingFilter; search: string },
+  filters: { status: ProjectStatusFilter; funding: ProjectFundingFilter; search: string; kind?: ProjectKindFilter },
 ) {
   const search = filters.search.trim().toLowerCase();
   return projects.filter((project) => {
-    if (filters.status !== "all" && project.status !== filters.status) return false;
+    if (!matchesStatusFilter(project.status, filters.status)) return false;
+    if (filters.kind && filters.kind !== "all" && project.kind !== filters.kind) return false;
     if (filters.funding === "funded" && project.funding.length === 0) return false;
     if (filters.funding === "unfunded" && project.funding.length > 0) return false;
     return !search || project.name.toLowerCase().includes(search);
@@ -189,6 +213,7 @@ export type ProjectDirectoryEntry = {
   name: string;
   description: string | null;
   status: ProjectStatus;
+  kind: ProjectKind | null;
   starts_on: string | null;
   ends_on: string | null;
   members: ProjectMember[];

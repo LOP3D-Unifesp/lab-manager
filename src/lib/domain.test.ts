@@ -251,6 +251,8 @@ describe("regras de dominio", () => {
     expect(validateGrant(ok)).toBeNull();
     expect(validateGrant({ ...ok, process_number: "2025/12345-6" })).toBeNull();
     expect(validateGrant({ ...ok, project_id: null })).toBe("project");
+    expect(validateGrant({ ...ok, project_id: null, suggested_project_name: "  " })).toBe("project");
+    expect(validateGrant({ ...ok, project_id: null, suggested_project_name: "Robô seguidor" })).toBeNull();
     expect(validateGrant({ ...ok, monthly_value: null })).toBe("monthlyValue");
     expect(validateGrant({ ...ok, monthly_value: -1 })).toBe("monthlyValue");
     expect(validateGrant({ ...ok, start_date: null })).toBe("startDate");

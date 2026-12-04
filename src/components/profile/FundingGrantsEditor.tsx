@@ -10,6 +10,8 @@ import { MoneyInput } from "../ui/MoneyInput";
 import { inputClassName } from "../ui/formStyles";
 
 /** Resposta da última tentativa de entrar num projeto, mostrada junto do botão. */
+const OTHER_PROJECT = "__other__";
+
 export type JoinFeedback = { projectId: string; ok: boolean; message: string };
 
 type FundingGrantsEditorProps = {
@@ -154,10 +156,15 @@ export function FundingGrantsEditor({
                   <select
                     className={inputClassName}
                     disabled={disabled}
-                    onChange={(event) => updateGrant(index, { project_id: event.target.value || null })}
-                    value={grant.project_id ?? ""}
+                    onChange={(event) => {
+                      const chosen = event.target.value;
+                      if (chosen === OTHER_PROJECT) updateGrant(index, { project_id: null, suggested_project_name: grant.suggested_project_name ?? "" });
+                      else updateGrant(index, { project_id: chosen || null, suggested_project_name: null });
+                    }}
+                    value={grant.project_id ?? (grant.suggested_project_name != null ? OTHER_PROJECT : "")}
                   >
                     <option value="">{t("grants.chooseProject")}</option>
+                    <option value={OTHER_PROJECT}>{t("grants.otherProject")}</option>
                     {projects.map((item) => (
                       <option key={item.id} value={item.id}>
                         {item.name}
@@ -187,6 +194,20 @@ export function FundingGrantsEditor({
                 </Field>
               </div>
 
+              {!grant.project_id && grant.suggested_project_name != null ? (
+                <div className="grid gap-2 rounded-lg border border-border bg-surface p-3">
+                  <Field label={t("grants.otherName")}>
+                    <input
+                      className={inputClassName}
+                      disabled={disabled}
+                      maxLength={200}
+                      onChange={(event) => updateGrant(index, { suggested_project_name: event.target.value })}
+                      value={grant.suggested_project_name}
+                    />
+                  </Field>
+                  <p className="text-sm text-muted">{t("grants.otherHint")}</p>
+                </div>
+              ) : null}
               {project && !project.is_member ? (
                 <div className="grid gap-2 rounded-lg border border-warning bg-warning-soft p-3 text-sm text-text">
                   <div className="flex flex-wrap items-center justify-between gap-3">

@@ -485,14 +485,14 @@ isOneToOne: false
                   ]
                 },"profile_funding_grants": {
                   Row: {
-                    "agency": Database["public"]['Enums']["funding_agency"],"agency_other": string | null,"contract_path": string | null,"created_at": string,"end_date": string | null,"grant_name": string | null,"id": string,"monthly_value": number | null,"process_number": string | null,"profile_id": string,"project_id": string | null,"start_date": string | null,"weekly_hours": number | null
+                    "agency": Database["public"]['Enums']["funding_agency"],"agency_other": string | null,"contract_path": string | null,"created_at": string,"end_date": string | null,"grant_name": string | null,"id": string,"monthly_value": number | null,"process_number": string | null,"profile_id": string,"project_id": string | null,"start_date": string | null,"suggested_project_name": string | null,"weekly_hours": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "agency": Database["public"]['Enums']["funding_agency"],"agency_other"?: string | null,"contract_path"?: string | null,"created_at"?: string,"end_date"?: string | null,"grant_name"?: string | null,"id"?: string,"monthly_value"?: number | null,"process_number"?: string | null,"profile_id": string,"project_id"?: string | null,"start_date"?: string | null,"weekly_hours"?: number | null
+                    "agency": Database["public"]['Enums']["funding_agency"],"agency_other"?: string | null,"contract_path"?: string | null,"created_at"?: string,"end_date"?: string | null,"grant_name"?: string | null,"id"?: string,"monthly_value"?: number | null,"process_number"?: string | null,"profile_id": string,"project_id"?: string | null,"start_date"?: string | null,"suggested_project_name"?: string | null,"weekly_hours"?: number | null
                   }
                   Update: {
-                    "agency"?: Database["public"]['Enums']["funding_agency"],"agency_other"?: string | null,"contract_path"?: string | null,"created_at"?: string,"end_date"?: string | null,"grant_name"?: string | null,"id"?: string,"monthly_value"?: number | null,"process_number"?: string | null,"profile_id"?: string,"project_id"?: string | null,"start_date"?: string | null,"weekly_hours"?: number | null
+                    "agency"?: Database["public"]['Enums']["funding_agency"],"agency_other"?: string | null,"contract_path"?: string | null,"created_at"?: string,"end_date"?: string | null,"grant_name"?: string | null,"id"?: string,"monthly_value"?: number | null,"process_number"?: string | null,"profile_id"?: string,"project_id"?: string | null,"start_date"?: string | null,"suggested_project_name"?: string | null,"weekly_hours"?: number | null
                   }
                   Relationships: [
                     {
@@ -849,14 +849,14 @@ isOneToOne: false
                   ]
                 },"projects": {
                   Row: {
-                    "created_at": string,"created_by": string,"description": string | null,"ends_on": string | null,"id": string,"name": string,"starts_on": string | null,"status": Database["public"]['Enums']["project_status"],"updated_at": string
+                    "created_at": string,"created_by": string,"description": string | null,"ends_on": string | null,"id": string,"kind": Database["public"]['Enums']["project_kind"] | null,"name": string,"starts_on": string | null,"status": Database["public"]['Enums']["project_status"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string,"description"?: string | null,"ends_on"?: string | null,"id"?: string,"name": string,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["project_status"],"updated_at"?: string
+                    "created_at"?: string,"created_by"?: string,"description"?: string | null,"ends_on"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["project_kind"] | null,"name": string,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["project_status"],"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string,"description"?: string | null,"ends_on"?: string | null,"id"?: string,"name"?: string,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["project_status"],"updated_at"?: string
+                    "created_at"?: string,"created_by"?: string,"description"?: string | null,"ends_on"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["project_kind"] | null,"name"?: string,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["project_status"],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1338,7 +1338,7 @@ isOneToOne: false
                            },
 "list_project_directory":
 { Args: { "p_project_id"?: string }; Returns: {
-              "description": string,"ends_on": string,"id": string,"is_member": boolean,"members": Json,"my_request_id": string,"my_request_status": Database["public"]['Enums']["project_join_status"],"name": string,"pending_count": number,"starts_on": string,"status": Database["public"]['Enums']["project_status"]
+              "description": string,"ends_on": string,"id": string,"is_member": boolean,"kind": Database["public"]['Enums']["project_kind"],"members": Json,"my_request_id": string,"my_request_status": Database["public"]['Enums']["project_join_status"],"name": string,"pending_count": number,"starts_on": string,"status": Database["public"]['Enums']["project_status"]
             }[]
                            },
 "move_project_task":
@@ -1553,6 +1553,7 @@ isOneToOne: false
 "profile_id": string,
 "project_id": string | null,
 "start_date": string | null,
+"suggested_project_name": string | null,
 "weekly_hours": number | null
             }[]
                           SetofOptions: {
@@ -2159,7 +2160,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "academic_affiliation": "ic"|"extension"|"intern"|"tcc"|"masters"|"phd"|"postdoc"|"visitor"|"technician"|"faculty"|"other","booking_status": "pending"|"approved"|"in_progress"|"completed"|"cancelled"|"failed"|"rejected","equipment_status": "active"|"maintenance"|"unavailable"|"disabled"|"stopped","feedback_kind": "suggestion"|"bug"|"other","feedback_status": "new"|"seen"|"planned"|"done"|"dismissed","funding_agency": "cnpq"|"fapesp"|"capes"|"sus"|"fap"|"other","invitation_status": "pending"|"accepted"|"expired"|"revoked","maintenance_request_status": "open"|"in_progress"|"resolved"|"cancelled"|"waiting_part","maintenance_urgency": "low"|"normal"|"urgent","material_category": "filament"|"resin"|"powder"|"other","project_funding_category": "capital"|"custeio"|"bolsas"|"reserva_tecnica"|"outros"|"passagens"|"diarias","project_join_status": "pending"|"approved"|"rejected"|"cancelled","project_status": "planning"|"active"|"paused"|"completed"|"archived","purchase_status": "requested"|"approved"|"rejected"|"purchased"|"delivered"|"cancelled","purchase_urgency": "low"|"normal"|"urgent","spool_status": "sealed"|"in_use"|"empty"|"discarded","task_priority": "low"|"normal"|"high"|"urgent","task_status": "todo"|"in_progress"|"review"|"done","user_role": "coordinator"|"researcher"
+            "academic_affiliation": "ic"|"extension"|"intern"|"tcc"|"masters"|"phd"|"postdoc"|"visitor"|"technician"|"faculty"|"other","booking_status": "pending"|"approved"|"in_progress"|"completed"|"cancelled"|"failed"|"rejected","equipment_status": "active"|"maintenance"|"unavailable"|"disabled"|"stopped","feedback_kind": "suggestion"|"bug"|"other","feedback_status": "new"|"seen"|"planned"|"done"|"dismissed","funding_agency": "cnpq"|"fapesp"|"capes"|"sus"|"fap"|"other","invitation_status": "pending"|"accepted"|"expired"|"revoked","maintenance_request_status": "open"|"in_progress"|"resolved"|"cancelled"|"waiting_part","maintenance_urgency": "low"|"normal"|"urgent","material_category": "filament"|"resin"|"powder"|"other","project_funding_category": "capital"|"custeio"|"bolsas"|"reserva_tecnica"|"outros"|"passagens"|"diarias","project_join_status": "pending"|"approved"|"rejected"|"cancelled","project_kind": "research"|"teaching"|"extension","project_status": "planning"|"active"|"paused"|"completed"|"archived","purchase_status": "requested"|"approved"|"rejected"|"purchased"|"delivered"|"cancelled","purchase_urgency": "low"|"normal"|"urgent","spool_status": "sealed"|"in_use"|"empty"|"discarded","task_priority": "low"|"normal"|"high"|"urgent","task_status": "todo"|"in_progress"|"review"|"done","user_role": "coordinator"|"researcher"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -2279,7 +2280,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "academic_affiliation": ["ic", "extension", "intern", "tcc", "masters", "phd", "postdoc", "visitor", "technician", "faculty", "other"],"booking_status": ["pending", "approved", "in_progress", "completed", "cancelled", "failed", "rejected"],"equipment_status": ["active", "maintenance", "unavailable", "disabled", "stopped"],"feedback_kind": ["suggestion", "bug", "other"],"feedback_status": ["new", "seen", "planned", "done", "dismissed"],"funding_agency": ["cnpq", "fapesp", "capes", "sus", "fap", "other"],"invitation_status": ["pending", "accepted", "expired", "revoked"],"maintenance_request_status": ["open", "in_progress", "resolved", "cancelled", "waiting_part"],"maintenance_urgency": ["low", "normal", "urgent"],"material_category": ["filament", "resin", "powder", "other"],"project_funding_category": ["capital", "custeio", "bolsas", "reserva_tecnica", "outros", "passagens", "diarias"],"project_join_status": ["pending", "approved", "rejected", "cancelled"],"project_status": ["planning", "active", "paused", "completed", "archived"],"purchase_status": ["requested", "approved", "rejected", "purchased", "delivered", "cancelled"],"purchase_urgency": ["low", "normal", "urgent"],"spool_status": ["sealed", "in_use", "empty", "discarded"],"task_priority": ["low", "normal", "high", "urgent"],"task_status": ["todo", "in_progress", "review", "done"],"user_role": ["coordinator", "researcher"]
+            "academic_affiliation": ["ic", "extension", "intern", "tcc", "masters", "phd", "postdoc", "visitor", "technician", "faculty", "other"],"booking_status": ["pending", "approved", "in_progress", "completed", "cancelled", "failed", "rejected"],"equipment_status": ["active", "maintenance", "unavailable", "disabled", "stopped"],"feedback_kind": ["suggestion", "bug", "other"],"feedback_status": ["new", "seen", "planned", "done", "dismissed"],"funding_agency": ["cnpq", "fapesp", "capes", "sus", "fap", "other"],"invitation_status": ["pending", "accepted", "expired", "revoked"],"maintenance_request_status": ["open", "in_progress", "resolved", "cancelled", "waiting_part"],"maintenance_urgency": ["low", "normal", "urgent"],"material_category": ["filament", "resin", "powder", "other"],"project_funding_category": ["capital", "custeio", "bolsas", "reserva_tecnica", "outros", "passagens", "diarias"],"project_join_status": ["pending", "approved", "rejected", "cancelled"],"project_kind": ["research", "teaching", "extension"],"project_status": ["planning", "active", "paused", "completed", "archived"],"purchase_status": ["requested", "approved", "rejected", "purchased", "delivered", "cancelled"],"purchase_urgency": ["low", "normal", "urgent"],"spool_status": ["sealed", "in_use", "empty", "discarded"],"task_priority": ["low", "normal", "high", "urgent"],"task_status": ["todo", "in_progress", "review", "done"],"user_role": ["coordinator", "researcher"]
           }
         }
 } as const

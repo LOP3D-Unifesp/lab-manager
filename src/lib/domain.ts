@@ -52,6 +52,8 @@ export type FundingGrant = {
   weekly_hours: number | null;
   monthly_value: number | null;
   project_id: string | null;
+  /** Projeto ainda não cadastrado ("Outro"): "" enquanto a pessoa digita; null quando não é "Outro". */
+  suggested_project_name?: string | null;
   /** "AAAA-MM-DD" */
   start_date: string | null;
   /** "AAAA-MM-DD" */
@@ -90,7 +92,7 @@ export type GrantIssue = "agency" | "project" | "monthlyValue" | "startDate" | "
 // Campos que a tela exige numa bolsa; o número do processo é opcional. Devolve o primeiro problema, ou null.
 export function validateGrant(grant: FundingGrant): GrantIssue | null {
   if (grant.agency === "other" && !grant.agency_other?.trim()) return "agency";
-  if (!grant.project_id) return "project";
+  if (!grant.project_id && !grant.suggested_project_name?.trim()) return "project";
   if (grant.monthly_value === null || !Number.isFinite(grant.monthly_value) || grant.monthly_value < 0) return "monthlyValue";
   if (!grant.start_date) return "startDate";
   if (!grant.end_date) return "endDate";

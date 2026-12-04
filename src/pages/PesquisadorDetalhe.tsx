@@ -280,6 +280,8 @@ export function PesquisadorDetalhe() {
                             {project.name}
                           </Link>
                         </Item>
+                      ) : grant.suggested_project_name ? (
+                        <Item label={t("grants.suggestedProject")}>{grant.suggested_project_name}</Item>
                       ) : null}
                       {grant.weekly_hours ? <Item label={t("grants.weeklyHours")}>{t("researcher.hoursPerWeek", { hours: grant.weekly_hours })}</Item> : null}
                       {grant.start_date || grant.end_date ? (
