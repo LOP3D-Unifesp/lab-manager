@@ -11,6 +11,7 @@
     "db:stop": "node scripts/local-supabase.mjs stop",
     "db:reset:local": "node scripts/local-supabase.mjs reset",
     "db:seed:demo": "node scripts/local-supabase.mjs seed-demo",
+    "db:seed:demo:extra": "node scripts/local-supabase.mjs seed-demo-extra",
     "db:seed:demo:remote": "node scripts/seed-demo-remote.mjs",
     "bootstrap:remote": "node scripts/bootstrap-admin.mjs",
     "config:remote-auth": "node scripts/configure-remote-auth.mjs",
