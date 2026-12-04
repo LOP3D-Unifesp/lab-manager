@@ -67,6 +67,7 @@ export function Habilidades() {
 
   useEffect(carregarMinhasSugestoes, [currentProfile?.id, sugestoes]);
   const [salvando, setSalvando] = useState(false);
+  const [traduzindo, setTraduzindo] = useState(false);
 
   async function carregarDados() {
     const [profilesData, skillsData, profileSkillsData] = await Promise.all([
@@ -153,6 +154,24 @@ export function Habilidades() {
     });
     setErro("");
     setGerenciamentoAberto(true);
+  }
+
+  // Preenche inglês e espanhol a partir do nome em português, para a pessoa conferir e ajustar antes de salvar.
+  async function traduzirAgora() {
+    const name = skillForm.name.trim();
+    if (!name) {
+      setErro(t("skills.errName"));
+      return;
+    }
+    setErro("");
+    setTraduzindo(true);
+    const translated = await translateName(name);
+    setTraduzindo(false);
+    if (!translated.en && !translated.es) {
+      setErro(t("skills.translateFailed"));
+      return;
+    }
+    setSkillForm((current) => ({ ...current, name_en: translated.en ?? current.name_en, name_es: translated.es ?? current.name_es }));
   }
 
   function fecharGerenciamento() {
@@ -430,6 +449,9 @@ export function Habilidades() {
                 <details className="rounded-lg border border-border bg-background px-4 py-3">
                   <summary className="cursor-pointer font-semibold text-text">{t("skills.translationsAuto")}</summary>
                   <div className="mt-3 grid gap-4">
+                    <Button type="button" variant="secondary" disabled={traduzindo || !skillForm.name.trim()} onClick={traduzirAgora}>
+                      {traduzindo ? t("skills.translating") : t("skills.translateNow")}
+                    </Button>
               <label className="grid gap-2 font-semibold text-text">
                 {t("translations.en")}
                 <input
