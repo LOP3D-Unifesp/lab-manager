@@ -1,7 +1,7 @@
 import { useT } from "../i18n";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { FolderKanban, LayoutGrid, Lightbulb, List, Plus } from "lucide-react";
+import { FolderKanban, Lightbulb, Plus } from "lucide-react";
 
 import { GeneralTasksBoard } from "../components/projetos/GeneralTasksBoard";
 import { MySuggestions } from "../components/catalogo/MySuggestions";
@@ -14,6 +14,7 @@ import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { PageHeader } from "../components/ui/PageHeader";
 import { StatusBadge } from "../components/ui/StatusBadge";
+import { ViewToggle, useViewMode } from "../components/ui/ViewToggle";
 import { useAuth } from "../lib/auth";
 import {
   filterProjects,
@@ -38,45 +39,6 @@ import {
 import { getCatalogSuggestionErrorMessage, type CatalogSuggestion, type MyCatalogSuggestion } from "../lib/catalogSuggestions";
 import { listMyCatalogSuggestions, listPendingCatalogSuggestions, listProjectDirectory, listProjects, resolveCatalogSuggestion } from "../lib/supabaseRepository";
 
-type ViewMode = "cards" | "lista";
-const VIEW_KEY = "lab-manager:projects-view";
-
-function readViewMode(): ViewMode {
-  try {
-    return window.localStorage.getItem(VIEW_KEY) === "lista" ? "lista" : "cards";
-  } catch {
-    return "cards";
-  }
-}
-
-function ViewToggle({ mode, onChange }: { mode: ViewMode; onChange: (mode: ViewMode) => void }) {
-  const t = useT();
-  const options: Array<{ id: ViewMode; label: string; icon: typeof List }> = [
-    { id: "cards", label: t("projects.viewCards"), icon: LayoutGrid },
-    { id: "lista", label: t("projects.viewList"), icon: List },
-  ];
-  return (
-    <div role="group" aria-label={t("projects.viewMode")} className="inline-flex rounded-lg border border-border bg-surface p-1">
-      {options.map(({ icon: Icon, id, label }) => (
-        <button
-          key={id}
-          type="button"
-          aria-pressed={mode === id}
-          title={label}
-          className={[
-            "inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-sm font-semibold transition",
-            mode === id ? "bg-primary-dark text-white dark:bg-primary" : "text-muted hover:text-text",
-          ].join(" ")}
-          onClick={() => onChange(id)}
-        >
-          <Icon className="h-4 w-4" aria-hidden="true" />
-          {label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 const selectClassName =
   "min-h-11 rounded-lg border border-border bg-surface px-4 text-base outline-none transition focus:border-primary";
 
@@ -98,7 +60,7 @@ export function Projetos() {
   const [kind, setKind] = useState<ProjectKindFilter>("all");
   const [funding, setFunding] = useState<ProjectFundingFilter>("all");
   const [busca, setBusca] = useState("");
-  const [modo, setModo] = useState<ViewMode>(readViewMode);
+  const [modo, changeMode] = useViewMode("lab-manager:projects-view");
   const [sugestoes, setSugestoes] = useState<CatalogSuggestion[]>([]);
   const [sugestaoEmRevisao, setSugestaoEmRevisao] = useState<CatalogSuggestion | null>(null);
   const [sugestaoOcupada, setSugestaoOcupada] = useState<string | null>(null);
@@ -135,15 +97,6 @@ export function Projetos() {
       setErro(getCatalogSuggestionErrorMessage(error));
     } finally {
       setSugestaoOcupada(null);
-    }
-  }
-
-  function changeMode(next: ViewMode) {
-    setModo(next);
-    try {
-      window.localStorage.setItem(VIEW_KEY, next);
-    } catch {
-      // Sem armazenamento local, a escolha só vale nesta visita.
     }
   }
 

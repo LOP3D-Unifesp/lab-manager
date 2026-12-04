@@ -9,6 +9,7 @@ import { Card } from "../components/ui/Card";
 import { Modal } from "../components/ui/Modal";
 import { PageHeader } from "../components/ui/PageHeader";
 import { StatusBadge } from "../components/ui/StatusBadge";
+import { ViewToggle, useViewMode } from "../components/ui/ViewToggle";
 import { useCurrentProfile } from "../lib/currentUser";
 import type { PublicProfile, ProfileSkill, Skill } from "../lib/domain";
 import { getCatalogSuggestionErrorMessage, type CatalogSuggestion, type MyCatalogSuggestion } from "../lib/catalogSuggestions";
@@ -68,6 +69,7 @@ export function Habilidades() {
   useEffect(carregarMinhasSugestoes, [currentProfile?.id, sugestoes]);
   const [salvando, setSalvando] = useState(false);
   const [traduzindo, setTraduzindo] = useState(false);
+  const [modo, mudarModo] = useViewMode("lab-manager:skills-view");
 
   async function carregarDados() {
     const [profilesData, skillsData, profileSkillsData] = await Promise.all([
@@ -338,7 +340,13 @@ export function Habilidades() {
       ) : null}
 
       {skills.length > 0 ? (
-        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mb-4 flex justify-end">
+          <ViewToggle mode={modo} onChange={mudarModo} />
+        </div>
+      ) : null}
+
+      {skills.length > 0 ? (
+        <section className={modo === "lista" ? "grid gap-2" : "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"}>
           {skills.map((skill) => {
             const quantidade = getQuantidadeHabilidade(skill.id);
             const registrada = profileTemHabilidade(
@@ -346,6 +354,59 @@ export function Habilidades() {
               skill.id,
               profileSkills,
             );
+
+            const acoes = (
+              <div className="flex flex-wrap gap-2">
+                {isCoordinator ? (
+                  <Button
+                    className="min-h-9 px-3 py-2 text-sm"
+                    variant="secondary"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      abrirEdicao(skill);
+                    }}
+                  >
+                    <Pencil className="mr-2 h-4 w-4" aria-hidden="true" />
+                    {t("skills.editButton")}
+                  </Button>
+                ) : null}
+                <Button
+                  className="min-h-9 px-3 py-2 text-sm"
+                  variant={registrada ? "secondary" : "primary"}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    alternarMinhaHabilidade(skill);
+                  }}
+                  disabled={!currentProfile || !skill.is_active}
+                >
+                  <UserCheck className="mr-2 h-4 w-4" aria-hidden="true" />
+                  {registrada ? t("skills.leave") : t("skills.register")}
+                </Button>
+              </div>
+            );
+
+            if (modo === "lista") {
+              return (
+                <div
+                  key={skill.id}
+                  className="flex cursor-pointer flex-col gap-3 rounded-lg border border-border bg-surface p-3 transition hover:border-primary sm:p-4 lg:flex-row lg:items-center lg:gap-6"
+                  onClick={() => abrirDetalhe(skill)}
+                >
+                  <div className="min-w-0 flex-1">
+                    <h3 className="break-words text-lg font-bold leading-snug text-text">{localizedName(skill)}</h3>
+                    {skill.description ? <p className="mt-0.5 line-clamp-1 text-sm text-muted">{skill.description}</p> : null}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 lg:w-60 lg:shrink-0">
+                    <StatusBadge
+                      label={skill.is_active ? t("skills.peopleCount", { count: quantidade }) : t("skills.inactive")}
+                      variant={!skill.is_active ? "neutral" : quantidade > 0 ? "info" : "neutral"}
+                    />
+                    <span className="text-sm font-semibold text-muted">{registrada ? t("skills.youTakePart") : t("skills.notRegistered")}</span>
+                  </div>
+                  <div className="lg:shrink-0">{acoes}</div>
+                </div>
+              );
+            }
 
             return (
               <Card
@@ -365,7 +426,7 @@ export function Habilidades() {
                     {skill.description}
                   </p>
                 ) : null}
-                <div className="mt-5 flex items-center justify-between gap-3">
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2 text-sm font-semibold text-muted">
                     <Users className="h-4 w-4" aria-hidden="true" />
                     <span>
