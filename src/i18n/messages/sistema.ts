@@ -1,6 +1,14 @@
 import type { Entry } from "../catalog";
 
 export const sistema = {
+  "whatsNew.title": { pt: "Atualizamos o Lab Manager", en: "Lab Manager was updated", es: "Actualizamos Lab Manager" },
+  "whatsNew.subtitle": { pt: "Veja o que há de novo.", en: "See what is new.", es: "Mira las novedades." },
+  "whatsNew.ok": { pt: "Entendi", en: "Got it", es: "Entendido" },
+  "whatsNew.d20261205.projects": { pt: "Projetos têm tipo (pesquisa, ensino ou extensão), mostram só os ativos por padrão e podem ser vistos em cards ou lista.", en: "Projects have a type (research, teaching or extension), show only active ones by default and can be viewed as cards or a list.", es: "Los proyectos tienen tipo (investigación, enseñanza o extensión), muestran solo los activos por defecto y se ven en tarjetas o lista." },
+  "whatsNew.d20261205.suggestions": { pt: "Dá para sugerir um projeto ou uma habilidade; a coordenação revisa, e você acompanha em Minhas sugestões. Na bolsa, a opção \"Outro\" também vira sugestão.", en: "You can suggest a project or a skill; the coordination reviews it and you follow it in My suggestions. In a grant, the \"Other\" option also becomes a suggestion.", es: "Puedes sugerir un proyecto o una habilidad; la coordinación lo revisa y tú lo sigues en Mis sugerencias. En la beca, la opción \"Otro\" también se vuelve sugerencia." },
+  "whatsNew.d20261205.translate": { pt: "O nome das habilidades é traduzido automaticamente para inglês e espanhol.", en: "Skill names are translated automatically into English and Spanish.", es: "El nombre de las habilidades se traduce automáticamente al inglés y al español." },
+  "whatsNew.d20261205.equipment": { pt: "Equipamentos têm foto, visualização em lista e seleção de todos os materiais de uma vez.", en: "Equipment has a photo, a list view and a select-all option for materials.", es: "Los equipos tienen foto, vista en lista y selección de todos los materiales a la vez." },
+  "whatsNew.d20261205.paste": { pt: "Você pode colar imagens com Ctrl+V nos campos de foto.", en: "You can paste images with Ctrl+V in photo fields.", es: "Puedes pegar imágenes con Ctrl+V en los campos de foto." },
   "bell.title": { pt: "Notificações", en: "Notifications", es: "Notificaciones" },
   "bell.titleCount": { pt: "Notificações ({count})", en: "Notifications ({count})", es: "Notificaciones ({count})" },
   "bell.allGood": { pt: "Tudo em dia por aqui.", en: "All caught up here.", es: "Todo al día por aquí." },

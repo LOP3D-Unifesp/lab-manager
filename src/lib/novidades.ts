@@ -1,0 +1,48 @@
+import type { TranslationKey } from "../i18n";
+
+export type Novidade = { id: string; itens: TranslationKey[] };
+
+export const NOVIDADE_VISTA_KEY = "lab-manager:novidade-vista";
+
+// Mais nova primeiro. A cada publicação com mudança visível, acrescente uma entrada no topo (até 5 itens)
+// e as chaves correspondentes em `src/i18n/messages/sistema.ts`.
+export const NOVIDADES: Novidade[] = [
+  {
+    id: "2026-12-05",
+    itens: [
+      "whatsNew.d20261205.projects",
+      "whatsNew.d20261205.suggestions",
+      "whatsNew.d20261205.translate",
+      "whatsNew.d20261205.equipment",
+      "whatsNew.d20261205.paste",
+    ],
+  },
+];
+
+// Entradas ainda não vistas. Sem registro neste navegador, valem as publicadas depois da criação da conta:
+// quem já usava o app vê as novidades; quem acabou de entrar não recebe aviso do que já nasceu pronto para ele.
+export function novidadesNaoVistas(lista: Novidade[], vistoId: string | null, contaCriadaEm?: string | null): Novidade[] {
+  if (vistoId === null) {
+    if (!contaCriadaEm) return [];
+    const criada = contaCriadaEm.slice(0, 10);
+    return lista.filter((item) => item.id > criada);
+  }
+  const indice = lista.findIndex((item) => item.id === vistoId);
+  return indice === -1 ? lista.slice(0, 1) : lista.slice(0, indice);
+}
+
+export function lerNovidadeVista(): string | null {
+  try {
+    return window.localStorage.getItem(NOVIDADE_VISTA_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function gravarNovidadeVista(id: string) {
+  try {
+    window.localStorage.setItem(NOVIDADE_VISTA_KEY, id);
+  } catch {
+    // Sem armazenamento local não há como lembrar; o aviso só não volta nesta visita.
+  }
+}
