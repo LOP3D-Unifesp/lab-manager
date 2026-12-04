@@ -1027,6 +1027,12 @@ export function Reservas() {
         description={t("bookings.subtitle")}
         action={
           <div className="flex flex-col gap-2 sm:flex-row">
+            <Link className="flex" to="/reservas/minhas">
+              <Button fullWidth className="h-full" variant="secondary">
+                <CalendarCheck className="mr-2 h-5 w-5" aria-hidden="true" />
+                {t("bookings.mine")}
+              </Button>
+            </Link>
             {isCoordinator ? (
               <Link className="flex" to="/reservas/historico">
                 <Button fullWidth className="h-full" variant="secondary">
@@ -1034,14 +1040,7 @@ export function Reservas() {
                   {t("bookings.history")}
                 </Button>
               </Link>
-            ) : (
-              <Link className="flex" to="/reservas/minhas">
-                <Button fullWidth className="h-full" variant="secondary">
-                  <CalendarCheck className="mr-2 h-5 w-5" aria-hidden="true" />
-                  {t("bookings.mine")}
-                </Button>
-              </Link>
-            )}
+            ) : null}
             <Button fullWidth onClick={abrirModal}>
               <Plus className="mr-2 h-5 w-5" aria-hidden="true" />
               {t("bookings.create")}
