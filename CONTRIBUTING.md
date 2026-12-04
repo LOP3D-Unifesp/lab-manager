@@ -69,4 +69,4 @@ O deploy do site é um workflow separado (`.github/workflows/deploy-pages.yml`).
   não deve ser a única barreira.
 - Funções de domínio puras ficam em `src/lib/domain.ts`, com testes em `src/lib/domain.test.ts`.
 - Documentação em `docs/`; pendências conhecidas em [docs/PENDENCIAS.md](docs/PENDENCIAS.md).
-- Mudança visível para o usuário: acrescente uma entrada no topo de `NOVIDADES` em `src/lib/novidades.ts` (com os textos pt/en/es em `src/i18n/messages/sistema.ts`); o aviso "O que há de novo" aparece uma vez por navegador.
+- Mudança visível para o usuário: acrescente uma entrada no topo de `NOVIDADES` em `src/lib/novidades.ts` (com id em data e hora UTC, `AAAA-MM-DDTHH:MM`, e os textos pt/en/es em `src/i18n/messages/sistema.ts`); o aviso "O que há de novo" aparece uma vez por navegador.

@@ -5,11 +5,12 @@ export type Novidade = { id: string; itens: NovidadeItem[] };
 
 export const NOVIDADE_VISTA_KEY = "lab-manager:novidade-vista";
 
-// Mais nova primeiro. A cada publicação com mudança visível, acrescente uma entrada no topo (até 5 itens)
+// Mais nova primeiro. O id é data e hora em UTC (AAAA-MM-DDTHH:MM), pois pode haver mais de uma publicação no dia.
+// A cada publicação com mudança visível, acrescente uma entrada no topo (até 5 itens)
 // e as chaves correspondentes em `src/i18n/messages/sistema.ts`.
 export const NOVIDADES: Novidade[] = [
   {
-    id: "2026-12-05",
+    id: "2026-12-05T20:30",
     itens: [
       { titulo: "whatsNew.d20261205.projects.title", texto: "whatsNew.d20261205.projects" },
       { titulo: "whatsNew.d20261205.suggestions.title", texto: "whatsNew.d20261205.suggestions" },
@@ -25,17 +26,18 @@ export const NOVIDADES: Novidade[] = [
 export function novidadesNaoVistas(lista: Novidade[], vistoId: string | null, contaCriadaEm?: string | null): Novidade[] {
   if (vistoId === null) {
     if (!contaCriadaEm) return [];
-    const criada = contaCriadaEm.slice(0, 10);
+    const criada = contaCriadaEm.slice(0, 16);
     return lista.filter((item) => item.id > criada);
   }
   const indice = lista.findIndex((item) => item.id === vistoId);
   return indice === -1 ? lista.slice(0, 1) : lista.slice(0, indice);
 }
 
-// Ex.: "v2026.12.05 · fd36e7e" (data da última novidade e commit do build).
+// Ex.: "v2026.12.05-2030 · fd36e7e" (data e hora UTC da última novidade e commit do build).
 export function getVersaoDoApp(lista: Novidade[] = NOVIDADES, commit = typeof __APP_COMMIT__ === "string" ? __APP_COMMIT__ : "dev") {
-  const data = lista[0]?.id.replace(/-/g, ".");
-  return [data ? `v${data}` : null, commit].filter(Boolean).join(" · ");
+  const [dia, hora] = (lista[0]?.id ?? "").split("T");
+  const versao = dia ? `v${dia.replace(/-/g, ".")}${hora ? `-${hora.replace(":", "")}` : ""}` : null;
+  return [versao, commit].filter(Boolean).join(" · ");
 }
 
 export function lerNovidadeVista(): string | null {

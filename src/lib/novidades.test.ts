@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { novidadesNaoVistas, type Novidade } from "./novidades";
+import { getVersaoDoApp, novidadesNaoVistas, type Novidade } from "./novidades";
 
 const lista: Novidade[] = [
   { id: "c", itens: [] },
@@ -26,5 +26,19 @@ describe("novidadesNaoVistas", () => {
 
   it("com um registro desconhecido, mostra só a mais recente", () => {
     expect(novidadesNaoVistas(lista, "antigo").map((item) => item.id)).toEqual(["c"]);
+  });
+});
+
+describe("getVersaoDoApp", () => {
+  it("junta data, hora e commit", () => {
+    expect(getVersaoDoApp([{ id: "2026-12-05T20:30", itens: [] }], "fd36e7e")).toBe("v2026.12.05-2030 · fd36e7e");
+  });
+});
+
+describe("conta criada no mesmo dia", () => {
+  it("compara também a hora", () => {
+    const lista2: Novidade[] = [{ id: "2026-12-05T20:30", itens: [] }];
+    expect(novidadesNaoVistas(lista2, null, "2026-12-05T10:00:00Z")).toHaveLength(1);
+    expect(novidadesNaoVistas(lista2, null, "2026-12-05T21:00:00Z")).toEqual([]);
   });
 });
