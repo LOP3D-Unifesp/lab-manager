@@ -299,12 +299,12 @@ export function Equipamentos() {
         description={t("equipment.subtitle")}
         action={
           vista === "chamados" ? (
-            <Button fullWidth variant="success" onClick={() => setSearchParams({ vista: "chamados", novo: "1" }, { replace: true })}>
+            <Button fullWidth variant="primary" onClick={() => setSearchParams({ vista: "chamados", novo: "1" }, { replace: true })}>
               <Plus className="mr-2 h-5 w-5" aria-hidden="true" />
               {t("equipment.openRequest")}
             </Button>
           ) : isCoordinator ? (
-            <Button fullWidth variant="success" onClick={abrirCadastro}>
+            <Button fullWidth variant="primary" onClick={abrirCadastro}>
               <Plus className="mr-2 h-5 w-5" aria-hidden="true" />
               {t("equipment.register")}
             </Button>

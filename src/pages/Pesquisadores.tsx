@@ -8,10 +8,10 @@ import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { PageHeader } from "../components/ui/PageHeader";
 import { StatusBadge } from "../components/ui/StatusBadge";
+import { ViewToggle, useViewMode } from "../components/ui/ViewToggle";
 import { useCurrentProfile } from "../lib/currentUser";
 import { comparePresenca, getPresencaLabel, getPresencaVariant, usePesquisadoresCadastrados } from "../lib/pesquisadores";
 
-type Visualizacao = "cards" | "lista";
 type Ordenacao = "alfabetica" | "vinculo" | "presenca";
 const TODOS_VINCULOS = "Todos";
 
@@ -56,7 +56,7 @@ export function Pesquisadores() {
   const t = useT();
   const { pesquisadores } = usePesquisadoresCadastrados();
   const { currentProfile } = useCurrentProfile();
-  const [visualizacao, setVisualizacao] = useState<Visualizacao>("cards");
+  const [visualizacao, setVisualizacao] = useViewMode("lab-manager:researchers-view");
   const [ordenacao, setOrdenacao] = useState<Ordenacao>("alfabetica");
   const [vinculoFiltro, setVinculoFiltro] = useState(TODOS_VINCULOS);
 
@@ -128,38 +128,7 @@ export function Pesquisadores() {
                 ))}
               </select>
             </label>
-            <div className="flex min-h-9 items-center rounded-md border border-border bg-surface p-1">
-              <button
-                type="button"
-                title={t("researchers.viewCards")}
-                aria-label={t("researchers.viewCards")}
-                aria-pressed={visualizacao === "cards"}
-                onClick={() => setVisualizacao("cards")}
-                className={[
-                  "inline-flex min-h-7 items-center justify-center rounded px-3 text-[12px] font-semibold transition",
-                  visualizacao === "cards"
-                    ? "bg-primary text-white"
-                    : "text-primary hover:bg-primary-soft",
-                ].join(" ")}
-              >
-                {t("researchers.cards")}
-              </button>
-              <button
-                type="button"
-                title={t("researchers.viewList")}
-                aria-label={t("researchers.viewList")}
-                aria-pressed={visualizacao === "lista"}
-                onClick={() => setVisualizacao("lista")}
-                className={[
-                  "inline-flex min-h-7 items-center justify-center rounded px-3 text-[12px] font-semibold transition",
-                  visualizacao === "lista"
-                    ? "bg-primary text-white"
-                    : "text-primary hover:bg-primary-soft",
-                ].join(" ")}
-              >
-                {t("researchers.list")}
-              </button>
-            </div>
+            <ViewToggle mode={visualizacao} onChange={setVisualizacao} />
             {currentProfile?.role === "coordinator" ? (
               <Link to="/usuarios/convites">
                 <Button fullWidth variant="secondary">
