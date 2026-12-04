@@ -94,10 +94,12 @@ type ResultsProps = {
   personName: (profileId: string) => string;
   formatRange: (booking: { starts_at: string; ends_at: string }) => string;
   onReport: (booking: EquipmentBooking) => void;
+  onSelect: (booking: EquipmentBooking) => void;
+  selectedId?: string | null;
 };
 
 // Reservas fechadas por outra pessoa: quem reservou conta como terminou e onde deixou a peça.
-export function ResultsToReport({ bookings, disabled, equipmentName, formatRange, onReport, personName }: ResultsProps) {
+export function ResultsToReport({ bookings, disabled, equipmentName, formatRange, onReport, onSelect, personName, selectedId }: ResultsProps) {
   const t = useT();
   if (bookings.length === 0) return null;
 
@@ -108,8 +110,24 @@ export function ResultsToReport({ bookings, disabled, equipmentName, formatRange
         {bookings.map((booking) => {
           const name = booking.released_by ? personName(booking.released_by) : "";
           return (
-            <li key={booking.id} className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0">
+            <li
+              key={booking.id}
+              id={`resultado-${booking.id}`}
+              className={["flex flex-col gap-2 rounded-lg border bg-surface p-3 sm:flex-row sm:items-center sm:justify-between", selectedId === booking.id ? "border-primary ring-1 ring-primary" : "border-border"].join(" ")}
+            >
+              <div
+                role="button"
+                tabIndex={0}
+                title={t("bookings.showOnTimeline")}
+                className="min-w-0 flex-1 cursor-pointer rounded-md outline-none transition focus-visible:ring-2 focus-visible:ring-primary"
+                onClick={() => onSelect(booking)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    onSelect(booking);
+                  }
+                }}
+              >
                 <ProjectName projectId={booking.project_id} name={booking.project_name} className="!text-base" />
                 <p className="break-words text-base font-bold text-text">{equipmentName(booking.equipment_id)} · {formatRange(booking)}</p>
                 {booking.notes ? <p className="line-clamp-2 break-words text-sm text-text">{booking.notes}</p> : null}

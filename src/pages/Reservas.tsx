@@ -1077,6 +1077,8 @@ export function Reservas() {
         personName={getNomeResponsavel}
         formatRange={formatarIntervalo}
         onReport={setResultadoParaInformar}
+        onSelect={destacarNaLinhaDoTempo}
+        selectedId={reservaSelecionadaId}
       />
 
       <InProgressBookings
