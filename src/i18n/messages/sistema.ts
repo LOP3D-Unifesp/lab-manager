@@ -1,6 +1,19 @@
 import type { Entry } from "../catalog";
 
 export const sistema = {
+  "whatsNew.title": { pt: "Atualizamos o Lab Manager", en: "Lab Manager was updated", es: "Actualizamos Lab Manager" },
+  "whatsNew.subtitle": { pt: "Veja o que há de novo.", en: "See what is new.", es: "Mira las novedades." },
+  "whatsNew.ok": { pt: "Entendi", en: "Got it", es: "Entendido" },
+  "whatsNew.d20261205.projects.title": { pt: "Projetos", en: "Projects", es: "Proyectos" },
+  "whatsNew.d20261205.projects": { pt: "Agora têm tipo (pesquisa, ensino ou extensão), mostram só os ativos por padrão e podem ser vistos em cards ou lista.", en: "Now with a type (research, teaching or extension), showing only active ones by default, in cards or list view.", es: "Ahora con tipo (investigación, enseñanza o extensión), solo los activos por defecto y en tarjetas o lista." },
+  "whatsNew.d20261205.suggestions.title": { pt: "Sugestões", en: "Suggestions", es: "Sugerencias" },
+  "whatsNew.d20261205.suggestions": { pt: "Sugira um projeto ou uma habilidade: a coordenação revisa e você acompanha em Minhas sugestões.", en: "Suggest a project or a skill: the coordination reviews it and you follow it in My suggestions.", es: "Sugiere un proyecto o una habilidad: la coordinación lo revisa y tú lo sigues en Mis sugerencias." },
+  "whatsNew.d20261205.translate.title": { pt: "Habilidades em 3 idiomas", en: "Skills in 3 languages", es: "Habilidades en 3 idiomas" },
+  "whatsNew.d20261205.translate": { pt: "O nome é traduzido automaticamente para inglês e espanhol.", en: "The name is translated automatically into English and Spanish.", es: "El nombre se traduce automáticamente al inglés y al español." },
+  "whatsNew.d20261205.equipment.title": { pt: "Equipamentos", en: "Equipment", es: "Equipos" },
+  "whatsNew.d20261205.equipment": { pt: "Ganharam foto, visualização em lista e seleção de todos os materiais de uma vez.", en: "Now with a photo, a list view and select-all for materials.", es: "Ahora con foto, vista en lista y selección de todos los materiales." },
+  "whatsNew.d20261205.paste.title": { pt: "Colar imagens", en: "Paste images", es: "Pegar imágenes" },
+  "whatsNew.d20261205.paste": { pt: "Use Ctrl+V para colar um print nos campos de foto.", en: "Use Ctrl+V to paste a screenshot into photo fields.", es: "Usa Ctrl+V para pegar una captura en los campos de foto." },
   "bell.title": { pt: "Notificações", en: "Notifications", es: "Notificaciones" },
   "bell.titleCount": { pt: "Notificações ({count})", en: "Notifications ({count})", es: "Notificaciones ({count})" },
   "bell.allGood": { pt: "Tudo em dia por aqui.", en: "All caught up here.", es: "Todo al día por aquí." },
@@ -181,6 +194,7 @@ export const sistema = {
   "env.errAnonKey": { pt: "VITE_SUPABASE_ANON_KEY não foi configurada.", en: "VITE_SUPABASE_ANON_KEY was not configured.", es: "VITE_SUPABASE_ANON_KEY no fue configurada." },
   "auth.errNotAuthenticated": { pt: "Usuário não autenticado.", en: "User not authenticated.", es: "Usuario no autenticado." },
   "invites.coordinatorUnavailable": { pt: "Coordenador não disponível", en: "Coordinator not available", es: "Coordinador no disponible" },
+  "app.versionHint": { pt: "Versão do app: data da última novidade e commit. Informe ao reportar um problema.", en: "App version: date of the latest update and commit. Include it when reporting a problem.", es: "Versión de la app: fecha de la última novedad y commit. Inclúyela al reportar un problema." },
   "app.loading": { pt: "Carregando...", en: "Loading...", es: "Cargando..." },
   "auth.errNotConfigured": { pt: "Supabase não está configurado.", en: "Supabase is not configured.", es: "Supabase no está configurado." },
 } satisfies Record<string, Entry>;

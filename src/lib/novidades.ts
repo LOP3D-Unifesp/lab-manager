@@ -1,0 +1,57 @@
+import type { TranslationKey } from "../i18n";
+import { version as versaoDoPacote } from "../../package.json";
+
+export type NovidadeItem = { titulo: TranslationKey; texto: TranslationKey };
+export type Novidade = { id: string; versao: string; itens: NovidadeItem[] };
+
+export const NOVIDADE_VISTA_KEY = "lab-manager:novidade-vista";
+
+// Mais nova primeiro. O id é data e hora em UTC (AAAA-MM-DDTHH:MM), pois pode haver mais de uma publicação no dia;
+// `versao` segue o package.json. A cada publicação com mudança visível, suba a versão e acrescente uma entrada no topo (até 5 itens)
+// e as chaves correspondentes em `src/i18n/messages/sistema.ts`.
+export const NOVIDADES: Novidade[] = [
+  {
+    id: "2026-12-05T20:30",
+    versao: "0.9.0",
+    itens: [
+      { titulo: "whatsNew.d20261205.projects.title", texto: "whatsNew.d20261205.projects" },
+      { titulo: "whatsNew.d20261205.suggestions.title", texto: "whatsNew.d20261205.suggestions" },
+      { titulo: "whatsNew.d20261205.translate.title", texto: "whatsNew.d20261205.translate" },
+      { titulo: "whatsNew.d20261205.equipment.title", texto: "whatsNew.d20261205.equipment" },
+      { titulo: "whatsNew.d20261205.paste.title", texto: "whatsNew.d20261205.paste" },
+    ],
+  },
+];
+
+// Entradas ainda não vistas. Sem registro neste navegador, valem as publicadas depois da criação da conta:
+// quem já usava o app vê as novidades; quem acabou de entrar não recebe aviso do que já nasceu pronto para ele.
+export function novidadesNaoVistas(lista: Novidade[], vistoId: string | null, contaCriadaEm?: string | null): Novidade[] {
+  if (vistoId === null) {
+    if (!contaCriadaEm) return [];
+    const criada = contaCriadaEm.slice(0, 16);
+    return lista.filter((item) => item.id > criada);
+  }
+  const indice = lista.findIndex((item) => item.id === vistoId);
+  return indice === -1 ? lista.slice(0, 1) : lista.slice(0, indice);
+}
+
+// Ex.: "v0.9.0 · fd36e7e". A versão vem do package.json (o teste garante que é a da última novidade).
+export function getVersaoDoApp(versao: string = versaoDoPacote, commit = typeof __APP_COMMIT__ === "string" ? __APP_COMMIT__ : "dev") {
+  return `v${versao} · ${commit}`;
+}
+
+export function lerNovidadeVista(): string | null {
+  try {
+    return window.localStorage.getItem(NOVIDADE_VISTA_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function gravarNovidadeVista(id: string) {
+  try {
+    window.localStorage.setItem(NOVIDADE_VISTA_KEY, id);
+  } catch {
+    // Sem armazenamento local não há como lembrar; o aviso só não volta nesta visita.
+  }
+}

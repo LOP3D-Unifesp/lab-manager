@@ -9,6 +9,7 @@ import { useAttention } from "./AttentionProvider";
 import { useNotifications } from "./NotificationsProvider";
 import { LabLogo } from "../ui/LabLogo";
 import { AuthUserMenu } from "./AuthUserMenu";
+import { getVersaoDoApp } from "../../lib/novidades";
 import { EnvironmentBadge } from "./EnvironmentBadge";
 
 function canShowDesktopItem(item: NavigationItem, role?: string) {
@@ -141,9 +142,14 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
             </button>
           </div>
           {collapsed ? null : (
-            <p className="mt-2 text-sm font-semibold leading-5 text-muted">
-              {labSettings?.name ?? t("sidebar.fallbackSubtitle")}
-            </p>
+            <div className="mt-2 flex items-baseline justify-between gap-2">
+              <p className="min-w-0 truncate text-sm font-semibold leading-5 text-muted">
+                {labSettings?.name ?? t("sidebar.fallbackSubtitle")}
+              </p>
+              <span className="shrink-0 text-xs text-muted" title={t("app.versionHint")}>
+                {getVersaoDoApp()}
+              </span>
+            </div>
           )}
         </div>
 
