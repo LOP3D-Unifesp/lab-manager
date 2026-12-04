@@ -41,11 +41,27 @@ npm run db:start
 npm run dev
 ```
 
-`db:start` e `db:stop` preservam os dados. Somente o comando abaixo apaga o banco local:
+`db:start` e `db:stop` preservam os dados. Para apagar o banco local e recriar os cenários de teste:
 
 ```bash
 npm run db:reset:local
 ```
+
+O reset configura o laboratório e carrega dados fictícios de projetos, tarefas, agenda,
+estoque, manutenção e compras. As reservas futuras acompanham os próximos dias úteis
+no fuso de São Paulo. Depois do reset, inicie o app com `npm run dev`.
+
+Todas as contas abaixo usam a senha local `LabManager123!`.
+
+| Conta | Perfil |
+| --- | --- |
+| `admin@lab.local` | Coordenação |
+| `pesquisadora@lab.local` | Pesquisadora |
+| `manutencao@lab.local` | Pesquisador mantenedor |
+| `aprovacao@lab.local` | Pesquisadora com reservas sujeitas à aprovação |
+
+Para testar o wizard desde o início, rode `npm run setup:local`. Esse comando
+também recria o banco local e prepara somente o coordenador.
 
 Após concluir o wizard, um cenário operacional fictício (catálogos, habilidade,
 disponibilidade, reserva e manutenção) pode ser adicionado de forma idempotente:

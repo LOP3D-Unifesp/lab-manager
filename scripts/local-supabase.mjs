@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { bootstrapAdmin, isLoopbackUrl } from "./bootstrap-lib.mjs";
 import { seedDemo } from "./seed-demo-lib.mjs";
+import { seedLocalTestData } from "./seed-local-test-data.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const command = process.argv[2];
@@ -56,7 +57,7 @@ function configureFrontend(environment) {
 }
 
 async function bootstrapLocal(environment) {
-  await bootstrapAdmin({
+  const coordinator = await bootstrapAdmin({
     url: environment.url,
     serviceKey: environment.serviceKey,
     email: "admin@lab.local",
@@ -73,6 +74,7 @@ async function bootstrapLocal(environment) {
   if (error) throw error;
   console.log("Coordenador local criado: admin@lab.local / LabManager123!");
   console.log("Limpeza horária de convites configurada no Supabase local.");
+  return coordinator.id;
 }
 
 async function main() {
@@ -93,7 +95,10 @@ async function main() {
   const environment = statusEnvironment();
   configureFrontend(environment);
 
-  if (command === "setup" || command === "reset") await bootstrapLocal(environment);
+  if (command === "setup" || command === "reset") {
+    const coordinatorId = await bootstrapLocal(environment);
+    if (command === "reset") await seedLocalTestData(environment, coordinatorId);
+  }
   if (command === "seed-demo") await seedDemo(environment);
 }
 
