@@ -36,7 +36,6 @@ export const projetos = {
   "suggest.errInvalid": { pt: "Confira o nome e as datas da sugestão.", en: "Check the suggestion name and dates.", es: "Revisa el nombre y las fechas de la sugerencia." },
   "suggest.errNotPending": { pt: "Essa sugestão já foi tratada.", en: "This suggestion was already handled.", es: "Esta sugerencia ya fue atendida." },
   "suggest.errFallback": { pt: "Não foi possível concluir. Tente de novo.", en: "Could not complete. Try again.", es: "No se pudo completar. Inténtalo de nuevo." },
-  "suggest.pendingOnFeedback": { pt: "Sugestões de projeto e habilidade pendentes: {projects} em Projetos, {skills} em Habilidades.", en: "Pending project and skill suggestions: {projects} in Projects, {skills} in Skills.", es: "Sugerencias de proyecto y habilidad pendientes: {projects} en Proyectos, {skills} en Habilidades." },
   "suggest.mineProjects": { pt: "Minhas sugestões de projeto", en: "My project suggestions", es: "Mis sugerencias de proyecto" },
   "suggest.mineSkills": { pt: "Minhas sugestões de habilidade", en: "My skill suggestions", es: "Mis sugerencias de habilidad" },
   "suggest.status.pending": { pt: "Aguardando revisão", en: "Waiting for review", es: "Esperando revisión" },

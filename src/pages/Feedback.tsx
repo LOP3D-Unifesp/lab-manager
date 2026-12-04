@@ -25,7 +25,7 @@ import {
   type FeedbackReport,
   type FeedbackStatus,
 } from "../lib/feedback";
-import { approveFeedbackToTask, getFeedbackPhotoUrls, listFeedback, listPendingCatalogSuggestions, updateFeedback } from "../lib/supabaseRepository";
+import { approveFeedbackToTask, getFeedbackPhotoUrls, listFeedback, updateFeedback } from "../lib/supabaseRepository";
 
 const selectClassName =
   "min-h-11 min-w-0 rounded-lg border border-border bg-surface px-4 text-base outline-none transition focus:border-primary";
@@ -160,19 +160,6 @@ export function Feedback() {
   const [erro, setErro] = useState("");
   const [filtros, setFiltros] = useState<FeedbackFilters>({ kind: "all", status: "pending", search: "" });
   const ultimaConsulta = useRef(0);
-  const [pendentesCatalogo, setPendentesCatalogo] = useState<{ projects: number; skills: number }>({ projects: 0, skills: 0 });
-
-  useEffect(() => {
-    let ativo = true;
-    listPendingCatalogSuggestions()
-      .then((itens) => {
-        if (ativo) setPendentesCatalogo({ projects: itens.filter((i) => i.kind === "project").length, skills: itens.filter((i) => i.kind === "skill").length });
-      })
-      .catch(() => undefined);
-    return () => {
-      ativo = false;
-    };
-  }, []);
 
   const carregar = useCallback(async () => {
     const consulta = ++ultimaConsulta.current;
@@ -219,15 +206,6 @@ export function Feedback() {
         title={t("feedback.title")}
         description={t("feedback.subtitle")}
       />
-
-      {pendentesCatalogo.projects + pendentesCatalogo.skills > 0 ? (
-        <p className="mb-5 rounded-lg border border-warning bg-warning-soft p-3 text-base text-text">
-          {t("suggest.pendingOnFeedback", { projects: pendentesCatalogo.projects, skills: pendentesCatalogo.skills })}{" "}
-          <Link className="font-semibold text-primary hover:text-primary-dark" to="/projetos?vista=lista">{t("nav.desktop./projetos")}</Link>
-          {" · "}
-          <Link className="font-semibold text-primary hover:text-primary-dark" to="/habilidades">{t("nav.desktop./habilidades")}</Link>
-        </p>
-      ) : null}
 
       <div className="mb-5 grid gap-3 sm:grid-cols-[minmax(0,1fr)_180px_200px]">
         <input
