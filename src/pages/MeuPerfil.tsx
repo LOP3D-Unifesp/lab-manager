@@ -26,6 +26,7 @@ import {
   type PeriodoId,
   type WorkMode,
 } from "../lib/domain";
+import { usePasteImages } from "../lib/clipboardImages";
 import { useLabSchedule } from "../lib/labSchedule";
 import {
   listAvailability,
@@ -287,7 +288,12 @@ export function MeuPerfil() {
   async function handleAvatarChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
-    if (!file) {
+    if (file) await startAvatarUpload(file);
+  }
+
+  async function startAvatarUpload(file: File) {
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      setAvatarError(t("profile.errPhoto"));
       return;
     }
 
@@ -304,6 +310,8 @@ export function MeuPerfil() {
       setAvatarUploading(false);
     }
   }
+
+  usePasteImages((files) => void startAvatarUpload(files[0]), !avatarUploading);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

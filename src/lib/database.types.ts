@@ -89,14 +89,14 @@ isOneToOne: false
                   ]
                 },"equipment": {
                   Row: {
-                    "asset_tag": string | null,"created_at": string,"id": string,"location": string | null,"model": string | null,"name": string,"notes": string | null,"status": Database["public"]['Enums']["equipment_status"],"type_id": string,"updated_at": string
+                    "asset_tag": string | null,"created_at": string,"id": string,"location": string | null,"model": string | null,"name": string,"notes": string | null,"photo_url": string | null,"status": Database["public"]['Enums']["equipment_status"],"type_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "asset_tag"?: string | null,"created_at"?: string,"id"?: string,"location"?: string | null,"model"?: string | null,"name": string,"notes"?: string | null,"status"?: Database["public"]['Enums']["equipment_status"],"type_id": string,"updated_at"?: string
+                    "asset_tag"?: string | null,"created_at"?: string,"id"?: string,"location"?: string | null,"model"?: string | null,"name": string,"notes"?: string | null,"photo_url"?: string | null,"status"?: Database["public"]['Enums']["equipment_status"],"type_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "asset_tag"?: string | null,"created_at"?: string,"id"?: string,"location"?: string | null,"model"?: string | null,"name"?: string,"notes"?: string | null,"status"?: Database["public"]['Enums']["equipment_status"],"type_id"?: string,"updated_at"?: string
+                    "asset_tag"?: string | null,"created_at"?: string,"id"?: string,"location"?: string | null,"model"?: string | null,"name"?: string,"notes"?: string | null,"photo_url"?: string | null,"status"?: Database["public"]['Enums']["equipment_status"],"type_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {

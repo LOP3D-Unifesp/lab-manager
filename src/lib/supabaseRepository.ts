@@ -379,7 +379,7 @@ export async function uploadMyAvatar(file: File) {
     throw new Error(t("auth.errNotAuthenticated"));
   }
 
-  const extension = file.name.split(".").pop()?.toLowerCase() || "png";
+  const extension = ({ "image/jpeg": "jpg", "image/webp": "webp" } as Record<string, string>)[file.type] ?? "png";
   const path = `${userId}/avatar.${extension}`;
 
   const { error: uploadError } = await client()
@@ -697,7 +697,7 @@ export async function deleteAvailabilitySlot(slotId: string) {
 }
 
 const equipmentSelect =
-  "id, name, model, location, status, notes, type_id, asset_tag, created_at, updated_at, type:equipment_types(id, name, name_en, name_es, uses_material, is_active)";
+  "id, name, model, location, status, notes, type_id, asset_tag, photo_url, created_at, updated_at, type:equipment_types(id, name, name_en, name_es, uses_material, is_active)";
 
 export async function listEquipment() {
   const { data, error } = await client().from("equipment").select(equipmentSelect).order("name");
@@ -725,6 +725,29 @@ export async function updateEquipment(id: string, params: EquipmentInput) {
   const { data, error } = await client().from("equipment").update(params).eq("id", id).select(equipmentSelect).single();
   throwIfError(error);
   return data as unknown as Equipment;
+}
+
+// Foto do card: sobe a imagem (já reduzida) na pasta do equipamento, aponta `equipment.photo_url` para ela e apaga a anterior.
+// Sem `blob`, só remove a foto atual.
+export async function setEquipmentPhoto(equipmentId: string, blob: Blob | null, previousUrl: string | null) {
+  const bucket = client().storage.from("equipment-photos");
+  let url: string | null = null;
+  let path: string | null = null;
+  if (blob) {
+    path = `${equipmentId}/${crypto.randomUUID()}.jpg`;
+    const { error: uploadError } = await bucket.upload(path, blob, { contentType: "image/jpeg" });
+    throwIfError(uploadError);
+    url = bucket.getPublicUrl(path).data.publicUrl;
+  }
+  const { error } = await client().from("equipment").update({ photo_url: url }).eq("id", equipmentId);
+  if (error) {
+    if (path) await bucket.remove([path]);
+    throwIfError(error);
+  }
+  const marker = "/equipment-photos/";
+  const oldPath = previousUrl && previousUrl.includes(marker) ? decodeURIComponent(previousUrl.split(marker)[1].split("?")[0]) : null;
+  if (oldPath) await bucket.remove([oldPath]);
+  return url;
 }
 
 export async function listEquipmentTypes() {

@@ -2,6 +2,7 @@ import { Camera, ImagePlus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { useT } from "../../i18n";
+import { usePasteImages } from "../../lib/clipboardImages";
 import { isAcceptedPhoto, MAX_PHOTOS } from "../../lib/imageResize";
 import { WebcamCapture } from "../equipamentos/WebcamCapture";
 import { Button } from "./Button";
@@ -40,6 +41,8 @@ export function PhotoAttachments({ onChange, onError, photos }: PhotoAttachments
     onError(accepted.length < list.length ? t("report.imagesOnly") : "");
     onChange([...photos, ...accepted.map((file) => ({ file, preview: URL.createObjectURL(file) }))].slice(0, MAX_PHOTOS));
   }
+
+  usePasteImages(addPhotos, photos.length < MAX_PHOTOS && !webcamOpen);
 
   function removePhoto(index: number) {
     URL.revokeObjectURL(photos[index].preview);
