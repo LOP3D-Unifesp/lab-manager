@@ -1,5 +1,5 @@
 import { Sparkles } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useT } from "../../i18n";
 import { useAuth } from "../../lib/auth";
@@ -11,13 +11,13 @@ import { Modal } from "../ui/Modal";
 export function WhatsNewModal() {
   const t = useT();
   const { profile } = useAuth();
-  const [pendentes] = useState(() => {
-    const visto = lerNovidadeVista();
-    const mais = NOVIDADES[0]?.id;
-    if (visto === null && mais) gravarNovidadeVista(mais);
-    return novidadesNaoVistas(NOVIDADES, visto, profile?.created_at);
-  });
+  const [pendentes] = useState(() => novidadesNaoVistas(NOVIDADES, lerNovidadeVista(), profile?.created_at));
   const [aberto, setAberto] = useState(pendentes.length > 0);
+
+  // Sem nada a mostrar (conta nova), marca o que já existe como visto para só avisar das próximas.
+  useEffect(() => {
+    if (pendentes.length === 0 && NOVIDADES[0] && lerNovidadeVista() === null) gravarNovidadeVista(NOVIDADES[0].id);
+  }, [pendentes.length]);
 
   if (!aberto) return null;
 
