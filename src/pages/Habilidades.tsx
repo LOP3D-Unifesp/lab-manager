@@ -22,6 +22,7 @@ import {
   listSkills,
   resolveCatalogSuggestion,
   toggleMySkill,
+  translateName,
   updateSkill,
 } from "../lib/supabaseRepository";
 
@@ -185,19 +186,27 @@ export function Habilidades() {
         fecharGerenciamento();
         return;
       }
+      // Traduções em branco são preenchidas sozinhas (inglês e espanhol); o que a pessoa digitar prevalece.
+      let nameEn = skillForm.name_en.trim();
+      let nameEs = skillForm.name_es.trim();
+      if (!nameEn || !nameEs) {
+        const translated = await translateName(name);
+        nameEn = nameEn || translated.en || "";
+        nameEs = nameEs || translated.es || "";
+      }
       if (skillEmEdicao) {
         await updateSkill(skillEmEdicao.id, {
           name,
-          name_en: skillForm.name_en.trim() || null,
-          name_es: skillForm.name_es.trim() || null,
+          name_en: nameEn || null,
+          name_es: nameEs || null,
           description: skillForm.description.trim() || null,
           isActive: skillForm.isActive,
         });
       } else {
         const criada = await createSkill({
           name,
-          name_en: skillForm.name_en.trim() || null,
-          name_es: skillForm.name_es.trim() || null,
+          name_en: nameEn || null,
+          name_es: nameEs || null,
           description: skillForm.description.trim() || null,
         });
         if (sugestaoEmRevisao) {
@@ -418,7 +427,9 @@ export function Habilidades() {
                 />
               </label>
               {sugerindo ? null : (
-                <>
+                <details className="rounded-lg border border-border bg-background px-4 py-3">
+                  <summary className="cursor-pointer font-semibold text-text">{t("skills.translationsAuto")}</summary>
+                  <div className="mt-3 grid gap-4">
               <label className="grid gap-2 font-semibold text-text">
                 {t("translations.en")}
                 <input
@@ -435,7 +446,8 @@ export function Habilidades() {
                   onChange={(event) => setSkillForm((current) => ({ ...current, name_es: event.target.value }))}
                 />
               </label>
-                </>
+                                  </div>
+                </details>
               )}
               <label className="grid gap-2 font-semibold text-text">
                 {t("skills.description")}

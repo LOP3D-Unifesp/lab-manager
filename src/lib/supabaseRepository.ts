@@ -2247,3 +2247,16 @@ export async function listMyCatalogSuggestions(profileId: string, kind: CatalogS
   throwIfError(error);
   return (data ?? []) as MyCatalogSuggestion[];
 }
+
+// Traduz o nome (português) para inglês e espanhol pela função translate-name. É um favor: se falhar ou não
+// estiver configurada, devolve vazio e o nome em português continua valendo.
+export async function translateName(text: string): Promise<{ en: string | null; es: string | null }> {
+  try {
+    const { data, error } = await client().functions.invoke("translate-name", { body: { text } });
+    if (error || !data) return { en: null, es: null };
+    const result = data as { en?: unknown; es?: unknown };
+    return { en: typeof result.en === "string" ? result.en : null, es: typeof result.es === "string" ? result.es : null };
+  } catch {
+    return { en: null, es: null };
+  }
+}

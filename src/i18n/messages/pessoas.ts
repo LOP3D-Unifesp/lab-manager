@@ -50,6 +50,7 @@ export const pessoas = {
   "researchers.errDirectDeactivate": { pt: "Inativação direta desativada. Use a administração de usuários.", en: "Direct deactivation is disabled. Use user administration.", es: "Inactivación directa desactivada. Usa la administración de usuarios." },
   "skills.title": { pt: "Habilidades", en: "Skills", es: "Habilidades" },
   "skills.subtitle": { pt: "Habilidades técnicas do laboratório e quem tem cada uma.", en: "Technical skills of the lab and who has each one.", es: "Habilidades técnicas del laboratorio y quién tiene cada una." },
+  "skills.translationsAuto": { pt: "Traduções (inglês e espanhol, preenchidas automaticamente)", en: "Translations (English and Spanish, filled in automatically)", es: "Traducciones (inglés y español, completadas automáticamente)" },
   "skills.new": { pt: "Nova habilidade", en: "New skill", es: "Nueva habilidad" },
   "skills.edit": { pt: "Editar habilidade", en: "Edit skill", es: "Editar habilidad" },
   "skills.peopleCount_one": { pt: "{count} pessoa", en: "{count} person", es: "{count} persona" },
