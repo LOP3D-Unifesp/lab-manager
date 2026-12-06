@@ -128,10 +128,11 @@ describe("regras de data e duracao", () => {
     expect(criarDataLocalSegura("2028-02-29", "24:00")).toBeNull();
   });
 
-  it("limita duracoes a incrementos de 30 minutos entre 30 minutos e 24 horas", () => {
+  it("limita duracoes a incrementos de 15 minutos entre 15 minutos e 24 horas", () => {
     expect(calcularDuracaoMinutos("0.5")).toBe(30);
     expect(calcularDuracaoMinutos("24")).toBe(1440);
-    expect(calcularDuracaoMinutos("0.25")).toBeNull();
+    expect(calcularDuracaoMinutos("0.25")).toBe(15);
+    expect(calcularDuracaoMinutos("0.1")).toBeNull();
     expect(calcularDuracaoMinutos("24.5")).toBeNull();
     expect(calcularDuracaoMinutos("invalido")).toBeNull();
   });

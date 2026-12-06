@@ -952,7 +952,7 @@ export async function listBookings() {
     .from("equipment_bookings")
     .select(`
       id, equipment_id, profile_id, material_id, spool_id, consumed_amount, project_id, project_name, starts_at, ends_at,
-      estimated_duration_minutes, status, notes, cancelled_at, cancelled_by,
+      estimated_duration_minutes, duration_adjustment_minutes, updated_at, status, notes, cancelled_at, cancelled_by,
       rejected_reason, rejected_at, rejected_by, approved_at, approved_by, failure_reason, failure_notes, retry_of,
       print_minutes, setup_minutes, buffer_minutes, cooldown_minutes, pickup_location,
       release_kind, released_by, released_at, result_confirmed_at, expected_free_at, cancel_reason,
@@ -1079,6 +1079,17 @@ export async function reportBookingFailure(bookingId: string, reason: FailureRea
 
 export async function extendBooking(bookingId: string, extraMinutes: number) {
   const { error } = await client().rpc("extend_booking", { p_booking_id: bookingId, p_extra_minutes: extraMinutes });
+  throwIfError(error);
+}
+
+export async function moveBookingOnTimeline(bookingId: string, equipmentId: string, startsAt: string, durationMinutes: number, expectedUpdatedAt: string) {
+  const { error } = await client().rpc("move_booking_on_timeline", {
+    p_booking_id: bookingId,
+    p_equipment_id: equipmentId,
+    p_starts_at: startsAt,
+    p_duration_minutes: durationMinutes,
+    p_expected_updated_at: expectedUpdatedAt,
+  });
   throwIfError(error);
 }
 
