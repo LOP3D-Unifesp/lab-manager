@@ -1,4 +1,4 @@
-import { Lightbulb, LogOut, MessageSquare, Sparkles, User } from "lucide-react";
+import { Lightbulb, LogOut, Sparkles, User } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -100,14 +100,6 @@ export function MobileAccountMenu() {
             >
               <User className="h-4 w-4 text-primary" aria-hidden="true" />
               {t("account.profile")}
-            </Link>
-            <Link
-              to="/meus-envios"
-              onClick={() => setIsOpen(false)}
-              className="flex min-h-11 items-center gap-3 rounded-md px-3 text-base font-semibold text-text transition hover:bg-background hover:text-primary"
-            >
-              <MessageSquare className="h-4 w-4 text-primary" aria-hidden="true" />
-              {t("myFeedback.title")}
             </Link>
             <Link
               to="/novidades"

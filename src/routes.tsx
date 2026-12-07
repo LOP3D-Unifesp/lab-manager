@@ -11,9 +11,8 @@ import { App } from "./App";
 import { Administracao } from "./pages/Administracao";
 import { AgendaLaboratorio } from "./pages/AgendaLaboratorio";
 import { Dashboard } from "./pages/Dashboard";
-import { Feedback } from "./pages/Feedback";
+import { MeusEnviosPagina, Sugestoes } from "./pages/Sugestoes";
 import { Notificacoes } from "./pages/Notificacoes";
-import { MeusEnvios } from "./pages/MeusEnvios";
 import { Novidades } from "./pages/Novidades";
 import { Equipamentos } from "./pages/Equipamentos";
 import { Habilidades } from "./pages/Habilidades";
@@ -106,7 +105,7 @@ function ProtectedApp() {
   }
 
   const soCoordenacao = location.pathname.startsWith("/administracao") || location.pathname.startsWith("/reservas/historico");
-  const gestao = location.pathname.startsWith("/usuarios") || location.pathname.startsWith("/feedback");
+  const gestao = location.pathname.startsWith("/usuarios");
   if ((soCoordenacao && profile.role !== "coordinator") || (gestao && !canManage(profile))) {
     return <Navigate to="/" replace />;
   }
@@ -143,10 +142,10 @@ export const router = createBrowserRouter([
           { path: "habilidades", element: <Habilidades /> },
           { path: "agenda", element: <AgendaLaboratorio /> },
           { path: "equipamentos", element: <Equipamentos /> },
-          { path: "feedback", element: <Feedback /> },
+          { path: "feedback", element: <Sugestoes /> },
           { path: "notificacoes", element: <Notificacoes /> },
           { path: "novidades", element: <Novidades /> },
-          { path: "meus-envios", element: <MeusEnvios /> },
+          { path: "meus-envios", element: <MeusEnviosPagina /> },
           { path: "inventario", element: <Inventario /> },
           { path: "compras", element: <Compras /> },
           { path: "impressoras", element: <Navigate to="/equipamentos" replace /> },
