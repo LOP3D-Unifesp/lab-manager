@@ -187,6 +187,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"equipment_dedications": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"ends_on": string,"equipment_id": string,"id": string,"project_id": string,"project_name": string,"starts_on": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"ends_on": string,"equipment_id": string,"id"?: string,"project_id": string,"project_name"?: string,"starts_on": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"ends_on"?: string,"equipment_id"?: string,"id"?: string,"project_id"?: string,"project_name"?: string,"starts_on"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "equipment_dedications_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "equipment_dedications_equipment_id_fkey"
+      columns: ["equipment_id"]
+isOneToOne: false
+      referencedRelation: "equipment"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "equipment_dedications_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"equipment_maintenance": {
                   Row: {
                     "created_at": string,"ended_at": string | null,"ended_by": string | null,"equipment_id": string,"expected_return_on": string | null,"id": string,"notes": string | null,"reason": string,"resolution_notes": string | null,"started_at": string,"started_by": string | null,"updated_at": string
@@ -595,14 +627,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "academic_affiliation": Database["public"]['Enums']["academic_affiliation"] | null,"auth_user_id": string | null,"avatar_url": string | null,"bio": string | null,"created_at": string,"email": string,"full_name": string,"id": string,"is_active": boolean,"is_maintainer": boolean,"lattes_url": string | null,"nationality_country_code": string | null,"phone": string | null,"requires_booking_approval": boolean,"role": Database["public"]['Enums']["user_role"],"updated_at": string,"weekly_workload_hours": number | null
+                    "academic_affiliation": Database["public"]['Enums']["academic_affiliation"] | null,"auth_user_id": string | null,"avatar_url": string | null,"bio": string | null,"created_at": string,"email": string,"full_name": string,"id": string,"is_active": boolean,"is_maintainer": boolean,"is_manager": boolean,"lattes_url": string | null,"nationality_country_code": string | null,"phone": string | null,"requires_booking_approval": boolean,"role": Database["public"]['Enums']["user_role"],"updated_at": string,"weekly_workload_hours": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "academic_affiliation"?: Database["public"]['Enums']["academic_affiliation"] | null,"auth_user_id"?: string | null,"avatar_url"?: string | null,"bio"?: string | null,"created_at"?: string,"email": string,"full_name": string,"id": string,"is_active"?: boolean,"is_maintainer"?: boolean,"lattes_url"?: string | null,"nationality_country_code"?: string | null,"phone"?: string | null,"requires_booking_approval"?: boolean,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string,"weekly_workload_hours"?: number | null
+                    "academic_affiliation"?: Database["public"]['Enums']["academic_affiliation"] | null,"auth_user_id"?: string | null,"avatar_url"?: string | null,"bio"?: string | null,"created_at"?: string,"email": string,"full_name": string,"id": string,"is_active"?: boolean,"is_maintainer"?: boolean,"is_manager"?: boolean,"lattes_url"?: string | null,"nationality_country_code"?: string | null,"phone"?: string | null,"requires_booking_approval"?: boolean,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string,"weekly_workload_hours"?: number | null
                   }
                   Update: {
-                    "academic_affiliation"?: Database["public"]['Enums']["academic_affiliation"] | null,"auth_user_id"?: string | null,"avatar_url"?: string | null,"bio"?: string | null,"created_at"?: string,"email"?: string,"full_name"?: string,"id"?: string,"is_active"?: boolean,"is_maintainer"?: boolean,"lattes_url"?: string | null,"nationality_country_code"?: string | null,"phone"?: string | null,"requires_booking_approval"?: boolean,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string,"weekly_workload_hours"?: number | null
+                    "academic_affiliation"?: Database["public"]['Enums']["academic_affiliation"] | null,"auth_user_id"?: string | null,"avatar_url"?: string | null,"bio"?: string | null,"created_at"?: string,"email"?: string,"full_name"?: string,"id"?: string,"is_active"?: boolean,"is_maintainer"?: boolean,"is_manager"?: boolean,"lattes_url"?: string | null,"nationality_country_code"?: string | null,"phone"?: string | null,"requires_booking_approval"?: boolean,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string,"weekly_workload_hours"?: number | null
                   }
                   Relationships: [
                     
@@ -1206,6 +1238,7 @@ isOneToOne: false
 "id": string,
 "is_active": boolean,
 "is_maintainer": boolean,
+"is_manager": boolean,
 "lattes_url": string | null,
 "nationality_country_code": string | null,
 "phone": string | null,
@@ -1861,6 +1894,7 @@ isOneToOne: false
 "id": string,
 "is_active": boolean,
 "is_maintainer": boolean,
+"is_manager": boolean,
 "lattes_url": string | null,
 "nationality_country_code": string | null,
 "phone": string | null,
@@ -2099,6 +2133,7 @@ isOneToOne: false
 "id": string,
 "is_active": boolean,
 "is_maintainer": boolean,
+"is_manager": boolean,
 "lattes_url": string | null,
 "nationality_country_code": string | null,
 "phone": string | null,

@@ -2,6 +2,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useSta
 
 import { getLocale, useT } from "../../i18n";
 import { useCurrentProfile } from "../../lib/currentUser";
+import { canManage } from "../../lib/domain";
 import type { PublicProfile } from "../../lib/domain";
 import { getTaskErrorMessage, type ProjectMember } from "../../lib/projects";
 import { supabase } from "../../lib/supabaseClient";
@@ -168,7 +169,7 @@ export const TaskComments = forwardRef<TaskCommentsHandle, TaskCommentsProps>(fu
 
   function renderComment(comment: TaskComment, rootId: string, isReply: boolean) {
     const mine = comment.author_id === currentProfile?.id;
-    const canDelete = mine || currentProfile?.role === "coordinator";
+    const canDelete = mine || canManage(currentProfile);
     const isEditing = editing?.id === comment.id;
     return (
       <div className="flex items-start gap-3">

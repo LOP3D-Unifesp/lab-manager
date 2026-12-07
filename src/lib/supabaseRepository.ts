@@ -1,3 +1,4 @@
+import type { EquipmentDedication } from "./dedications";
 import type { TimeEntry, TimeReportRow } from "./taskTime";
 import type { TaskComment } from "./taskComments";
 import type { TaskAttachment, TaskBookingSummary, TaskPurchaseSummary } from "./taskAttachments";
@@ -6,7 +7,7 @@ import { supabase } from "./supabaseClient";
 import type { BookingFileInfo } from "./gcode3mf";
 import type { MyTimerEntry } from "./timerCheck";
 import type { AppNotification, NotificationGroup } from "./notifications";
-import type { FeedbackKind, FeedbackReport, FeedbackStatus } from "./feedback";
+import type { FeedbackKind, FeedbackReport, MyFeedback, FeedbackStatus } from "./feedback";
 import type { MaintenanceRequest, MaintenanceRequestStatus, MaintenanceUrgency } from "./maintenanceRequests";
 import type { MaintenancePurchase, PurchaseRequest, PurchaseStatus, PurchaseUrgency } from "./purchases";
 import type {
@@ -100,6 +101,7 @@ export const publicProfileSelect = [
   "is_active",
   "requires_booking_approval",
   "is_maintainer",
+  "is_manager",
   "avatar_url",
   "created_at",
   "updated_at",
@@ -572,6 +574,18 @@ export async function updateRequiresBookingApproval(profileId: string, value: bo
   return mapPublicProfile(data as unknown as Omit<PublicProfile, "first_name" | "last_name">);
 }
 
+export async function updateIsManager(profileId: string, value: boolean) {
+  const { data, error } = await client()
+    .from("profiles")
+    .update({ is_manager: value })
+    .eq("id", profileId)
+    .select(publicProfileSelect)
+    .single();
+
+  throwIfError(error);
+  return mapPublicProfile(data as unknown as Omit<PublicProfile, "first_name" | "last_name">);
+}
+
 export async function updateIsMaintainer(profileId: string, value: boolean) {
   const { data, error } = await client()
     .from("profiles")
@@ -961,7 +975,7 @@ export async function listBookings() {
       approved_by_profile:profiles!equipment_bookings_approved_by_fkey(full_name),
       rejected_by_profile:profiles!equipment_bookings_rejected_by_fkey(full_name),
       cancelled_by_profile:profiles!equipment_bookings_cancelled_by_fkey(full_name),
-      profile:profiles!equipment_bookings_profile_id_fkey(id, full_name, email, role, academic_affiliation, funding_grants:profile_funding_grants(agency, agency_other, grant_name, weekly_hours, monthly_value, project_id, start_date, end_date, process_number), weekly_workload_hours, lattes_url, nationality_country_code, phone, bio, is_active, requires_booking_approval, is_maintainer, avatar_url, created_at, updated_at)
+      profile:profiles!equipment_bookings_profile_id_fkey(id, full_name, email, role, academic_affiliation, funding_grants:profile_funding_grants(agency, agency_other, grant_name, weekly_hours, monthly_value, project_id, start_date, end_date, process_number), weekly_workload_hours, lattes_url, nationality_country_code, phone, bio, is_active, requires_booking_approval, is_maintainer, is_manager, avatar_url, created_at, updated_at)
     `)
     .order("starts_at");
   throwIfError(error);
@@ -969,6 +983,27 @@ export async function listBookings() {
   return ((data ?? []) as unknown as Array<Record<string, unknown> & { profile?: Omit<PublicProfile, "first_name" | "last_name"> | null }>).map(
     (booking) => ({ ...booking, profile: booking.profile ? mapPublicProfile(booking.profile) : null }),
   ) as unknown as EquipmentBooking[];
+}
+
+export async function listDedications() {
+  const { data, error } = await client()
+    .from("equipment_dedications")
+    .select("id, equipment_id, project_id, project_name, starts_on, ends_on")
+    .order("starts_on");
+  throwIfError(error);
+  return (data ?? []) as EquipmentDedication[];
+}
+
+export async function saveDedication(params: { id: string | null; equipmentId: string; projectId: string; startsOn: string; endsOn: string }) {
+  const row = { equipment_id: params.equipmentId, project_id: params.projectId, starts_on: params.startsOn, ends_on: params.endsOn };
+  const table = client().from("equipment_dedications");
+  const { error } = params.id ? await table.update(row).eq("id", params.id) : await table.insert(row);
+  throwIfError(error);
+}
+
+export async function deleteDedication(id: string) {
+  const { error } = await client().from("equipment_dedications").delete().eq("id", id);
+  throwIfError(error);
 }
 
 export async function listMaintenanceBlocks() {
@@ -1808,6 +1843,17 @@ export async function listFeedback() {
     author_name: author?.full_name ?? null,
     author_email: author?.email ?? null,
   })) as FeedbackReport[];
+}
+
+// O que a própria pessoa enviou (quem trata as sugestões também enxerga as dos outros, daí o filtro).
+export async function listMyFeedback(profileId: string) {
+  const { data, error } = await client()
+    .from("feedback_reports")
+    .select("id, kind, message, status, task_id, coordinator_note, created_at")
+    .eq("created_by", profileId)
+    .order("created_at", { ascending: false });
+  throwIfError(error);
+  return (data ?? []) as MyFeedback[];
 }
 
 export async function updateFeedback(id: string, params: { status: FeedbackStatus; coordinator_note: string | null }) {

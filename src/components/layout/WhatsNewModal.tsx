@@ -1,9 +1,9 @@
-import { Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { useT } from "../../i18n";
 import { useAuth } from "../../lib/auth";
 import { NOVIDADES, gravarNovidadeVista, lerNovidadeVista, novidadesNaoVistas } from "../../lib/novidades";
+import { NovidadesLista } from "../novidades/NovidadesLista";
 import { Button } from "../ui/Button";
 import { Modal } from "../ui/Modal";
 
@@ -28,21 +28,12 @@ export function WhatsNewModal() {
 
   return (
     <Modal title={t("whatsNew.title")} description={t("whatsNew.subtitle")} onClose={fechar} trackInputs={false}>
-      <ul className="grid gap-4">
-        {pendentes.flatMap((novidade) => novidade.itens).map((item) => (
-          <li key={item.titulo} className="flex gap-3">
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-dark">
-              <Sparkles className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <p className="text-lg font-bold leading-snug text-text">{t(item.titulo)}</p>
-              <p className="text-base leading-7 text-muted">{t(item.texto)}</p>
-            </div>
-          </li>
-        ))}
-      </ul>
-      <div className="mt-6 flex justify-end">
-        <Button onClick={fechar}>{t("whatsNew.ok")}</Button>
+      {/* Só a lista rola, para o botão ficar sempre à vista no celular (dvh desconta as barras do navegador). */}
+      <div className="max-h-[55dvh] overflow-y-auto overscroll-contain">
+        <NovidadesLista novidades={pendentes} />
+      </div>
+      <div className="mt-4 flex border-t border-border pt-4 sm:justify-end">
+        <Button className="w-full sm:w-auto" onClick={fechar}>{t("whatsNew.ok")}</Button>
       </div>
     </Modal>
   );

@@ -4,7 +4,7 @@ import {
   invitationErrorStatus,
   invitationExpiresAt,
   jsonResponse,
-  requireCoordinator,
+  requireInviter,
   requireInstalledLab,
   sendAuthInvitation,
 } from "../_shared/invitations.ts";
@@ -16,7 +16,7 @@ Deno.serve(async (request) => {
   const clients = getFunctionClients(request);
   if ("error" in clients) return clients.error;
 
-  const authorization = await requireCoordinator(
+  const authorization = await requireInviter(
     clients.accessToken,
     clients.authClient,
     clients.adminClient,
@@ -38,6 +38,9 @@ Deno.serve(async (request) => {
   }
   if (role !== "researcher" && role !== "coordinator") {
     return jsonResponse({ error: "invalid_role" }, 400);
+  }
+  if (role === "coordinator" && !authorization.isCoordinator) {
+    return jsonResponse({ error: "coordinator_required" }, 403);
   }
 
   const lab = await requireInstalledLab(clients.adminClient);

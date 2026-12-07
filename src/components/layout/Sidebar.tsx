@@ -12,16 +12,16 @@ import { AuthUserMenu } from "./AuthUserMenu";
 import { getVersaoDoApp } from "../../lib/novidades";
 import { EnvironmentBadge } from "./EnvironmentBadge";
 
-function canShowDesktopItem(item: NavigationItem, role?: string) {
+function canShowDesktopItem(item: NavigationItem, role?: string, isManager?: boolean) {
   return (
     item.desktopSection !== "account" &&
-    (!item.desktopRole || item.desktopRole === role)
+    (!item.desktopRole || item.desktopRole === role || Boolean(item.allowManager && isManager))
   );
 }
 
-function getVisibleDesktopItems(role?: string) {
+function getVisibleDesktopItems(role?: string, isManager?: boolean) {
   return navigationItems
-    .filter((item) => canShowDesktopItem(item, role))
+    .filter((item) => canShowDesktopItem(item, role, isManager))
     .sort((a, b) => a.desktopOrder - b.desktopOrder);
 }
 
@@ -78,7 +78,7 @@ function SidebarNavItem({ badge, collapsed, item }: { badge?: number; collapsed:
 export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   const t = useT();
   const { labSettings, profile } = useAuth();
-  const visibleNavigationItems = getVisibleDesktopItems(profile?.role);
+  const visibleNavigationItems = getVisibleDesktopItems(profile?.role, profile?.is_manager);
   const attention = useAttention();
   const { items: notificacoes } = useNotifications();
   // Quem pede compras vê o selo quando há decisão nova sobre um pedido seu; o coordenador, os pedidos aguardando.
@@ -146,9 +146,9 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
               <p className="min-w-0 truncate text-sm font-semibold leading-5 text-muted">
                 {labSettings?.name ?? t("sidebar.fallbackSubtitle")}
               </p>
-              <span className="shrink-0 text-xs text-muted" title={t("app.versionHint")}>
+              <Link to="/novidades" className="shrink-0 text-xs text-muted hover:text-primary hover:underline" title={t("app.versionHint")}>
                 {getVersaoDoApp()}
-              </span>
+              </Link>
             </div>
           )}
         </div>

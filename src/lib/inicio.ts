@@ -41,6 +41,7 @@ export type DecisionItem = { key: DecisionKey; count: number; urgent: number; to
 
 type DecisionInput = {
   isCoordinator: boolean;
+  isManager?: boolean;
   canMaintain: boolean;
   pendingBookings: number;
   purchases: number;
@@ -65,7 +66,7 @@ export function getDecisionItems(input: DecisionInput): DecisionItem[] {
     items.push({ key: "requests", count: input.maintenanceRequests, urgent: input.urgentRequests, to: "/equipamentos?vista=chamados" });
   }
   items.push({ key: "joinRequests", count: input.joinRequests, urgent: 0, to: "/projetos?vista=lista" });
-  if (input.isCoordinator) {
+  if (input.isCoordinator || input.isManager) {
     items.push({ key: "feedback", count: input.feedback, urgent: 0, to: "/feedback" });
     items.push({ key: "projectSuggestions", count: input.projectSuggestions, urgent: 0, to: "/projetos?vista=lista" });
     items.push({ key: "skillSuggestions", count: input.skillSuggestions, urgent: 0, to: "/habilidades" });

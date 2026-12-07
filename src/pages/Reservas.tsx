@@ -1,3 +1,4 @@
+import { dedicationsOnDay, formatDay, type EquipmentDedication } from "../lib/dedications";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import {
   CalendarCheck,
@@ -56,6 +57,7 @@ import { countOpenRequests, type MaintenanceRequest } from "../lib/maintenanceRe
 import { isProjectOpen, type Project } from "../lib/projects";
 import { matchesPrinterModel, matchMaterialByType, toBookingFileInfo, type Project3mf } from "../lib/gcode3mf";
 import {
+  reservaExigeAprovacao,
   calcularDuracaoEmprestimo,
   calcularDuracaoMinutos,
   calcularTempoOcupado,
@@ -103,6 +105,7 @@ import {
   listMaintenanceRequests,
   listLabSchedulePeriods,
   listMaintenanceBlocks,
+  listDedications,
   listMaterials,
   listEquipmentMaterials,
   listEquipment,
@@ -230,6 +233,7 @@ export function Reservas() {
   const isCoordinator = currentProfile?.role === "coordinator";
   const [bookings, setBookings] = useState<EquipmentBooking[]>([]);
   const [maintenanceBlocks, setMaintenanceBlocks] = useState<MaintenanceBlock[]>([]);
+  const [dedications, setDedications] = useState<EquipmentDedication[]>([]);
   const [equipmentList, setEquipmentList] = useState<Equipment[]>([]);
   const [profiles, setProfiles] = useState<PublicProfile[]>([]);
   const [materials, setMaterials] = useState<Material[]>([]);
@@ -297,6 +301,7 @@ export function Reservas() {
     ]);
 
     setBookings(bookingsData);
+    setDedications(await listDedications());
     setMaintenanceBlocks(maintenanceData);
     setEquipmentList(equipmentData);
     setProfiles(profilesData);
@@ -959,8 +964,11 @@ export function Reservas() {
     horarioSelecionadoValido();
 
   const podeConduzir = (reserva: EquipmentBooking) => isCoordinator || currentProfile?.id === reserva.profile_id;
-  // Quem depende de aprovação para reservar também depende da coordenação para ocupar mais tempo.
-  const podeEstender = (reserva: EquipmentBooking) => isCoordinator || (podeConduzir(reserva) && !currentProfile?.requires_booking_approval);
+  // Se a reserva estendida (ao menos 30 min) pediria aprovação, só a coordenação estende.
+  const podeEstender = (reserva: EquipmentBooking) => {
+    const imprime = Boolean(equipmentList.find((item) => item.id === reserva.equipment_id)?.type?.uses_material);
+    return isCoordinator || (podeConduzir(reserva) && !reservaExigeAprovacao(currentProfile, imprime, reserva.estimated_duration_minutes + 30));
+  };
   const reservasRefeitas = new Set(bookings.filter((reserva) => reserva.retry_of && reservaApareceNaAgenda(reserva)).map((reserva) => reserva.retry_of!));
 
   const agora = new Date();
@@ -1053,6 +1061,14 @@ export function Reservas() {
         <p className="mb-5 rounded-lg border border-danger bg-danger-soft p-3 text-base font-semibold text-danger">
           {erro}
         </p>
+      ) : null}
+
+      {inicioDia && dedicationsOnDay(dedications, getDataNoFuso(inicioDia, timezone)).length > 0 ? (
+        <ul className="mb-4 grid gap-1 rounded-lg border border-border bg-surface p-3 text-sm font-semibold text-text">
+          {dedicationsOnDay(dedications, getDataNoFuso(inicioDia, timezone)).map((item) => (
+            <li key={item.id}>{getNomeImpressora(item.equipment_id)}: {t("dedication.badge", { project: item.project_name, from: formatDay(item.starts_on), to: formatDay(item.ends_on) })}</li>
+          ))}
+        </ul>
       ) : null}
 
       <BookingFiltersBar types={opcoesFiltroTipo} equipment={opcoesFiltroEquipamento} projects={opcoesFiltroProjeto} value={filtros} onChange={mudarFiltros} />
@@ -1547,6 +1563,9 @@ export function Reservas() {
                   {t("bookings.timeRange", { from: formatarDataHora(inicioSelecionado.toISOString(), timezone), to: formatarDataHora(fimSelecionado.toISOString(), timezone) })}
                   {horarioSelecionadoValido() ? "" : t("bookings.windowPast")}
                 </p>
+              ) : null}
+              {duracaoMinutos && reservaExigeAprovacao(currentProfile, modoImpressao, duracaoMinutos) ? (
+                <p className="text-sm font-semibold text-warning-dark">{t("bookings.needsApproval")}</p>
               ) : null}
 
               {modoImpressao ? (

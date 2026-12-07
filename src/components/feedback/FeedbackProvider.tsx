@@ -1,6 +1,6 @@
 import { t } from "../../i18n";
 import { FormEvent, ReactNode, createContext, useCallback, useContext, useMemo, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { CheckCircle2, Lightbulb } from "lucide-react";
 
 import {
@@ -65,6 +65,7 @@ function FeedbackModal({ onClose, pagePath }: { onClose: () => void; pagePath: s
           <CheckCircle2 className="h-10 w-10 text-success-dark" aria-hidden="true" />
           <p className="text-lg font-semibold text-text">{t("feedback.thanks")}</p>
           <p className="text-base text-muted">{t("feedback.thanksHint")}</p>
+          <Link className="font-semibold text-primary underline" to="/meus-envios" onClick={onClose}>{t("myFeedback.follow")}</Link>
           <Button onClick={onClose}>{t("common.close")}</Button>
         </div>
       </Modal>

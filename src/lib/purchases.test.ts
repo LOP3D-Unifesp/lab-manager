@@ -126,6 +126,20 @@ describe("ações permitidas", () => {
   });
 });
 
+describe("ações da gestão", () => {
+  const acoes = (status: "requested" | "approved" | "purchased" | "delivered") => getPurchaseActions(purchase({ status }), "gestao", false, true);
+
+  it("não decide pedidos", () => {
+    expect(acoes("requested")).toMatchObject({ approve: false, reject: false, edit: false, cancel: false, undo: null });
+    expect(acoes("approved")).toMatchObject({ cancel: false, purchase: true, undo: null });
+  });
+
+  it("registra a entrega e desfaz compra e entrega", () => {
+    expect(acoes("purchased")).toMatchObject({ deliver: true, undo: { status: "approved" } });
+    expect(acoes("delivered").undo?.status).toBe("purchased");
+  });
+});
+
 describe("voltar uma etapa", () => {
   it("o coordenador desfaz cada etapa, e o aviso só aparece quando algo é apagado", () => {
     expect(getPurchaseUndo("requested")).toBeNull();

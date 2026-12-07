@@ -97,6 +97,11 @@ describe("o que espera decisão", () => {
     expect(getDecisionItems({ ...base, projectSuggestions: 2, skillSuggestions: 1 })).toEqual([]);
   });
 
+  it("a gestão vê sugestões, mas não reservas nem compras para aprovar", () => {
+    const items = getDecisionItems({ ...base, isManager: true, pendingBookings: 2, purchases: 1, feedback: 3 });
+    expect(items.map((item) => item.key)).toEqual(["feedback"]);
+  });
+
   it("some quando não há nada pendente", () => {
     expect(getDecisionItems({ ...base, isCoordinator: true, canMaintain: true })).toEqual([]);
   });

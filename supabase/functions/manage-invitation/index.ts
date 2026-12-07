@@ -4,7 +4,7 @@ import {
   getFunctionClients,
   invitationExpiresAt,
   jsonResponse,
-  requireCoordinator,
+  requireInviter,
   requireInstalledLab,
   RESEND_COOLDOWN_MINUTES,
   sendAuthInvitation,
@@ -16,7 +16,7 @@ Deno.serve(async (request) => {
 
   const clients = getFunctionClients(request);
   if ("error" in clients) return clients.error;
-  const authorization = await requireCoordinator(
+  const authorization = await requireInviter(
     clients.accessToken,
     clients.authClient,
     clients.adminClient,
@@ -46,6 +46,9 @@ Deno.serve(async (request) => {
 
   if (loadError) return jsonResponse({ error: "invitation_load_failed" }, 500);
   if (!invitation) return jsonResponse({ error: "invitation_not_found" }, 404);
+  if (invitation.role !== "researcher" && !authorization.isCoordinator) {
+    return jsonResponse({ error: "coordinator_required" }, 403);
+  }
   if (invitation.status !== "pending" || !invitation.email) {
     return jsonResponse({ error: "invitation_not_pending" }, 409);
   }

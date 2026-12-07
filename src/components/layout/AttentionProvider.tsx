@@ -1,7 +1,7 @@
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
 
 import { useAuth } from "../../lib/auth";
-import { canMaintain } from "../../lib/domain";
+import { canManage, canMaintain } from "../../lib/domain";
 import { countPendingTasks, toLocalDate } from "../../lib/projects";
 import { countNewFeedback, countPendingCatalogSuggestions, countOpenMaintenanceRequests, countPendingBookings, countRequestedPurchases, listMyPendingTasks } from "../../lib/supabaseRepository";
 import { supabase } from "../../lib/supabaseClient";
@@ -62,7 +62,8 @@ export function AttentionProvider({ children }: { children: ReactNode }) {
   const { profile } = useAuth();
   const profileId = profile?.id ?? null;
   const wantsRequests = canMaintain(profile);
-  const wantsFeedback = profile?.role === "coordinator";
+  const wantsFeedback = canManage(profile);
+  const wantsSuggestions = canManage(profile);
   const wantsPurchases = profile?.role === "coordinator";
   const [counts, setCounts] = useState(emptyCounts);
 
@@ -81,7 +82,7 @@ export function AttentionProvider({ children }: { children: ReactNode }) {
         wantsFeedback ? countNewFeedback() : Promise.resolve(0),
         wantsPurchases ? countRequestedPurchases() : Promise.resolve({ open: 0, urgent: 0 }),
         wantsPurchases ? countPendingBookings() : Promise.resolve(0),
-        wantsPurchases ? countPendingCatalogSuggestions() : Promise.resolve({ projects: 0, skills: 0 }),
+        wantsSuggestions ? countPendingCatalogSuggestions() : Promise.resolve({ projects: 0, skills: 0 }),
         listMyPendingTasks(profileId, hoje),
       ])
         .then(([requests, feedback, purchases, pendingBookings, catalog, myTasks]) => {
@@ -149,7 +150,7 @@ export function AttentionProvider({ children }: { children: ReactNode }) {
       document.removeEventListener("visibilitychange", atualizar);
       if (channel && supabase) void supabase.removeChannel(channel);
     };
-  }, [profileId, wantsRequests, wantsFeedback, wantsPurchases]);
+  }, [profileId, wantsRequests, wantsFeedback, wantsSuggestions, wantsPurchases]);
 
   return <AttentionContext.Provider value={counts}>{children}</AttentionContext.Provider>;
 }

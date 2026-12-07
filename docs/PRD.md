@@ -17,7 +17,7 @@ O sistema deve permitir que todos os usuários autenticados visualizem quem esta
 
 ## 3. Perfis de usuário
 
-O sistema terá dois papéis principais:
+O sistema terá dois papéis principais, e uma marcação de gestão:
 
 ### Coordenador
 
@@ -31,6 +31,18 @@ Pode:
 - visualizar todas as agendas;
 - aprovar ou rejeitar reservas pendentes e acompanhar o ciclo operacional (iniciar, concluir ou marcar como falha);
 - editar ou cancelar reservas, quando necessário.
+
+### Gestão (marcação)
+
+Não é um papel: a coordenação marca em **Usuários** um pesquisador que ajuda na gestão. Além do que o pesquisador faz, ele pode:
+- cadastrar e editar equipamentos, materiais e estoque;
+- ver, criar e editar todos os projetos, com membros, fomentos, pedidos de entrada e tarefas (não exclui projetos);
+- marcar como comprado e entregue os pedidos de compra já aprovados, e desfazer essas duas etapas;
+- convidar pesquisadores (e reenviar ou revogar esses convites);
+- cuidar do catálogo de habilidades e ajustar a agenda de qualquer pessoa;
+- ver as análises do laboratório e tratar as sugestões enviadas.
+
+Continuam só com a coordenação: papéis e marcações, configurações do laboratório, bolsas e contratos, aprovação de reservas e de compras. A manutenção segue a marcação própria (5.7).
 
 ### Pesquisador
 
@@ -92,7 +104,8 @@ Funcionalidades:
 - informar material, duração estimada e projeto (escolhido na lista de projetos; o pesquisador só vê os projetos em aberto de que participa, o coordenador vê todos);
 - anexar arquivo .gcode ou .3mf em fase futura;
 - acompanhar status da reserva;
-- aprovação opcional pelo coordenador, com alerta em tempo real de reservas pendentes.
+- aprovação pelo coordenador quando a regra pede (seção 6), com alerta em tempo real de reservas pendentes;
+- a coordenação ou a gestão pode, em **Equipamentos**, reservar uma impressora para um projeto por um período (dias inteiros): só entram reservas daquele projeto, e as já marcadas continuam valendo.
 
 ### 5.4 Módulo de projetos
 
@@ -171,9 +184,11 @@ Funcionalidades:
 - Cancelada
 - Falhou
 
-Política de aprovação: cada pesquisador tem a configuração "exige aprovação" (ligada por padrão, o
-coordenador altera em **Usuários**). Reservas de pesquisadores com a configuração ligada nascem
-**Pendentes**; as de coordenadores ou de pesquisadores sem a configuração nascem **Aprovadas**.
+Política de aprovação: nas impressoras, cada pesquisador tem a configuração "exige aprovação" (ligada por padrão),
+independentemente da duração. Nos demais equipamentos, a reserva é aprovada na hora até 24h e aguarda aprovação acima
+disso. Reservas do coordenador são sempre aprovadas direto, e só ele aprova. Se o pesquisador mudar equipamento, início ou
+duração para algo que pede aprovação, a reserva volta a Pendente; estender além desse limite é só com o coordenador.
+
 Reservas pendentes, aprovadas e em andamento bloqueiam o horário. "Em andamento", "Concluída" e
 "Falhou" só podem ser registradas a partir de 1 hora antes do horário da reserva.
 

@@ -1,9 +1,11 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { History, ImagePlus, MessageSquareWarning, Pencil, Plus, Wrench } from "lucide-react";
+import { History, ImagePlus, MessageSquareWarning, Pencil, Plus, Wrench, CalendarRange } from "lucide-react";
 
 import { EndMaintenanceModal } from "../components/equipamentos/EndMaintenanceModal";
 import { MaintenanceHistoryModal } from "../components/equipamentos/MaintenanceHistoryModal";
+import { DedicationModal } from "../components/equipamentos/DedicationModal";
+import { currentDedication, formatDay, type EquipmentDedication } from "../lib/dedications";
 import { MaintenanceRequestsPanel } from "../components/equipamentos/MaintenanceRequestsPanel";
 import { ReportProblemModal } from "../components/equipamentos/ReportProblemModal";
 import { StartMaintenanceModal } from "../components/equipamentos/StartMaintenanceModal";
@@ -15,6 +17,7 @@ import { StatusBadge } from "../components/ui/StatusBadge";
 import { ViewToggle, useViewMode } from "../components/ui/ViewToggle";
 import { usePasteImages } from "../lib/clipboardImages";
 import { isAcceptedPhoto, resizePhoto } from "../lib/imageResize";
+import { ImageEditor } from "../components/ui/ImageEditor";
 import {
   formatMaintenanceDate,
   formatMaintenanceDateTime,
@@ -25,6 +28,7 @@ import {
 import { useAuth } from "../lib/auth";
 import { countOpenRequests, isRequestActive, sortRequests, type MaintenanceRequest } from "../lib/maintenanceRequests";
 import {
+  canManage,
   canMaintain,
   equipmentUsesMaterial,
   getTimezonePadrao,
@@ -45,6 +49,7 @@ import {
   listMaintenanceRequests,
   listMaterials,
   setEquipmentMaterials,
+  listDedications,
   setEquipmentPhoto,
   updateEquipment,
 } from "../lib/supabaseRepository";
@@ -84,7 +89,8 @@ export function Equipamentos() {
   const t = useT();
   const { labSettings, profile } = useAuth();
   const timezone = labSettings?.timezone || getTimezonePadrao();
-  const isCoordinator = profile?.role === "coordinator";
+  const gerencia = canManage(profile);
+  const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: labSettings?.timezone || undefined }).format(new Date());
   const podeManter = canMaintain(profile);
   const [searchParams, setSearchParams] = useSearchParams();
   const vista = searchParams.get("vista") === "chamados" ? "chamados" : "equipamentos";
@@ -101,6 +107,8 @@ export function Equipamentos() {
   const [iniciarEm, setIniciarEm] = useState<Equipment | null>(null);
   const [liberarEm, setLiberarEm] = useState<Equipment | null>(null);
   const [historicoDe, setHistoricoDe] = useState<Equipment | null>(null);
+  const [dedications, setDedications] = useState<EquipmentDedication[]>([]);
+  const [dedicarEm, setDedicarEm] = useState<Equipment | null>(null);
   const [modalAberto, setModalAberto] = useState(false);
   const [emEdicao, setEmEdicao] = useState<Equipment | null>(null);
   const [form, setForm] = useState<EquipmentForm | null>(null);
@@ -112,6 +120,7 @@ export function Equipamentos() {
   // Foto escolhida no formulário (ainda não enviada) e se a atual deve ser removida ao salvar.
   const [novaFoto, setNovaFoto] = useState<{ file: File; preview: string } | null>(null);
   const [removerFoto, setRemoverFoto] = useState(false);
+  const [fotoParaAjustar, setFotoParaAjustar] = useState<File | null>(null);
 
   async function carregarDados() {
     const [equipmentData, typesData, materialsData, equipmentMaterialsData, episodesData, requestsData] = await Promise.all([
@@ -127,6 +136,7 @@ export function Equipamentos() {
     setMaterials(materialsData);
     setEquipmentMaterialsState(equipmentMaterialsData);
     setEpisodes(episodesData);
+    setDedications(await listDedications());
     setRequests(requestsData);
     window.dispatchEvent(new Event("maintenance-requests-changed"));
   }
@@ -185,7 +195,7 @@ export function Equipamentos() {
   }
 
   function abrirCadastro() {
-    if (!isCoordinator) return;
+    if (!gerencia) return;
     setErro("");
     setEmEdicao(null);
     setForm(formVazio());
@@ -212,13 +222,18 @@ export function Equipamentos() {
 
   function escolherFoto(files: File[] | FileList | null) {
     const file = Array.from(files ?? []).find(isAcceptedPhoto);
+    if (file) setFotoParaAjustar(file);
+  }
+
+  function usarFoto(file: File) {
+    setFotoParaAjustar(null);
     if (!file) return;
     if (novaFoto) URL.revokeObjectURL(novaFoto.preview);
     setNovaFoto({ file, preview: URL.createObjectURL(file) });
     setRemoverFoto(false);
   }
 
-  usePasteImages(escolherFoto, modalAberto && form !== null);
+  usePasteImages(escolherFoto, modalAberto && form !== null && fotoParaAjustar === null);
 
   function fecharModal() {
     if (novaFoto) URL.revokeObjectURL(novaFoto.preview);
@@ -275,7 +290,7 @@ export function Equipamentos() {
 
   async function salvarEquipamento(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!isCoordinator || !form) {
+    if (!gerencia || !form) {
       setErro(t("equipment.errCoordinatorOnly"));
       return;
     }
@@ -334,7 +349,7 @@ export function Equipamentos() {
               <Plus className="mr-2 h-5 w-5" aria-hidden="true" />
               {t("equipment.openRequest")}
             </Button>
-          ) : isCoordinator ? (
+          ) : gerencia ? (
             <Button fullWidth variant="primary" onClick={abrirCadastro}>
               <Plus className="mr-2 h-5 w-5" aria-hidden="true" />
               {t("equipment.register")}
@@ -411,7 +426,7 @@ export function Equipamentos() {
                   <div key={item.id} className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3 sm:p-4 lg:flex-row lg:items-center lg:gap-6">
                     <div className="flex min-w-0 flex-1 items-center gap-3">
                       {item.photo_url ? (
-                        <img src={item.photo_url} alt={t("equipment.photoAlt", { name: item.name })} loading="lazy" className="h-14 w-14 shrink-0 rounded-lg border border-border object-cover" />
+                        <img src={item.photo_url} alt={t("equipment.photoAlt", { name: item.name })} loading="lazy" className="h-12 w-16 shrink-0 rounded-lg border border-border object-cover" />
                       ) : (
                         <span className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-dashed border-border text-muted">
                           <ImagePlus className="h-5 w-5" aria-hidden="true" />
@@ -440,6 +455,21 @@ export function Equipamentos() {
                       ) : null}
                     </div>
                     <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
+                      {currentDedication(dedications, item.id, hoje) ? (
+                        <span className="text-sm font-semibold text-text">
+                          {t("dedication.badge", { project: currentDedication(dedications, item.id, hoje)!.project_name, from: formatDay(currentDedication(dedications, item.id, hoje)!.starts_on), to: formatDay(currentDedication(dedications, item.id, hoje)!.ends_on) })}
+                        </span>
+                      ) : null}
+                      {gerencia && item.type?.uses_material ? (
+                        <button
+                          type="button"
+                          className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-md text-sm font-semibold text-muted transition hover:text-primary"
+                          onClick={() => setDedicarEm(item)}
+                        >
+                          <CalendarRange className="h-4 w-4" aria-hidden="true" />
+                          {t("dedication.action")}
+                        </button>
+                      ) : null}
                       <button
                         type="button"
                         className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-md px-2 text-sm font-semibold text-muted transition hover:text-primary"
@@ -460,16 +490,17 @@ export function Equipamentos() {
                           </Button>
                         )
                       ) : null}
-                      <button
-                        type="button"
-                        title={t("equipment.edit")}
-                        aria-label={t("equipment.editNamed", { name: item.name })}
-                        disabled={!isCoordinator}
-                        onClick={() => abrirEdicao(item)}
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted transition hover:bg-primary-soft hover:text-primary"
-                      >
-                        <Pencil className="h-4 w-4" aria-hidden="true" />
-                      </button>
+                      {gerencia ? (
+                        <button
+                          type="button"
+                          title={t("equipment.edit")}
+                          aria-label={t("equipment.editNamed", { name: item.name })}
+                          onClick={() => abrirEdicao(item)}
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted transition hover:bg-primary-soft hover:text-primary"
+                        >
+                          <Pencil className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      ) : null}
                     </div>
                   </div>
                 );
@@ -482,7 +513,7 @@ export function Equipamentos() {
               return (
                 <Card key={item.id} className="flex min-h-full flex-col">
                   {item.photo_url ? (
-                    <img src={item.photo_url} alt={t("equipment.photoAlt", { name: item.name })} loading="lazy" className="mb-4 h-44 w-full rounded-lg border border-border bg-white object-contain p-2" />
+                    <img src={item.photo_url} alt={t("equipment.photoAlt", { name: item.name })} loading="lazy" className="mb-4 aspect-[4/3] w-full rounded-lg border border-border bg-white object-contain" />
                   ) : null}
                   <div className="flex items-start justify-between gap-4">
                     <h3 className="min-w-0 flex-1 break-words text-2xl font-bold text-text">{item.name}</h3>
@@ -584,6 +615,21 @@ export function Equipamentos() {
                           {t("equipment.history")}
                         </button>
                       ) : null}
+                      {currentDedication(dedications, item.id, hoje) ? (
+                        <span className="text-sm font-semibold text-text">
+                          {t("dedication.badge", { project: currentDedication(dedications, item.id, hoje)!.project_name, from: formatDay(currentDedication(dedications, item.id, hoje)!.starts_on), to: formatDay(currentDedication(dedications, item.id, hoje)!.ends_on) })}
+                        </span>
+                      ) : null}
+                      {gerencia && item.type?.uses_material ? (
+                        <button
+                          type="button"
+                          className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-md text-sm font-semibold text-muted transition hover:text-primary"
+                          onClick={() => setDedicarEm(item)}
+                        >
+                          <CalendarRange className="h-4 w-4" aria-hidden="true" />
+                          {t("dedication.action")}
+                        </button>
+                      ) : null}
                       <button
                         type="button"
                         className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-md text-sm font-semibold text-muted transition hover:text-primary"
@@ -615,16 +661,17 @@ export function Equipamentos() {
                           </Button>
                         )
                       ) : null}
-                      <button
-                        type="button"
-                        title={t("equipment.edit")}
-                        aria-label={t("equipment.editNamed", { name: item.name })}
-                        disabled={!isCoordinator}
-                        onClick={() => abrirEdicao(item)}
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted transition hover:bg-primary-soft hover:text-primary"
-                      >
-                        <Pencil className="h-4 w-4" aria-hidden="true" />
-                      </button>
+                      {gerencia ? (
+                        <button
+                          type="button"
+                          title={t("equipment.edit")}
+                          aria-label={t("equipment.editNamed", { name: item.name })}
+                          onClick={() => abrirEdicao(item)}
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted transition hover:bg-primary-soft hover:text-primary"
+                        >
+                          <Pencil className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      ) : null}
                     </div>
                   </div>
                 </Card>
@@ -650,7 +697,7 @@ export function Equipamentos() {
           equipment={iniciarEm}
           timezone={timezone}
           onClose={() => setIniciarEm(null)}
-          onScheduled={isCoordinator ? (bloco) => {
+          onScheduled={profile?.role === "coordinator" ? (bloco) => {
             setAvisoManutencao(t("start.scheduleSuccess", {
               name: iniciarEm.name,
               from: formatMaintenanceDateTime(bloco.starts_at, timezone),
@@ -689,6 +736,17 @@ export function Equipamentos() {
             await recarregar();
             setSearchParams({ vista: "chamados" }, { replace: true });
           }}
+        />
+      ) : null}
+
+      {dedicarEm ? (
+        <DedicationModal
+          equipmentId={dedicarEm.id}
+          equipmentName={dedicarEm.name}
+          dedications={dedications}
+          today={hoje}
+          onChanged={async () => setDedications(await listDedications())}
+          onClose={() => setDedicarEm(null)}
         />
       ) : null}
 
@@ -837,7 +895,7 @@ export function Equipamentos() {
                   <img
                     src={novaFoto?.preview ?? emEdicao?.photo_url ?? ""}
                     alt={t("equipment.photoAlt", { name: form.name || t("equipment.photo") })}
-                    className="h-24 w-24 rounded-lg border border-border object-cover"
+                    className="h-24 w-32 rounded-lg border border-border object-cover"
                   />
                 ) : (
                   <span className="inline-flex h-24 w-24 items-center justify-center rounded-lg border border-dashed border-border text-muted">
@@ -872,7 +930,19 @@ export function Equipamentos() {
                   ) : null}
                 </div>
               </div>
-              <p className="text-sm text-muted">{t("equipment.photoHint")}</p>
+              <p className="text-sm text-muted">{t("equipment.photoHint")} {t("imageEditor.equipmentHint")}</p>
+              {fotoParaAjustar ? (
+                <ImageEditor
+                  file={fotoParaAjustar}
+                  aspects={[{ label: "imageEditor.wide", value: 4 / 3 }]}
+                  allowFit
+                  format="image/jpeg"
+                  maxSide={1200}
+                  hint={t("imageEditor.equipmentHint")}
+                  onCancel={() => setFotoParaAjustar(null)}
+                  onDone={usarFoto}
+                />
+              ) : null}
             </div>
 
             <label className="grid gap-2 text-base font-semibold text-text">

@@ -27,6 +27,7 @@ import {
   type WorkMode,
 } from "../lib/domain";
 import { usePasteImages } from "../lib/clipboardImages";
+import { ImageEditor } from "../components/ui/ImageEditor";
 import { useLabSchedule } from "../lib/labSchedule";
 import {
   listAvailability,
@@ -100,8 +101,9 @@ export function MeuPerfil() {
   const [phone, setPhone] = useState("");
   const [bio, setBio] = useState("");
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
-  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [pendingAvatar, setPendingAvatar] = useState<File | null>(null);
   const [avatarError, setAvatarError] = useState("");
+  const [avatarToAdjust, setAvatarToAdjust] = useState<File | null>(null);
   const [agenda, setAgenda] = useState<AgendaState>({});
   const [mobileAgendaWeekday, setMobileAgendaWeekday] = useState(
     1,
@@ -288,30 +290,27 @@ export function MeuPerfil() {
   async function handleAvatarChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
-    if (file) await startAvatarUpload(file);
+    if (file) startAvatarUpload(file);
   }
 
-  async function startAvatarUpload(file: File) {
+  function startAvatarUpload(file: File) {
     if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
       setAvatarError(t("profile.errPhoto"));
       return;
     }
-
     setAvatarError("");
-    setAvatarPreview(URL.createObjectURL(file));
-    setAvatarUploading(true);
-
-    try {
-      await uploadMyAvatar(file);
-      await refreshProfile();
-    } catch (error) {
-      setAvatarError(error instanceof Error ? error.message : t("profile.errPhoto"));
-    } finally {
-      setAvatarUploading(false);
-    }
+    setAvatarToAdjust(file);
   }
 
-  usePasteImages((files) => void startAvatarUpload(files[0]), !avatarUploading);
+  // A foto fica só na prévia; vai para o servidor junto com o resto, em "Salvar".
+  function stageAvatar(file: File) {
+    setAvatarToAdjust(null);
+    setSuccessMessage("");
+    setPendingAvatar(file);
+    setAvatarPreview(URL.createObjectURL(file));
+  }
+
+  usePasteImages((files) => startAvatarUpload(files[0]), avatarToAdjust === null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -405,6 +404,10 @@ export function MeuPerfil() {
         phone: telefoneNormalizado,
         bio: bioNormalizada,
       });
+      if (pendingAvatar) {
+        await uploadMyAvatar(pendingAvatar);
+        setPendingAvatar(null);
+      }
       await saveProfileAvailability(
         profile.id,
         Object.entries(agenda).filter(([key]) => {
@@ -460,15 +463,27 @@ export function MeuPerfil() {
               <Avatar avatarUrl={avatarPreview ?? profile?.avatar_url} name={profile?.full_name} className="h-16 w-16 text-lg" />
               <div className="grid gap-1">
                 <label className="inline-flex w-fit cursor-pointer items-center rounded-lg border border-primary bg-surface px-4 py-2 text-sm font-bold text-primary transition hover:bg-primary-soft">
-                  {avatarUploading ? t("profile.uploading") : t("profile.changePhoto")}
+                  {t("profile.changePhoto")}
                   <input
                     accept="image/png,image/jpeg,image/webp"
                     className="hidden"
-                    disabled={avatarUploading}
+                    disabled={submitting}
                     onChange={handleAvatarChange}
                     type="file"
                   />
                 </label>
+                {avatarToAdjust ? (
+                  <ImageEditor
+                    file={avatarToAdjust}
+                    aspects={[{ label: "imageEditor.square", value: 1 }]}
+                    round
+                    format="image/jpeg"
+                    maxSide={512}
+                    onCancel={() => setAvatarToAdjust(null)}
+                    onDone={stageAvatar}
+                  />
+                ) : null}
+                {pendingAvatar ? <p className="text-sm font-semibold text-accent-dark">{t("profile.photoPending")}</p> : null}
                 {avatarError ? (
                   <p className="text-sm font-semibold text-danger">{avatarError}</p>
                 ) : null}

@@ -11,6 +11,39 @@ export const NOVIDADE_VISTA_KEY = "lab-manager:novidade-vista";
 // e as chaves correspondentes em `src/i18n/messages/sistema.ts`.
 export const NOVIDADES: Novidade[] = [
   {
+    id: "2026-12-07T16:30",
+    versao: "0.12.0",
+    itens: [
+      { titulo: "whatsNew.d20261207d.dedication.title", texto: "whatsNew.d20261207d.dedication" },
+      { titulo: "whatsNew.d20261207d.photos.title", texto: "whatsNew.d20261207d.photos" },
+      { titulo: "whatsNew.d20261207d.submissions.title", texto: "whatsNew.d20261207d.submissions" },
+    ],
+  },
+  {
+    id: "2026-12-07T16:00",
+    versao: "0.11.0",
+    itens: [
+      { titulo: "whatsNew.d20261207c.approval.title", texto: "whatsNew.d20261207c.approval" },
+      { titulo: "whatsNew.d20261207c.edit.title", texto: "whatsNew.d20261207c.edit" },
+    ],
+  },
+  {
+    id: "2026-12-07T15:40",
+    versao: "0.10.0",
+    itens: [
+      { titulo: "whatsNew.d20261207b.management.title", texto: "whatsNew.d20261207b.management" },
+      { titulo: "whatsNew.d20261207b.resources.title", texto: "whatsNew.d20261207b.resources" },
+      { titulo: "whatsNew.d20261207b.releases.title", texto: "whatsNew.d20261207b.releases" },
+    ],
+  },
+  {
+    id: "2026-12-07T15:10",
+    versao: "0.9.1",
+    itens: [
+      { titulo: "whatsNew.d20261207a.pencil.title", texto: "whatsNew.d20261207a.pencil" },
+    ],
+  },
+  {
     id: "2026-12-05T20:30",
     versao: "0.9.0",
     itens: [

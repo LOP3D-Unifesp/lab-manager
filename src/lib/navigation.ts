@@ -40,6 +40,8 @@ export type NavigationItem = {
   mobilePlacement: "primary" | "action" | "secondary" | "hidden";
   mobileOrder: number;
   mobileRole?: "coordinator" | "researcher";
+  /** Item da coordenação que a marcação de gestão também vê. */
+  allowManager?: boolean;
 };
 
 export function getSafeInternalRedirect(value: unknown) {
@@ -185,6 +187,7 @@ export const navigationItems: NavigationItem[] = [
     desktopRole: "coordinator",
     mobileLabel: "Usuários",
     path: "/usuarios",
+    allowManager: true,
     icon: Users,
     mobilePlacement: "secondary",
     mobileOrder: 6,
@@ -197,6 +200,7 @@ export const navigationItems: NavigationItem[] = [
     desktopRole: "coordinator",
     mobileLabel: "Sugestões",
     path: "/feedback",
+    allowManager: true,
     icon: MessageSquare,
     mobilePlacement: "secondary",
     mobileOrder: 7.5,

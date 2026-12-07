@@ -260,6 +260,7 @@ export type PublicProfile = {
   is_active: boolean;
   requires_booking_approval: boolean;
   is_maintainer: boolean;
+  is_manager: boolean;
   avatar_url: string | null;
   created_at: string;
   updated_at: string;
@@ -554,6 +555,11 @@ export function splitName(fullName: string) {
 }
 
 // Coordenador ou responsável pela manutenção: quem pode tratar chamados e pôr equipamento em manutenção.
+// Coordenação ou quem tem a marcação de gestão. Não vale para aprovar reservas ou compras, papéis e configurações.
+export function canManage(profile: { role: ProfileRole; is_manager?: boolean } | null | undefined) {
+  return profile?.role === "coordinator" || profile?.is_manager === true;
+}
+
 export function canMaintain(profile: { role: ProfileRole; is_maintainer?: boolean } | null | undefined) {
   return profile?.role === "coordinator" || profile?.is_maintainer === true;
 }
@@ -746,6 +752,16 @@ export function calcularTempoOcupado(tempo: TempoOcupado) {
   return total <= OCUPACAO_MAXIMA_IMPRESSORA_MINUTOS ? total : null;
 }
 
+// Espelha private.booking_needs_approval: impressora segue o botão por pessoa; nos demais, só acima de 24h.
+export function reservaExigeAprovacao(
+  perfil: { role: ProfileRole; requires_booking_approval: boolean } | null | undefined,
+  imprime: boolean,
+  minutos: number,
+) {
+  if (perfil?.role !== "researcher") return false;
+  return imprime ? perfil.requires_booking_approval : minutos > 24 * 60;
+}
+
 // Empréstimo de vários dias: da retirada à devolução, para cima em meias horas, até 30 dias.
 export function calcularDuracaoEmprestimo(inicio: Date, devolucao: Date) {
   const minutos = Math.ceil((devolucao.getTime() - inicio.getTime()) / 60000 / 30) * 30;
@@ -913,6 +929,7 @@ export function getMensagemErroReserva(error: unknown) {
   const codigos = [
     "booking_conflict",
     "maintenance_conflict",
+    "equipment_dedicated",
     "incompatible_material",
     "material_required",
     "spool_not_available",

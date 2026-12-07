@@ -13,6 +13,8 @@ import { AgendaLaboratorio } from "./pages/AgendaLaboratorio";
 import { Dashboard } from "./pages/Dashboard";
 import { Feedback } from "./pages/Feedback";
 import { Notificacoes } from "./pages/Notificacoes";
+import { MeusEnvios } from "./pages/MeusEnvios";
+import { Novidades } from "./pages/Novidades";
 import { Equipamentos } from "./pages/Equipamentos";
 import { Habilidades } from "./pages/Habilidades";
 import { HistoricoReservas } from "./pages/HistoricoReservas";
@@ -35,6 +37,7 @@ import { AcceptInvitation } from "./pages/AcceptInvitation";
 import { Privacy } from "./pages/Privacy";
 import { UsuariosAtivos, UsuariosLayout } from "./pages/Usuarios";
 import { useAuth } from "./lib/auth";
+import { canManage } from "./lib/domain";
 
 // Analytics carrega o Recharts; fica em um pedaço à parte para não pesar o resto do app.
 const Analytics = lazy(() => import("./pages/Analytics").then((module) => ({ default: module.Analytics })));
@@ -102,13 +105,9 @@ function ProtectedApp() {
     return <Navigate to="/" replace />;
   }
 
-  if (
-    (location.pathname.startsWith("/administracao") ||
-      location.pathname.startsWith("/usuarios") ||
-      location.pathname.startsWith("/feedback") ||
-      location.pathname.startsWith("/reservas/historico")) &&
-    profile.role !== "coordinator"
-  ) {
+  const soCoordenacao = location.pathname.startsWith("/administracao") || location.pathname.startsWith("/reservas/historico");
+  const gestao = location.pathname.startsWith("/usuarios") || location.pathname.startsWith("/feedback");
+  if ((soCoordenacao && profile.role !== "coordinator") || (gestao && !canManage(profile))) {
     return <Navigate to="/" replace />;
   }
 
@@ -146,6 +145,8 @@ export const router = createBrowserRouter([
           { path: "equipamentos", element: <Equipamentos /> },
           { path: "feedback", element: <Feedback /> },
           { path: "notificacoes", element: <Notificacoes /> },
+          { path: "novidades", element: <Novidades /> },
+          { path: "meus-envios", element: <MeusEnvios /> },
           { path: "inventario", element: <Inventario /> },
           { path: "compras", element: <Compras /> },
           { path: "impressoras", element: <Navigate to="/equipamentos" replace /> },

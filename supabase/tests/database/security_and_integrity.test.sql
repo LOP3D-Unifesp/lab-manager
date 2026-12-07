@@ -1389,7 +1389,7 @@ values ('00000000-0000-0000-0000-0000000000d5', '00000000-0000-0000-0000-0000000
   (((date_trunc('week', now() at time zone (select timezone from public.lab_settings)) - interval '7 days')::date + time '08:30') at time zone (select timezone from public.lab_settings)));
 select is(private.pause_stale_timers(), 1, 'a timer left on after the shift of the person is closed at the end of the shift plus the grace period');
 select ok(
-  (select seconds = 9000 and auto_closed from public.project_task_time_entries where task_id = '00000000-0000-0000-0000-0000000000d5' and profile_id = '00000000-0000-0000-0000-000000000102' and auto_closed),
+  (select seconds = 9000 and auto_closed from public.project_task_time_entries where task_id = '00000000-0000-0000-0000-0000000000d5' and profile_id = '00000000-0000-0000-0000-000000000102' and auto_closed and started_at < now() - interval '1 day'),
   'the end of the day counts until 11:00 (shift ends at 10:00 plus 60 minutes)'
 );
 

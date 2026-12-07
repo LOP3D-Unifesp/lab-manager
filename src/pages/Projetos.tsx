@@ -1,3 +1,4 @@
+import { canManage } from "../lib/domain";
 import { useT } from "../i18n";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -47,11 +48,11 @@ export function Projetos() {
   const { profile } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const isCoordinator = profile?.role === "coordinator";
+  const gerencia = canManage(profile);
   const vistaParam = searchParams.get("vista");
   // "todos" (resumo de todos os projetos, para pedir entrada) só existe para quem não é coordenador: eles já veem tudo.
   // O quadro de tarefas é a entrada de Projetos; "lista" e "todos" ficam nas outras abas.
-  const vista = vistaParam === "lista" ? "lista" : vistaParam === "todos" && !isCoordinator ? "todos" : "quadro";
+  const vista = vistaParam === "lista" ? "lista" : vistaParam === "todos" && !gerencia ? "todos" : "quadro";
   const [diretorio, setDiretorio] = useState<ProjectDirectoryEntry[] | null>(null);
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [erro, setErro] = useState("");
@@ -78,7 +79,7 @@ export function Projetos() {
   useEffect(carregarMinhasSugestoes, [profile?.id, sugestoes]);
 
   useEffect(() => {
-    if (!isCoordinator) return undefined;
+    if (!gerencia) return undefined;
     let ativo = true;
     listPendingCatalogSuggestions("project")
       .then((data) => ativo && setSugestoes(data))
@@ -86,7 +87,7 @@ export function Projetos() {
     return () => {
       ativo = false;
     };
-  }, [isCoordinator]);
+  }, [gerencia]);
 
   async function descartarSugestao(item: CatalogSuggestion) {
     setSugestaoOcupada(item.id);
@@ -138,19 +139,19 @@ export function Projetos() {
       <PageHeader
         title={t("projects.title")}
         description={
-          isCoordinator
+          gerencia
             ? t("projects.subtitleCoordinator")
             : vista === "todos"
               ? t("projects.allHint")
               : t("projects.subtitleResearcher")
         }
         action={
-          isCoordinator && vista === "lista" ? (
+          gerencia && vista === "lista" ? (
             <Button onClick={() => setModalAberto(true)}>
               <Plus className="mr-2 h-5 w-5" aria-hidden="true" />
               {t("projects.new")}
             </Button>
-          ) : !isCoordinator ? (
+          ) : !gerencia ? (
             <Button variant="secondary" onClick={() => setSugerindo(true)}>
               <Lightbulb className="mr-2 h-5 w-5" aria-hidden="true" />
               {t("suggest.projectTitle")}
@@ -165,7 +166,7 @@ export function Projetos() {
 
       <MySuggestions title={t("suggest.mineProjects")} items={minhasSugestoes} />
 
-      {isCoordinator ? (
+      {gerencia ? (
         <PendingSuggestions
           title={t("suggest.pendingProjects", { count: sugestoes.length })}
           items={sugestoes}
@@ -180,7 +181,7 @@ export function Projetos() {
           [
             { id: "quadro", label: t("projects.tabBoard") },
             { id: "lista", label: t("projects.tabList") },
-            ...(isCoordinator ? [] : [{ id: "todos", label: t("projects.tabAll") }]),
+            ...(gerencia ? [] : [{ id: "todos", label: t("projects.tabAll") }]),
           ] as ReadonlyArray<{ id: "quadro" | "lista" | "todos"; label: string }>
         ).map((item) => (
           <button
@@ -200,7 +201,7 @@ export function Projetos() {
 
       {vista === "lista" && projects !== null && projects.length > 0 ? (
         <ProjectStats
-          label={t(isCoordinator ? "projects.statsLab" : "projects.statsMine")}
+          label={t(gerencia ? "projects.statsLab" : "projects.statsMine")}
           projects={projects}
           onSelect={(filter) => {
             setBusca("");
@@ -327,7 +328,7 @@ export function Projetos() {
             <p className="text-lg text-muted">{t("projects.loading")}</p>
           )
         ) : (
-          <GeneralTasksBoard isCoordinator={Boolean(isCoordinator)} profileId={profile?.id ?? ""} projects={projects} />
+          <GeneralTasksBoard isCoordinator={Boolean(gerencia)} profileId={profile?.id ?? ""} projects={projects} />
         )
       ) : (
         <>
@@ -391,7 +392,7 @@ export function Projetos() {
                 <p className="text-lg font-semibold">
                   {projects.length === 0 ? t("projects.none") : t("projects.noneFiltered")}
                 </p>
-                {projects.length === 0 && !isCoordinator ? (
+                {projects.length === 0 && !gerencia ? (
                   <p className="text-muted">{t("projects.askCoordinator")}</p>
                 ) : null}
               </div>

@@ -14,7 +14,7 @@ import { MyTasksBoard } from "../components/projetos/MyTasksBoard";
 import { PageHeader } from "../components/ui/PageHeader";
 import { formatDateTime, useT } from "../i18n";
 import { useCurrentProfile } from "../lib/currentUser";
-import { canMaintain, mergePresence, type AvailabilitySlot, type Equipment, type EquipmentBooking } from "../lib/domain";
+import { canManage, canMaintain, mergePresence, type AvailabilitySlot, type Equipment, type EquipmentBooking } from "../lib/domain";
 import { countEquipmentByStatus, getDayPart, getDecisionItems, getFirstName, getMyOpenPurchases, getMyUpcomingBookings } from "../lib/inicio";
 import { useLabClock } from "../lib/labClock";
 import { getMyRequestGroups } from "../lib/maintenanceRequests";
@@ -75,6 +75,7 @@ export function Dashboard() {
   const presence = mergePresence(availability.filter((slot) => slot.weekday === weekday));
   const decisions = getDecisionItems({
     isCoordinator,
+    isManager: canManage(currentProfile),
     canMaintain: canMaintain(currentProfile),
     pendingBookings: attention.pendingBookings,
     purchases: attention.purchases,
@@ -105,7 +106,7 @@ export function Dashboard() {
       <DecisionCard items={decisions} />
 
       {requestsFirst ? requestsBlock : null}
-      <MyTasksBoard isCoordinator={isCoordinator} profileId={currentProfile.id} />
+      <MyTasksBoard isCoordinator={canManage(currentProfile)} profileId={currentProfile.id} />
       {requestsFirst ? null : requestsBlock}
 
       <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">

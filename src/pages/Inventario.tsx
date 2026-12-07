@@ -11,6 +11,7 @@ import { Modal } from "../components/ui/Modal";
 import { PageHeader } from "../components/ui/PageHeader";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { useAuth } from "../lib/auth";
+import { canManage } from "../lib/domain";
 import {
   filterSpools,
   formatAmount,
@@ -36,7 +37,7 @@ const filtrosIniciais: SpoolFilters = { search: "", materialId: "all", projectId
 export function Inventario() {
   const t = useT();
   const { profile } = useAuth();
-  const isCoordinator = profile?.role === "coordinator";
+  const gerencia = canManage(profile);
   const [aba, setAba] = useState<Aba>("estoque");
   const [spools, setSpools] = useState<MaterialSpool[] | null>(null);
   const [materials, setMaterials] = useState<CatalogMaterial[]>([]);
@@ -119,7 +120,7 @@ export function Inventario() {
         title={t("inventory.title")}
         description={t("inventory.subtitle")}
         action={
-          isCoordinator ? (
+          gerencia ? (
             aba === "estoque" ? (
               <Button variant="primary" onClick={() => setRolo({ spool: null })}>
                 <Plus className="mr-2 h-5 w-5" aria-hidden="true" />
@@ -245,7 +246,7 @@ export function Inventario() {
               <div className="flex flex-col items-center gap-2 py-6 text-center">
                 <Boxes className="h-8 w-8 text-muted" aria-hidden="true" />
                 <p className="text-lg font-semibold">{spools.length === 0 ? t("inventory.none") : t("inventory.noneFiltered")}</p>
-                {spools.length === 0 && isCoordinator ? <p className="text-muted">{t("inventory.startWith")}</p> : null}
+                {spools.length === 0 && gerencia ? <p className="text-muted">{t("inventory.startWith")}</p> : null}
               </div>
             </Card>
           ) : null}
@@ -255,16 +256,16 @@ export function Inventario() {
               <SpoolCard
                 key={spool.id}
                 spool={spool}
-                onEdit={isCoordinator ? (item) => setRolo({ spool: item }) : undefined}
+                onEdit={gerencia ? (item) => setRolo({ spool: item }) : undefined}
                 onAdjust={
-                  isCoordinator
+                  gerencia
                     ? (item) => {
                         setNovoPeso(String(item.current_amount));
                         setAjuste(item);
                       }
                     : undefined
                 }
-                onMarkEmpty={isCoordinator ? marcarVazio : undefined}
+                onMarkEmpty={gerencia ? marcarVazio : undefined}
               />
             ))}
           </div>
@@ -287,7 +288,7 @@ export function Inventario() {
                   <div className="flex items-center gap-3">
                     <span className="text-sm text-muted">{t("inventory.availableCount", { count: rolosPorMaterial.get(item.id) ?? 0 })}</span>
                     <StatusBadge label={item.is_active ? t("inventory.active") : t("inventory.archived")} variant={item.is_active ? "success" : "neutral"} />
-                    {isCoordinator ? (
+                    {gerencia ? (
                       <button
                         type="button"
                         title={t("inventory.editMaterial")}
