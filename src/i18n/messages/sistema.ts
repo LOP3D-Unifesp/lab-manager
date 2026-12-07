@@ -1,6 +1,15 @@
 import type { Entry } from "../catalog";
 
 export const sistema = {
+  "imageEditor.title": { pt: "Ajustar imagem", en: "Adjust image", es: "Ajustar imagen" },
+  "imageEditor.zoom": { pt: "Zoom (arraste a imagem para posicionar)", en: "Zoom (drag the image to position it)", es: "Zoom (arrastra la imagen para posicionarla)" },
+  "imageEditor.rotate": { pt: "Girar", en: "Rotate", es: "Girar" },
+  "imageEditor.flip": { pt: "Espelhar", en: "Flip", es: "Voltear" },
+  "imageEditor.use": { pt: "Usar imagem", en: "Use image", es: "Usar imagen" },
+  "imageEditor.original": { pt: "Original", en: "Original", es: "Original" },
+  "imageEditor.square": { pt: "Quadrado", en: "Square", es: "Cuadrado" },
+  "imageEditor.wide": { pt: "Horizontal", en: "Wide", es: "Horizontal" },
+  "imageEditor.equipmentHint": { pt: "Quadro 4:3 (ideal: 1200×900), igual no computador e no celular.", en: "4:3 frame (ideal: 1200×900), the same on computer and phone.", es: "Cuadro 4:3 (ideal: 1200×900), igual en computadora y celular." },
   "whatsNew.title": { pt: "Atualizamos o Lab Manager", en: "Lab Manager was updated", es: "Actualizamos Lab Manager" },
   "whatsNew.subtitle": { pt: "Veja o que há de novo.", en: "See what is new.", es: "Mira las novedades." },
   "whatsNew.version": { pt: "Versão {version}", en: "Version {version}", es: "Versión {version}" },

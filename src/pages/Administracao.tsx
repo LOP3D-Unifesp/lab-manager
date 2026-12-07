@@ -9,6 +9,7 @@ import { StatusBadge } from "../components/ui/StatusBadge";
 import { TimezoneSelect } from "../components/ui/TimezoneSelect";
 import { useAuth } from "../lib/auth";
 import { formatSchedulePeriod, type LabSchedulePeriod } from "../lib/domain";
+import { ImageEditor } from "../components/ui/ImageEditor";
 import { getTimerSettings, listLabSchedulePeriods, removeLabLogo, saveLabSchedulePeriod, updateLabBreaks, updateLabSettings, updateTimerCheckin, uploadLabLogo, validateLabLogoFile, type LogoVariant } from "../lib/supabaseRepository";
 
 type MealBreakId = "lunch" | "dinner";
@@ -46,6 +47,7 @@ export function Administracao() {
   const [scheduleError, setScheduleError] = useState("");
   const [logoBusy, setLogoBusy] = useState(false);
   const [logoPending, setLogoPending] = useState<Record<LogoVariant, File | "remove" | null>>({ light: null, dark: null, favicon: null });
+  const [logoToAdjust, setLogoToAdjust] = useState<{ variant: LogoVariant; file: File } | null>(null);
   const [logoPreview, setLogoPreview] = useState<Record<LogoVariant, string | null>>({ light: null, dark: null, favicon: null });
   const [logoMessage, setLogoMessage] = useState("");
   const [logoError, setLogoError] = useState("");
@@ -72,9 +74,16 @@ export function Administracao() {
     });
   }
 
-  async function stageLogo(variant: LogoVariant, file: File | undefined) {
+  // SVG é vetor e vai direto; as outras imagens passam pelo editor antes.
+  function chooseLogo(variant: LogoVariant, file: File | undefined) {
     if (!file) return;
     setLogoError(""); setLogoMessage("");
+    if (["image/png", "image/jpeg", "image/webp"].includes(file.type)) setLogoToAdjust({ variant, file });
+    else void stageLogo(variant, file);
+  }
+
+  async function stageLogo(variant: LogoVariant, file: File) {
+    setLogoToAdjust(null);
     try { await validateLabLogoFile(file); }
     catch (reason) { setLogoError(reason instanceof Error ? reason.message : t("logo.errSave")); return; }
     setLogoPreview((current) => {
@@ -131,7 +140,7 @@ export function Administracao() {
         <div className="flex flex-wrap gap-2">
           <label className={["inline-flex min-h-9 cursor-pointer items-center rounded-xl border border-primary bg-surface px-3 text-sm font-semibold text-primary transition hover:bg-primary-soft", logoBusy ? "pointer-events-none opacity-60" : ""].join(" ")}>
             {url ? t("logo.replace") : t("logo.choose")}
-            <input accept="image/png,image/jpeg,image/webp,image/svg+xml" className="hidden" disabled={logoBusy} type="file" onChange={(event) => { void stageLogo(variant, event.target.files?.[0]); event.target.value = ""; }} />
+            <input accept="image/png,image/jpeg,image/webp,image/svg+xml" className="hidden" disabled={logoBusy} type="file" onChange={(event) => { chooseLogo(variant, event.target.files?.[0]); event.target.value = ""; }} />
           </label>
           {pending !== null ? <Button className="min-h-9 px-3 py-1.5 text-sm" disabled={logoBusy} onClick={() => undoLogoStage(variant)} variant="ghost">{t("logo.undo")}</Button> : saved ? <Button className="min-h-9 px-3 py-1.5 text-sm" disabled={logoBusy} onClick={() => stageLogoRemoval(variant)} variant="ghost">{t("logo.remove")}</Button> : null}
         </div>
@@ -388,6 +397,18 @@ export function Administracao() {
           })}
         </div>
       </Card>
+      {logoToAdjust ? (
+        <ImageEditor
+          file={logoToAdjust.file}
+          aspects={logoToAdjust.variant === "favicon"
+            ? [{ label: "imageEditor.square", value: 1 }]
+            : [{ label: "imageEditor.original", value: null }, { label: "imageEditor.square", value: 1 }, { label: "imageEditor.wide", value: 3 }]}
+          format="image/png"
+          maxSide={logoToAdjust.variant === "favicon" ? 256 : 800}
+          onCancel={() => setLogoToAdjust(null)}
+          onDone={(file) => void stageLogo(logoToAdjust.variant, file)}
+        />
+      ) : null}
     </div>
   );
 }

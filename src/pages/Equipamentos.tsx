@@ -15,6 +15,7 @@ import { StatusBadge } from "../components/ui/StatusBadge";
 import { ViewToggle, useViewMode } from "../components/ui/ViewToggle";
 import { usePasteImages } from "../lib/clipboardImages";
 import { isAcceptedPhoto, resizePhoto } from "../lib/imageResize";
+import { ImageEditor } from "../components/ui/ImageEditor";
 import {
   formatMaintenanceDate,
   formatMaintenanceDateTime,
@@ -113,6 +114,7 @@ export function Equipamentos() {
   // Foto escolhida no formulário (ainda não enviada) e se a atual deve ser removida ao salvar.
   const [novaFoto, setNovaFoto] = useState<{ file: File; preview: string } | null>(null);
   const [removerFoto, setRemoverFoto] = useState(false);
+  const [fotoParaAjustar, setFotoParaAjustar] = useState<File | null>(null);
 
   async function carregarDados() {
     const [equipmentData, typesData, materialsData, equipmentMaterialsData, episodesData, requestsData] = await Promise.all([
@@ -213,13 +215,18 @@ export function Equipamentos() {
 
   function escolherFoto(files: File[] | FileList | null) {
     const file = Array.from(files ?? []).find(isAcceptedPhoto);
+    if (file) setFotoParaAjustar(file);
+  }
+
+  function usarFoto(file: File) {
+    setFotoParaAjustar(null);
     if (!file) return;
     if (novaFoto) URL.revokeObjectURL(novaFoto.preview);
     setNovaFoto({ file, preview: URL.createObjectURL(file) });
     setRemoverFoto(false);
   }
 
-  usePasteImages(escolherFoto, modalAberto && form !== null);
+  usePasteImages(escolherFoto, modalAberto && form !== null && fotoParaAjustar === null);
 
   function fecharModal() {
     if (novaFoto) URL.revokeObjectURL(novaFoto.preview);
@@ -412,7 +419,7 @@ export function Equipamentos() {
                   <div key={item.id} className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3 sm:p-4 lg:flex-row lg:items-center lg:gap-6">
                     <div className="flex min-w-0 flex-1 items-center gap-3">
                       {item.photo_url ? (
-                        <img src={item.photo_url} alt={t("equipment.photoAlt", { name: item.name })} loading="lazy" className="h-14 w-14 shrink-0 rounded-lg border border-border object-cover" />
+                        <img src={item.photo_url} alt={t("equipment.photoAlt", { name: item.name })} loading="lazy" className="h-12 w-16 shrink-0 rounded-lg border border-border object-cover" />
                       ) : (
                         <span className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-dashed border-border text-muted">
                           <ImagePlus className="h-5 w-5" aria-hidden="true" />
@@ -484,7 +491,7 @@ export function Equipamentos() {
               return (
                 <Card key={item.id} className="flex min-h-full flex-col">
                   {item.photo_url ? (
-                    <img src={item.photo_url} alt={t("equipment.photoAlt", { name: item.name })} loading="lazy" className="mb-4 h-44 w-full rounded-lg border border-border bg-white object-contain p-2" />
+                    <img src={item.photo_url} alt={t("equipment.photoAlt", { name: item.name })} loading="lazy" className="mb-4 aspect-[4/3] w-full rounded-lg border border-border bg-white object-cover" />
                   ) : null}
                   <div className="flex items-start justify-between gap-4">
                     <h3 className="min-w-0 flex-1 break-words text-2xl font-bold text-text">{item.name}</h3>
@@ -840,7 +847,7 @@ export function Equipamentos() {
                   <img
                     src={novaFoto?.preview ?? emEdicao?.photo_url ?? ""}
                     alt={t("equipment.photoAlt", { name: form.name || t("equipment.photo") })}
-                    className="h-24 w-24 rounded-lg border border-border object-cover"
+                    className="h-24 w-32 rounded-lg border border-border object-cover"
                   />
                 ) : (
                   <span className="inline-flex h-24 w-24 items-center justify-center rounded-lg border border-dashed border-border text-muted">
@@ -875,7 +882,18 @@ export function Equipamentos() {
                   ) : null}
                 </div>
               </div>
-              <p className="text-sm text-muted">{t("equipment.photoHint")}</p>
+              <p className="text-sm text-muted">{t("equipment.photoHint")} {t("imageEditor.equipmentHint")}</p>
+              {fotoParaAjustar ? (
+                <ImageEditor
+                  file={fotoParaAjustar}
+                  aspects={[{ label: "imageEditor.wide", value: 4 / 3 }]}
+                  format="image/jpeg"
+                  maxSide={1200}
+                  hint={t("imageEditor.equipmentHint")}
+                  onCancel={() => setFotoParaAjustar(null)}
+                  onDone={usarFoto}
+                />
+              ) : null}
             </div>
 
             <label className="grid gap-2 text-base font-semibold text-text">

@@ -27,6 +27,7 @@ import {
   type WorkMode,
 } from "../lib/domain";
 import { usePasteImages } from "../lib/clipboardImages";
+import { ImageEditor } from "../components/ui/ImageEditor";
 import { useLabSchedule } from "../lib/labSchedule";
 import {
   listAvailability,
@@ -102,6 +103,7 @@ export function MeuPerfil() {
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [avatarError, setAvatarError] = useState("");
+  const [avatarToAdjust, setAvatarToAdjust] = useState<File | null>(null);
   const [agenda, setAgenda] = useState<AgendaState>({});
   const [mobileAgendaWeekday, setMobileAgendaWeekday] = useState(
     1,
@@ -288,14 +290,20 @@ export function MeuPerfil() {
   async function handleAvatarChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
-    if (file) await startAvatarUpload(file);
+    if (file) startAvatarUpload(file);
   }
 
-  async function startAvatarUpload(file: File) {
+  function startAvatarUpload(file: File) {
     if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
       setAvatarError(t("profile.errPhoto"));
       return;
     }
+    setAvatarError("");
+    setAvatarToAdjust(file);
+  }
+
+  async function saveAvatar(file: File) {
+    setAvatarToAdjust(null);
 
     setAvatarError("");
     setAvatarPreview(URL.createObjectURL(file));
@@ -311,7 +319,7 @@ export function MeuPerfil() {
     }
   }
 
-  usePasteImages((files) => void startAvatarUpload(files[0]), !avatarUploading);
+  usePasteImages((files) => startAvatarUpload(files[0]), !avatarUploading && avatarToAdjust === null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -469,6 +477,17 @@ export function MeuPerfil() {
                     type="file"
                   />
                 </label>
+                {avatarToAdjust ? (
+                  <ImageEditor
+                    file={avatarToAdjust}
+                    aspects={[{ label: "imageEditor.square", value: 1 }]}
+                    round
+                    format="image/jpeg"
+                    maxSide={512}
+                    onCancel={() => setAvatarToAdjust(null)}
+                    onDone={(file) => void saveAvatar(file)}
+                  />
+                ) : null}
                 {avatarError ? (
                   <p className="text-sm font-semibold text-danger">{avatarError}</p>
                 ) : null}
