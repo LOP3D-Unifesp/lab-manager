@@ -157,9 +157,11 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
 }
 
 // No desktop é uma pílula rosa fixa no canto, para ser vista; no celular a entrada é o menu da conta e a Inicial,
-// para não brigar com a barra de baixo.
+// para não brigar com a barra de baixo. Nas telas de Sugestões some: o cabeçalho já tem o botão de enviar.
 function FloatingFeedbackButton() {
   const { openFeedback } = useFeedback();
+  const { pathname } = useLocation();
+  if (pathname === "/feedback" || pathname === "/meus-envios") return null;
   return (
     <button
       type="button"
