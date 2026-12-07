@@ -1815,7 +1815,7 @@ export async function listFeedback() {
 export async function listMyFeedback(profileId: string) {
   const { data, error } = await client()
     .from("feedback_reports")
-    .select("id, kind, message, status, task_id, coordinator_note, created_at")
+    .select("id, kind, message, photo_paths, status, task_id, coordinator_note, created_at")
     .eq("created_by", profileId)
     .order("created_at", { ascending: false });
   throwIfError(error);

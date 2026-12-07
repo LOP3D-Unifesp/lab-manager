@@ -203,6 +203,26 @@ A navegação deve indicar claramente a página atual e manter áreas clicáveis
 
 ## 10. Componentes
 
+### Reutilizar antes de criar
+
+Antes de escrever marcação nova, procure em `src/components/ui`. Telas que mostram o mesmo dado (para quem envia e para quem responde, por exemplo) usam o mesmo componente, com a diferença passada por `children` ou props.
+
+| Precisa de | Use |
+|---|---|
+| Título da página e ação principal | `PageHeader` |
+| Bloco de conteúdo | `Card` |
+| Botão, botão só com ícone | `Button`, `IconButton` |
+| Campo, lista, texto longo | `Input`, `Select`, `Textarea` (de `Input.tsx`) dentro de `Field` |
+| Senha, valor em reais, fuso, texto formatado | `PasswordInput`, `MoneyInput`, `TimezoneSelect`, `RichTextEditor` |
+| Janela e confirmação | `Modal`, `ConfirmDialog` |
+| Aviso de erro ou sucesso, lista vazia | `Alert`, `EmptyState` |
+| Abas na mesma página, abas com endereço próprio | `Tabs`, `NavTabs` |
+| Situação, métrica, pessoa | `StatusBadge`, `StatCard`, `Avatar` |
+| Fotos: anexar, mostrar, ampliar, recortar | `PhotoAttachments`, `PhotoGallery`, `PhotoViewer`, `ImageEditor` |
+| Alternar lista e cartões | `ViewToggle` |
+
+Cores vêm só dos nomes do tema (`primary`, `muted`, `border`, `warning` etc.), nunca de valores fixos. Componentes de um assunto ficam na pasta dele, como `components/feedback/FeedbackSummary.tsx`. Ao criar um componente em `ui`, acrescente-o a esta tabela.
+
 ### AppLayout
 
 Estrutura principal da aplicação. Deve conter cabeçalho, navegação responsiva e área de conteúdo. Em mobile, deve favorecer cabeçalho superior e navegação compacta. Em desktop, deve usar sidebar fixa e conteúdo com largura confortável.

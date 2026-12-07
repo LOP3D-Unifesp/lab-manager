@@ -16,6 +16,8 @@ export const sistema = {
   "whatsNew.pageTitle": { pt: "Novidades", en: "What’s new", es: "Novedades" },
   "whatsNew.pageHint": { pt: "O que mudou no Lab Manager, versão por versão.", en: "What changed in Lab Manager, version by version.", es: "Lo que cambió en Lab Manager, versión por versión." },
   "whatsNew.ok": { pt: "Entendi", en: "Got it", es: "Entendido" },
+  "whatsNew.d20261207f.photos.title": { pt: "Fotos nas suas sugestões", en: "Photos in your suggestions", es: "Fotos en tus sugerencias" },
+  "whatsNew.d20261207f.photos": { pt: "Quem envia também vê as fotos que anexou.", en: "Senders now see the photos they attached.", es: "Quien envía ahora ve las fotos adjuntas." },
   "whatsNew.d20261207e.suggestions.title": { pt: "Sugestões no menu", en: "Suggestions in the menu", es: "Sugerencias en el menú" },
   "whatsNew.d20261207e.suggestions": { pt: "Veja o que você enviou, a situação e a resposta no item Sugestões.", en: "See what you sent, its status and the reply under Suggestions.", es: "Mira lo que enviaste, su estado y la respuesta en Sugerencias." },
   "whatsNew.d20261207e.users.title": { pt: "Tela de Usuários", en: "Users page", es: "Pantalla de Usuarios" },
