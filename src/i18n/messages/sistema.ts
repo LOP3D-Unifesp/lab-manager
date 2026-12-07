@@ -16,6 +16,8 @@ export const sistema = {
   "whatsNew.pageTitle": { pt: "Novidades", en: "What’s new", es: "Novedades" },
   "whatsNew.pageHint": { pt: "O que mudou no Lab Manager, versão por versão.", en: "What changed in Lab Manager, version by version.", es: "Lo que cambió en Lab Manager, versión por versión." },
   "whatsNew.ok": { pt: "Entendi", en: "Got it", es: "Entendido" },
+  "whatsNew.d20261207g.button.title": { pt: "Tela de Sugestões livre", en: "Clearer Suggestions page", es: "Sugerencias sin estorbos" },
+  "whatsNew.d20261207g.button": { pt: "O botão flutuante não cobre mais o Salvar.", en: "The floating button no longer covers Save.", es: "El botón flotante ya no tapa Guardar." },
   "whatsNew.d20261207f.photos.title": { pt: "Fotos nas suas sugestões", en: "Photos in your suggestions", es: "Fotos en tus sugerencias" },
   "whatsNew.d20261207f.photos": { pt: "Quem envia também vê as fotos que anexou.", en: "Senders now see the photos they attached.", es: "Quien envía ahora ve las fotos adjuntas." },
   "whatsNew.d20261207e.suggestions.title": { pt: "Sugestões no menu", en: "Suggestions in the menu", es: "Sugerencias en el menú" },
