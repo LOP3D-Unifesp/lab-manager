@@ -1,18 +1,21 @@
-import { ChevronRight } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Outlet } from "react-router-dom";
 
+import { PessoaCartao } from "../components/pessoas/PessoaCartao";
+import { PessoasBarra, combinaComBusca } from "../components/pessoas/PessoasBarra";
+import { PessoaSelos } from "../components/pessoas/PessoaSelos";
+import { PessoasTabela } from "../components/pessoas/PessoasTabela";
 import { Alert } from "../components/ui/Alert";
-import { Avatar } from "../components/ui/Avatar";
 import { Button } from "../components/ui/Button";
-import { Card } from "../components/ui/Card";
 import { EmptyState } from "../components/ui/EmptyState";
 import { Field } from "../components/ui/Field";
-import { Input, Select } from "../components/ui/Input";
+import { FilterSelect } from "../components/ui/FilterSelect";
+import { Select } from "../components/ui/Input";
 import { Modal } from "../components/ui/Modal";
 import { NavTabs } from "../components/ui/NavTabs";
 import { PageHeader } from "../components/ui/PageHeader";
-import { useT } from "../i18n";
+import { ViewToggle, useViewMode } from "../components/ui/ViewToggle";
+import { getLocale, useT } from "../i18n";
 import { useAuth } from "../lib/auth";
 import type { ProfileRole, PublicProfile } from "../lib/domain";
 import { listProfiles, updateProfileAccess, type ProfileAccess } from "../lib/supabaseRepository";
@@ -27,8 +30,6 @@ export function UsuariosLayout() {
     </div>
   );
 }
-
-const semAcento = (texto: string) => texto.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 function Opcao({ checked, hint, label, onChange }: { checked: boolean; hint: string; label: string; onChange: (value: boolean) => void }) {
   return (
@@ -96,12 +97,29 @@ function AcessoModal({ isSelf, onClose, onSaved, user }: { isSelf: boolean; onCl
   );
 }
 
+type Ordenacao = "alfabetica" | "papel";
+type Filtro = "todos" | "coordenacao" | "pesquisadores" | "gestao" | "manutencao" | "aprovacao";
+
+const filtros: Record<Filtro, (user: PublicProfile) => boolean> = {
+  todos: () => true,
+  coordenacao: (user) => user.role === "coordinator",
+  pesquisadores: (user) => user.role === "researcher",
+  gestao: (user) => user.role === "researcher" && user.is_manager,
+  manutencao: (user) => user.is_maintainer,
+  aprovacao: (user) => user.role === "researcher" && user.requires_booking_approval,
+};
+
+const peso = (user: PublicProfile) => (user.role === "coordinator" ? 0 : user.is_manager ? 1 : 2);
+
 export function UsuariosAtivos() {
   const t = useT();
   const { profile } = useAuth();
   const isCoordinator = profile?.role === "coordinator";
   const [profiles, setProfiles] = useState<PublicProfile[] | null>(null);
   const [search, setSearch] = useState("");
+  const [filtro, setFiltro] = useState<Filtro>("todos");
+  const [ordenacao, setOrdenacao] = useState<Ordenacao>("alfabetica");
+  const [visualizacao, setVisualizacao] = useViewMode("lab-manager:users-view");
   const [editing, setEditing] = useState<PublicProfile | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -113,8 +131,9 @@ export function UsuariosAtivos() {
     reload().catch(() => setError(t("users.errLoad")));
   }, []);
 
-  const termo = semAcento(search.trim());
-  const visiveis = (profiles ?? []).filter((user) => semAcento(`${user.full_name} ${user.email}`).includes(termo));
+  const visiveis = (profiles ?? []).filter((user) => filtros[filtro](user) && combinaComBusca(search, user.full_name, user.email))
+    // Por papel: coordenação primeiro, depois a gestão e os demais, cada grupo em ordem alfabética.
+    .sort((a, b) => (ordenacao === "papel" ? peso(a) - peso(b) : 0) || a.full_name.localeCompare(b.full_name, getLocale()));
 
   async function saved() {
     setEditing(null);
@@ -122,58 +141,57 @@ export function UsuariosAtivos() {
     await reload();
   }
 
+  const papel = (user: PublicProfile) => t(user.role === "coordinator" ? "role.coordinator" : "role.researcher");
+  const comAprovacao = (user: PublicProfile) => user.role === "researcher" && user.requires_booking_approval;
+  // Só a coordenação edita o acesso.
+  const acao = (user: PublicProfile) =>
+    isCoordinator
+      ? { label: t("users.editAccess", { name: user.full_name }), onClick: () => { setMessage(""); setEditing(user); } }
+      : undefined;
+
   return (
-    <div className="grid gap-3">
-      <Input
-        type="search"
-        aria-label={t("users.search")}
-        placeholder={t("users.search")}
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
-      />
+    <div className="grid gap-4">
+      <PessoasBarra search={search} onSearch={setSearch}>
+        <FilterSelect label={t("researchers.sort")} value={ordenacao} onChange={(event) => setOrdenacao(event.target.value as Ordenacao)}>
+          <option value="alfabetica">{t("researchers.sortAlpha")}</option>
+          <option value="papel">{t("users.role")}</option>
+        </FilterSelect>
+        <FilterSelect label={t("users.show")} value={filtro} onChange={(event) => setFiltro(event.target.value as Filtro)}>
+          <option value="todos">{t("researchers.all")}</option>
+          <option value="coordenacao">{t("role.coordinator")}</option>
+          <option value="pesquisadores">{t("role.researcher")}</option>
+          <option value="gestao">{t("users.management")}</option>
+          <option value="manutencao">{t("users.maintenance")}</option>
+          <option value="aprovacao">{t("users.needsApproval")}</option>
+        </FilterSelect>
+        <ViewToggle mode={visualizacao} onChange={setVisualizacao} />
+      </PessoasBarra>
       {message ? <Alert variant="success">{message}</Alert> : null}
       {error ? <Alert>{error}</Alert> : null}
       {profiles !== null && visiveis.length === 0 ? <EmptyState title={t("users.noneFound")} /> : null}
-      {visiveis.length > 0 ? (
-        <Card className="overflow-hidden !p-0">
-          <ul className="divide-y divide-border">
-            {visiveis.map((user) => {
-              const marcas = [
-                t(user.role === "coordinator" ? "role.coordinator" : "role.researcher"),
-                user.is_manager && user.role === "researcher" ? t("users.management") : null,
-                user.is_maintainer ? t("users.maintenance") : null,
-              ].filter(Boolean).join(" · ");
-              const linha = (
-                <>
-                  <Avatar avatarUrl={user.avatar_url} name={user.full_name} className="h-9 w-9" />
-                  <span className="grid min-w-0 flex-1 gap-x-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-                    <span className="min-w-0">
-                      <span className="block truncate text-base font-semibold text-text">{user.full_name}</span>
-                      <span className="block truncate text-sm text-muted">{user.email}</span>
-                    </span>
-                    <span className="text-sm text-text sm:text-right">
-                      <span className="block">{marcas}</span>
-                      {user.requires_booking_approval && user.role === "researcher" ? <span className="block text-warning-dark">{t("users.needsApproval")}</span> : null}
-                    </span>
-                  </span>
-                </>
-              );
-              return (
-                <li key={user.id}>
-                  {isCoordinator ? (
-                    <button type="button" className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-background" onClick={() => { setMessage(""); setEditing(user); }}>
-                      {linha}
-                      <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
-                    </button>
-                  ) : (
-                    <div className="flex items-center gap-3 px-4 py-3">{linha}</div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </Card>
-      ) : null}
+      {visiveis.length === 0 ? null : visualizacao === "cards" ? (
+        <section className="grid auto-rows-fr gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {visiveis.map((user) => (
+            <PessoaCartao key={user.id} acao={acao(user)} avatarUrl={user.avatar_url} email={user.email} name={user.full_name} subtitle={papel(user)} marks={<PessoaSelos pessoa={user} />}>
+              <p className={`text-sm font-semibold ${comAprovacao(user) ? "text-warning-dark" : "text-muted"}`}>
+                {t(comAprovacao(user) ? "users.needsApproval" : "users.autoApproval")}
+              </p>
+            </PessoaCartao>
+          ))}
+        </section>
+      ) : (
+        <PessoasTabela
+          heading={t("users.colPerson")}
+          rows={visiveis}
+          person={(user) => ({ id: user.id, name: user.full_name, avatarUrl: user.avatar_url, acao: acao(user) })}
+          columns={[
+            { heading: t("users.role"), cell: papel },
+            { heading: t("users.colMarks"), cell: (user) => <PessoaSelos pessoa={user} /> },
+            { heading: t("researchers.colEmail"), cell: (user) => <span className="text-sm font-semibold">{user.email}</span> },
+            { heading: t("users.colPrints"), cell: (user) => (comAprovacao(user) ? <span className="font-semibold text-warning-dark">{t("users.needsApproval")}</span> : "—") },
+          ]}
+        />
+      )}
       {editing ? <AcessoModal user={editing} isSelf={editing.id === profile?.id} onClose={() => setEditing(null)} onSaved={saved} /> : null}
     </div>
   );
