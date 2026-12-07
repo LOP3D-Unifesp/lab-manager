@@ -550,46 +550,12 @@ export async function updateLabBreaks(params: {
   return data as LabSettings;
 }
 
-export async function updateProfileRole(profileId: string, role: ProfileRole) {
+export type ProfileAccess = Partial<Pick<PublicProfile, "role" | "is_manager" | "is_maintainer" | "requires_booking_approval">>;
+
+export async function updateProfileAccess(profileId: string, patch: ProfileAccess) {
   const { data, error } = await client()
     .from("profiles")
-    .update({ role })
-    .eq("id", profileId)
-    .select(publicProfileSelect)
-    .single();
-
-  throwIfError(error);
-  return mapPublicProfile(data as unknown as Omit<PublicProfile, "first_name" | "last_name">);
-}
-
-export async function updateRequiresBookingApproval(profileId: string, value: boolean) {
-  const { data, error } = await client()
-    .from("profiles")
-    .update({ requires_booking_approval: value })
-    .eq("id", profileId)
-    .select(publicProfileSelect)
-    .single();
-
-  throwIfError(error);
-  return mapPublicProfile(data as unknown as Omit<PublicProfile, "first_name" | "last_name">);
-}
-
-export async function updateIsManager(profileId: string, value: boolean) {
-  const { data, error } = await client()
-    .from("profiles")
-    .update({ is_manager: value })
-    .eq("id", profileId)
-    .select(publicProfileSelect)
-    .single();
-
-  throwIfError(error);
-  return mapPublicProfile(data as unknown as Omit<PublicProfile, "first_name" | "last_name">);
-}
-
-export async function updateIsMaintainer(profileId: string, value: boolean) {
-  const { data, error } = await client()
-    .from("profiles")
-    .update({ is_maintainer: value })
+    .update(patch)
     .eq("id", profileId)
     .select(publicProfileSelect)
     .single();
