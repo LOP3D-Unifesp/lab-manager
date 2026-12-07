@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { INITIAL_CROP, cropLayout, cropOutputSize } from "./imageCrop";
+import { INITIAL_CROP, cropLayout, cropOutputSize, fitZoom } from "./imageCrop";
 
 const foto = { width: 4000, height: 3000 };
 
@@ -10,6 +10,15 @@ describe("recorte de imagem", () => {
     expect(layout.scale).toBeCloseTo(800 / 3000);
     expect(layout.x).toBeCloseTo((4000 * (800 / 3000) - 800) / 2 / 800);
     expect(layout.y).toBe(0);
+  });
+
+  it("mostra a foto em pé inteira, centralizada e com margens", () => {
+    const emPe = { width: 900, height: 1200 };
+    const zoom = fitZoom(emPe, 4 / 3, 0);
+    const layout = cropLayout(emPe, { width: 800, height: 600 }, { ...INITIAL_CROP, zoom, x: 1 });
+    expect(layout.scale).toBeCloseTo(600 / 1200);
+    expect(layout.x).toBe(0);
+    expect(cropOutputSize(emPe, 4 / 3, { ...INITIAL_CROP, zoom }, 1200)).toEqual({ width: 1200, height: 900 });
   });
 
   it("considera a rotação", () => {

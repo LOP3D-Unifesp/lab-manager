@@ -403,6 +403,7 @@ export function Administracao() {
           aspects={logoToAdjust.variant === "favicon"
             ? [{ label: "imageEditor.square", value: 1 }]
             : [{ label: "imageEditor.original", value: null }, { label: "imageEditor.square", value: 1 }, { label: "imageEditor.wide", value: 3 }]}
+          allowFit
           format="image/png"
           maxSide={logoToAdjust.variant === "favicon" ? 256 : 800}
           onCancel={() => setLogoToAdjust(null)}

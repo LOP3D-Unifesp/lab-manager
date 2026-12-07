@@ -101,7 +101,7 @@ export function MeuPerfil() {
   const [phone, setPhone] = useState("");
   const [bio, setBio] = useState("");
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
-  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [pendingAvatar, setPendingAvatar] = useState<File | null>(null);
   const [avatarError, setAvatarError] = useState("");
   const [avatarToAdjust, setAvatarToAdjust] = useState<File | null>(null);
   const [agenda, setAgenda] = useState<AgendaState>({});
@@ -302,24 +302,15 @@ export function MeuPerfil() {
     setAvatarToAdjust(file);
   }
 
-  async function saveAvatar(file: File) {
+  // A foto fica só na prévia; vai para o servidor junto com o resto, em "Salvar".
+  function stageAvatar(file: File) {
     setAvatarToAdjust(null);
-
-    setAvatarError("");
+    setSuccessMessage("");
+    setPendingAvatar(file);
     setAvatarPreview(URL.createObjectURL(file));
-    setAvatarUploading(true);
-
-    try {
-      await uploadMyAvatar(file);
-      await refreshProfile();
-    } catch (error) {
-      setAvatarError(error instanceof Error ? error.message : t("profile.errPhoto"));
-    } finally {
-      setAvatarUploading(false);
-    }
   }
 
-  usePasteImages((files) => startAvatarUpload(files[0]), !avatarUploading && avatarToAdjust === null);
+  usePasteImages((files) => startAvatarUpload(files[0]), avatarToAdjust === null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -413,6 +404,10 @@ export function MeuPerfil() {
         phone: telefoneNormalizado,
         bio: bioNormalizada,
       });
+      if (pendingAvatar) {
+        await uploadMyAvatar(pendingAvatar);
+        setPendingAvatar(null);
+      }
       await saveProfileAvailability(
         profile.id,
         Object.entries(agenda).filter(([key]) => {
@@ -468,11 +463,11 @@ export function MeuPerfil() {
               <Avatar avatarUrl={avatarPreview ?? profile?.avatar_url} name={profile?.full_name} className="h-16 w-16 text-lg" />
               <div className="grid gap-1">
                 <label className="inline-flex w-fit cursor-pointer items-center rounded-lg border border-primary bg-surface px-4 py-2 text-sm font-bold text-primary transition hover:bg-primary-soft">
-                  {avatarUploading ? t("profile.uploading") : t("profile.changePhoto")}
+                  {t("profile.changePhoto")}
                   <input
                     accept="image/png,image/jpeg,image/webp"
                     className="hidden"
-                    disabled={avatarUploading}
+                    disabled={submitting}
                     onChange={handleAvatarChange}
                     type="file"
                   />
@@ -485,9 +480,10 @@ export function MeuPerfil() {
                     format="image/jpeg"
                     maxSide={512}
                     onCancel={() => setAvatarToAdjust(null)}
-                    onDone={(file) => void saveAvatar(file)}
+                    onDone={stageAvatar}
                   />
                 ) : null}
+                {pendingAvatar ? <p className="text-sm font-semibold text-accent-dark">{t("profile.photoPending")}</p> : null}
                 {avatarError ? (
                   <p className="text-sm font-semibold text-danger">{avatarError}</p>
                 ) : null}

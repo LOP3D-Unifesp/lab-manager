@@ -9,7 +9,7 @@ export const sistema = {
   "imageEditor.original": { pt: "Original", en: "Original", es: "Original" },
   "imageEditor.square": { pt: "Quadrado", en: "Square", es: "Cuadrado" },
   "imageEditor.wide": { pt: "Horizontal", en: "Wide", es: "Horizontal" },
-  "imageEditor.equipmentHint": { pt: "Quadro 4:3 (ideal: 1200×900), igual no computador e no celular.", en: "4:3 frame (ideal: 1200×900), the same on computer and phone.", es: "Cuadro 4:3 (ideal: 1200×900), igual en computadora y celular." },
+  "imageEditor.equipmentHint": { pt: "A foto aparece inteira; aproxime se quiser preencher o quadro (ideal: horizontal 4:3, 1200×900).", en: "The whole photo is shown; zoom in to fill the frame (ideal: 4:3 landscape, 1200×900).", es: "La foto se ve completa; acércala para llenar el cuadro (ideal: horizontal 4:3, 1200×900)." },
   "whatsNew.title": { pt: "Atualizamos o Lab Manager", en: "Lab Manager was updated", es: "Actualizamos Lab Manager" },
   "whatsNew.subtitle": { pt: "Veja o que há de novo.", en: "See what is new.", es: "Mira las novedades." },
   "whatsNew.version": { pt: "Versão {version}", en: "Version {version}", es: "Versión {version}" },

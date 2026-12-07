@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type PointerEvent } from "react";
 
 import { useT } from "../../i18n";
 import type { TranslationKey } from "../../i18n";
-import { INITIAL_CROP, MAX_ZOOM, cropLayout, cropOutputSize, drawCrop, rotatedSize, type CropState } from "../../lib/imageCrop";
+import { INITIAL_CROP, MAX_ZOOM, cropLayout, cropOutputSize, drawCrop, fitZoom, rotatedSize, type CropState } from "../../lib/imageCrop";
 import { Button } from "./Button";
 import { Modal } from "./Modal";
 
@@ -13,6 +13,8 @@ export type AspectOption = { label: TranslationKey; value: number | null };
 type ImageEditorProps = {
   file: File;
   aspects: AspectOption[];
+  /** Abre com a imagem inteira e deixa afastar até caber, sem cortar nada. */
+  allowFit?: boolean;
   /** Máscara redonda (foto de perfil). O arquivo continua quadrado. */
   round?: boolean;
   /** PNG preserva a transparência (logos). */
@@ -25,7 +27,7 @@ type ImageEditorProps = {
 
 const PREVIEW_SIDE = 800;
 
-export function ImageEditor({ aspects, file, format, hint, maxSide, onCancel, onDone, round = false }: ImageEditorProps) {
+export function ImageEditor({ allowFit = false, aspects, file, format, hint, maxSide, onCancel, onDone, round = false }: ImageEditorProps) {
   const t = useT();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drag = useRef<{ x: number; y: number } | null>(null);
@@ -46,6 +48,13 @@ export function ImageEditor({ aspects, file, format, hint, maxSide, onCancel, on
 
   const natural = image ? rotatedSize(image.width, image.height, state.rotation) : { width: 4, height: 3 };
   const aspect = aspects[aspectIndex].value ?? natural.width / natural.height;
+  const minZoom = allowFit && image ? fitZoom(image, aspect, state.rotation) : 1;
+
+  // Ao abrir, girar ou trocar o formato, volta para o enquadramento inicial.
+  useEffect(() => {
+    if (image) setState((current) => ({ ...current, zoom: minZoom, x: 0, y: 0 }));
+  }, [image, aspectIndex, state.rotation]);
+
   const frame = aspect >= 1
     ? { width: PREVIEW_SIDE, height: Math.round(PREVIEW_SIDE / aspect) }
     : { width: Math.round(PREVIEW_SIDE * aspect), height: PREVIEW_SIDE };
@@ -95,10 +104,7 @@ export function ImageEditor({ aspects, file, format, hint, maxSide, onCancel, on
                 key={option.label}
                 className="min-h-9 px-3 py-1.5 text-sm"
                 variant={index === aspectIndex ? "primary" : "secondary"}
-                onClick={() => {
-                  setAspectIndex(index);
-                  setState((current) => ({ ...current, x: 0, y: 0 }));
-                }}
+                onClick={() => setAspectIndex(index)}
               >
                 {t(option.label)}
               </Button>
@@ -131,9 +137,9 @@ export function ImageEditor({ aspects, file, format, hint, maxSide, onCancel, on
           {t("imageEditor.zoom")}
           <input
             type="range"
-            min={1}
+            min={minZoom}
             max={MAX_ZOOM}
-            step={0.01}
+            step="any"
             value={state.zoom}
             className="w-full accent-primary"
             onChange={(event) => setState((current) => ({ ...current, zoom: Number(event.target.value) }))}
@@ -144,7 +150,7 @@ export function ImageEditor({ aspects, file, format, hint, maxSide, onCancel, on
           <Button
             variant="secondary"
             className="min-h-10 px-3 py-2 text-sm"
-            onClick={() => setState((current) => ({ ...current, rotation: ((current.rotation + 90) % 360) as CropState["rotation"], x: 0, y: 0 }))}
+            onClick={() => setState((current) => ({ ...current, rotation: ((current.rotation + 90) % 360) as CropState["rotation"] }))}
           >
             <RotateCw className="mr-2 h-4 w-4" aria-hidden="true" />
             {t("imageEditor.rotate")}

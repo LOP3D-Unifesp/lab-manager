@@ -6,6 +6,7 @@ export const perfil = {
   "profile.userData": { pt: "Dados do usuário", en: "User details", es: "Datos del usuario" },
   "profile.userDataHint": { pt: "O email e o papel são controlados pela administração.", en: "Email and role are managed by the administration.", es: "El correo y el rol son gestionados por la administración." },
   "profile.uploading": { pt: "Enviando...", en: "Uploading...", es: "Subiendo..." },
+  "profile.photoPending": { pt: "Foto nova: clique em Salvar para gravar.", en: "New photo: click Save to keep it.", es: "Foto nueva: haz clic en Guardar para conservarla." },
   "profile.changePhoto": { pt: "Alterar foto", en: "Change photo", es: "Cambiar foto" },
   "profile.fullName": { pt: "Nome completo", en: "Full name", es: "Nombre completo" },
   "profile.birthDate": { pt: "Data de nascimento", en: "Date of birth", es: "Fecha de nacimiento" },

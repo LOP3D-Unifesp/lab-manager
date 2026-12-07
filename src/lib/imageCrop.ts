@@ -1,5 +1,5 @@
-// Geometria do editor de imagem. A imagem sempre cobre o quadro; o deslocamento é guardado como fração do
-// quadro, para a prévia (pequena) e o arquivo final (grande) saírem iguais.
+// Geometria do editor de imagem. Com zoom 1 a imagem cobre o quadro; abaixo disso (até `fitZoom`) ela cabe
+// inteira, com margens. O deslocamento é guardado como fração do quadro, para a prévia (pequena) e o arquivo final (grande) saírem iguais.
 export type CropState = { zoom: number; rotation: 0 | 90 | 180 | 270; flipped: boolean; x: number; y: number };
 
 export const INITIAL_CROP: CropState = { zoom: 1, rotation: 0, flipped: false, x: 0, y: 0 };
@@ -7,6 +7,13 @@ export const MAX_ZOOM = 4;
 
 export function rotatedSize(width: number, height: number, rotation: CropState["rotation"]) {
   return rotation % 180 === 0 ? { width, height } : { width: height, height: width };
+}
+
+/** Zoom em que a imagem aparece inteira dentro do quadro (1 quando as proporções já batem). */
+export function fitZoom(image: { width: number; height: number }, aspect: number, rotation: CropState["rotation"]) {
+  const rotated = rotatedSize(image.width, image.height, rotation);
+  const ratio = rotated.width / rotated.height / aspect;
+  return Math.min(ratio, 1 / ratio);
 }
 
 /** Escala da imagem dentro do quadro e os limites do deslocamento, para não sobrar borda vazia. */
