@@ -16,6 +16,7 @@ export const NOVIDADES: Novidade[] = [
     itens: [
       { titulo: "whatsNew.d20261207b.management.title", texto: "whatsNew.d20261207b.management" },
       { titulo: "whatsNew.d20261207b.resources.title", texto: "whatsNew.d20261207b.resources" },
+      { titulo: "whatsNew.d20261207b.releases.title", texto: "whatsNew.d20261207b.releases" },
     ],
   },
   {

@@ -146,9 +146,9 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
               <p className="min-w-0 truncate text-sm font-semibold leading-5 text-muted">
                 {labSettings?.name ?? t("sidebar.fallbackSubtitle")}
               </p>
-              <span className="shrink-0 text-xs text-muted" title={t("app.versionHint")}>
+              <Link to="/novidades" className="shrink-0 text-xs text-muted hover:text-primary hover:underline" title={t("app.versionHint")}>
                 {getVersaoDoApp()}
-              </span>
+              </Link>
             </div>
           )}
         </div>
