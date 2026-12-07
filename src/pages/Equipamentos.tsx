@@ -1,9 +1,11 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { History, ImagePlus, MessageSquareWarning, Pencil, Plus, Wrench } from "lucide-react";
+import { History, ImagePlus, MessageSquareWarning, Pencil, Plus, Wrench, CalendarRange } from "lucide-react";
 
 import { EndMaintenanceModal } from "../components/equipamentos/EndMaintenanceModal";
 import { MaintenanceHistoryModal } from "../components/equipamentos/MaintenanceHistoryModal";
+import { DedicationModal } from "../components/equipamentos/DedicationModal";
+import { currentDedication, formatDay, type EquipmentDedication } from "../lib/dedications";
 import { MaintenanceRequestsPanel } from "../components/equipamentos/MaintenanceRequestsPanel";
 import { ReportProblemModal } from "../components/equipamentos/ReportProblemModal";
 import { StartMaintenanceModal } from "../components/equipamentos/StartMaintenanceModal";
@@ -47,6 +49,7 @@ import {
   listMaintenanceRequests,
   listMaterials,
   setEquipmentMaterials,
+  listDedications,
   setEquipmentPhoto,
   updateEquipment,
 } from "../lib/supabaseRepository";
@@ -87,6 +90,7 @@ export function Equipamentos() {
   const { labSettings, profile } = useAuth();
   const timezone = labSettings?.timezone || getTimezonePadrao();
   const gerencia = canManage(profile);
+  const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: labSettings?.timezone || undefined }).format(new Date());
   const podeManter = canMaintain(profile);
   const [searchParams, setSearchParams] = useSearchParams();
   const vista = searchParams.get("vista") === "chamados" ? "chamados" : "equipamentos";
@@ -103,6 +107,8 @@ export function Equipamentos() {
   const [iniciarEm, setIniciarEm] = useState<Equipment | null>(null);
   const [liberarEm, setLiberarEm] = useState<Equipment | null>(null);
   const [historicoDe, setHistoricoDe] = useState<Equipment | null>(null);
+  const [dedications, setDedications] = useState<EquipmentDedication[]>([]);
+  const [dedicarEm, setDedicarEm] = useState<Equipment | null>(null);
   const [modalAberto, setModalAberto] = useState(false);
   const [emEdicao, setEmEdicao] = useState<Equipment | null>(null);
   const [form, setForm] = useState<EquipmentForm | null>(null);
@@ -130,6 +136,7 @@ export function Equipamentos() {
     setMaterials(materialsData);
     setEquipmentMaterialsState(equipmentMaterialsData);
     setEpisodes(episodesData);
+    setDedications(await listDedications());
     setRequests(requestsData);
     window.dispatchEvent(new Event("maintenance-requests-changed"));
   }
@@ -448,6 +455,21 @@ export function Equipamentos() {
                       ) : null}
                     </div>
                     <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
+                      {currentDedication(dedications, item.id, hoje) ? (
+                        <span className="text-sm font-semibold text-text">
+                          {t("dedication.badge", { project: currentDedication(dedications, item.id, hoje)!.project_name, from: formatDay(currentDedication(dedications, item.id, hoje)!.starts_on), to: formatDay(currentDedication(dedications, item.id, hoje)!.ends_on) })}
+                        </span>
+                      ) : null}
+                      {gerencia && item.type?.uses_material ? (
+                        <button
+                          type="button"
+                          className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-md text-sm font-semibold text-muted transition hover:text-primary"
+                          onClick={() => setDedicarEm(item)}
+                        >
+                          <CalendarRange className="h-4 w-4" aria-hidden="true" />
+                          {t("dedication.action")}
+                        </button>
+                      ) : null}
                       <button
                         type="button"
                         className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-md px-2 text-sm font-semibold text-muted transition hover:text-primary"
@@ -491,7 +513,7 @@ export function Equipamentos() {
               return (
                 <Card key={item.id} className="flex min-h-full flex-col">
                   {item.photo_url ? (
-                    <img src={item.photo_url} alt={t("equipment.photoAlt", { name: item.name })} loading="lazy" className="mb-4 aspect-[4/3] w-full rounded-lg border border-border bg-white object-cover" />
+                    <img src={item.photo_url} alt={t("equipment.photoAlt", { name: item.name })} loading="lazy" className="mb-4 aspect-[4/3] w-full rounded-lg border border-border bg-white object-contain" />
                   ) : null}
                   <div className="flex items-start justify-between gap-4">
                     <h3 className="min-w-0 flex-1 break-words text-2xl font-bold text-text">{item.name}</h3>
@@ -591,6 +613,21 @@ export function Equipamentos() {
                         >
                           <History className="h-4 w-4" aria-hidden="true" />
                           {t("equipment.history")}
+                        </button>
+                      ) : null}
+                      {currentDedication(dedications, item.id, hoje) ? (
+                        <span className="text-sm font-semibold text-text">
+                          {t("dedication.badge", { project: currentDedication(dedications, item.id, hoje)!.project_name, from: formatDay(currentDedication(dedications, item.id, hoje)!.starts_on), to: formatDay(currentDedication(dedications, item.id, hoje)!.ends_on) })}
+                        </span>
+                      ) : null}
+                      {gerencia && item.type?.uses_material ? (
+                        <button
+                          type="button"
+                          className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-md text-sm font-semibold text-muted transition hover:text-primary"
+                          onClick={() => setDedicarEm(item)}
+                        >
+                          <CalendarRange className="h-4 w-4" aria-hidden="true" />
+                          {t("dedication.action")}
                         </button>
                       ) : null}
                       <button
@@ -699,6 +736,17 @@ export function Equipamentos() {
             await recarregar();
             setSearchParams({ vista: "chamados" }, { replace: true });
           }}
+        />
+      ) : null}
+
+      {dedicarEm ? (
+        <DedicationModal
+          equipmentId={dedicarEm.id}
+          equipmentName={dedicarEm.name}
+          dedications={dedications}
+          today={hoje}
+          onChanged={async () => setDedications(await listDedications())}
+          onClose={() => setDedicarEm(null)}
         />
       ) : null}
 
@@ -887,6 +935,7 @@ export function Equipamentos() {
                 <ImageEditor
                   file={fotoParaAjustar}
                   aspects={[{ label: "imageEditor.wide", value: 4 / 3 }]}
+                  allowFit
                   format="image/jpeg"
                   maxSide={1200}
                   hint={t("imageEditor.equipmentHint")}

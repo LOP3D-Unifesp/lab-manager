@@ -929,6 +929,7 @@ export function getMensagemErroReserva(error: unknown) {
   const codigos = [
     "booking_conflict",
     "maintenance_conflict",
+    "equipment_dedicated",
     "incompatible_material",
     "material_required",
     "spool_not_available",

@@ -187,6 +187,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"equipment_dedications": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"ends_on": string,"equipment_id": string,"id": string,"project_id": string,"project_name": string,"starts_on": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"ends_on": string,"equipment_id": string,"id"?: string,"project_id": string,"project_name"?: string,"starts_on": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"ends_on"?: string,"equipment_id"?: string,"id"?: string,"project_id"?: string,"project_name"?: string,"starts_on"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "equipment_dedications_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "equipment_dedications_equipment_id_fkey"
+      columns: ["equipment_id"]
+isOneToOne: false
+      referencedRelation: "equipment"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "equipment_dedications_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"equipment_maintenance": {
                   Row: {
                     "created_at": string,"ended_at": string | null,"ended_by": string | null,"equipment_id": string,"expected_return_on": string | null,"id": string,"notes": string | null,"reason": string,"resolution_notes": string | null,"started_at": string,"started_by": string | null,"updated_at": string

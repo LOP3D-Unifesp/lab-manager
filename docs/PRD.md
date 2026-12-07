@@ -104,7 +104,8 @@ Funcionalidades:
 - informar material, duração estimada e projeto (escolhido na lista de projetos; o pesquisador só vê os projetos em aberto de que participa, o coordenador vê todos);
 - anexar arquivo .gcode ou .3mf em fase futura;
 - acompanhar status da reserva;
-- aprovação pelo coordenador quando a regra pede (seção 6), com alerta em tempo real de reservas pendentes.
+- aprovação pelo coordenador quando a regra pede (seção 6), com alerta em tempo real de reservas pendentes;
+- a coordenação ou a gestão pode, em **Equipamentos**, reservar uma impressora para um projeto por um período (dias inteiros): só entram reservas daquele projeto, e as já marcadas continuam valendo.
 
 ### 5.4 Módulo de projetos
 

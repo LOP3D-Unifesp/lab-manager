@@ -1,3 +1,4 @@
+import type { EquipmentDedication } from "./dedications";
 import type { TimeEntry, TimeReportRow } from "./taskTime";
 import type { TaskComment } from "./taskComments";
 import type { TaskAttachment, TaskBookingSummary, TaskPurchaseSummary } from "./taskAttachments";
@@ -982,6 +983,27 @@ export async function listBookings() {
   return ((data ?? []) as unknown as Array<Record<string, unknown> & { profile?: Omit<PublicProfile, "first_name" | "last_name"> | null }>).map(
     (booking) => ({ ...booking, profile: booking.profile ? mapPublicProfile(booking.profile) : null }),
   ) as unknown as EquipmentBooking[];
+}
+
+export async function listDedications() {
+  const { data, error } = await client()
+    .from("equipment_dedications")
+    .select("id, equipment_id, project_id, project_name, starts_on, ends_on")
+    .order("starts_on");
+  throwIfError(error);
+  return (data ?? []) as EquipmentDedication[];
+}
+
+export async function saveDedication(params: { id: string | null; equipmentId: string; projectId: string; startsOn: string; endsOn: string }) {
+  const row = { equipment_id: params.equipmentId, project_id: params.projectId, starts_on: params.startsOn, ends_on: params.endsOn };
+  const table = client().from("equipment_dedications");
+  const { error } = params.id ? await table.update(row).eq("id", params.id) : await table.insert(row);
+  throwIfError(error);
+}
+
+export async function deleteDedication(id: string) {
+  const { error } = await client().from("equipment_dedications").delete().eq("id", id);
+  throwIfError(error);
 }
 
 export async function listMaintenanceBlocks() {

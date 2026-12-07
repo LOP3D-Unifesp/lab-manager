@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(15);
+select plan(22);
 
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -84,6 +84,22 @@ select throws_ok($$ select public.extend_booking('00000000-0000-0000-0000-000000
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000901","role":"authenticated"}', true);
 select lives_ok($$ select public.extend_booking('00000000-0000-0000-0000-0000000009e1', 1440) $$, 'the coordinator extends past 24h');
 select is((select count(*)::int from public.equipment_bookings where id = '00000000-0000-0000-0000-0000000009e1' and status = 'in_progress'), 1, 'extending does not change the status');
+
+-- Equipamento reservado para um projeto.
+reset role;
+insert into public.projects (id, name, created_by) values ('00000000-0000-0000-0000-0000000009a2', 'pgtap outro', '00000000-0000-0000-0000-000000000901');
+insert into public.project_members (project_id, profile_id) values ('00000000-0000-0000-0000-0000000009a2', '00000000-0000-0000-0000-000000000902');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000902","role":"authenticated"}', true);
+select throws_ok($$ insert into public.equipment_dedications (equipment_id, project_id, starts_on, ends_on) values ('00000000-0000-0000-0000-0000000009c1', '00000000-0000-0000-0000-0000000009a2', current_date + 100, current_date + 110) $$, '42501', null, 'a researcher cannot dedicate equipment');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000901","role":"authenticated"}', true);
+select lives_ok($$ insert into public.equipment_dedications (equipment_id, project_id, starts_on, ends_on) values ('00000000-0000-0000-0000-0000000009c1', '00000000-0000-0000-0000-0000000009a2', current_date + 100, current_date + 110) $$, 'the coordinator dedicates equipment');
+select throws_ok($$ insert into public.equipment_dedications (equipment_id, project_id, starts_on, ends_on) values ('00000000-0000-0000-0000-0000000009c1', '00000000-0000-0000-0000-0000000009a1', current_date + 110, current_date + 120) $$, 'P0001', 'dedication_overlap', 'periods do not overlap');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000902","role":"authenticated"}', true);
+select is((select project_name from public.equipment_dedications where equipment_id = '00000000-0000-0000-0000-0000000009c1'), 'pgtap outro', 'everyone sees which project holds it');
+select throws_ok($$ select pg_temp.reservar(105, 60) $$, 'P0001', 'equipment_dedicated', 'another project cannot book it');
+select lives_ok($$ select public.create_booking('00000000-0000-0000-0000-0000000009c1', '00000000-0000-0000-0000-0000000009a2', date_trunc('day', now()) + interval '105 days 12 hours', 60) $$, 'the dedicated project books it');
+select lives_ok($$ select pg_temp.reservar(130, 60) $$, 'after the period anyone books again');
 
 select * from finish();
 rollback;
