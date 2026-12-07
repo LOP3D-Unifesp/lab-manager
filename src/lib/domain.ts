@@ -260,6 +260,7 @@ export type PublicProfile = {
   is_active: boolean;
   requires_booking_approval: boolean;
   is_maintainer: boolean;
+  is_manager: boolean;
   avatar_url: string | null;
   created_at: string;
   updated_at: string;
@@ -554,6 +555,11 @@ export function splitName(fullName: string) {
 }
 
 // Coordenador ou responsável pela manutenção: quem pode tratar chamados e pôr equipamento em manutenção.
+// Coordenação ou quem tem a marcação de gestão. Não vale para aprovar reservas ou compras, papéis e configurações.
+export function canManage(profile: { role: ProfileRole; is_manager?: boolean } | null | undefined) {
+  return profile?.role === "coordinator" || profile?.is_manager === true;
+}
+
 export function canMaintain(profile: { role: ProfileRole; is_maintainer?: boolean } | null | undefined) {
   return profile?.role === "coordinator" || profile?.is_maintainer === true;
 }

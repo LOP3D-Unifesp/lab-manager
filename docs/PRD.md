@@ -17,7 +17,7 @@ O sistema deve permitir que todos os usuários autenticados visualizem quem esta
 
 ## 3. Perfis de usuário
 
-O sistema terá dois papéis principais:
+O sistema terá dois papéis principais, e uma marcação de gestão:
 
 ### Coordenador
 
@@ -31,6 +31,18 @@ Pode:
 - visualizar todas as agendas;
 - aprovar ou rejeitar reservas pendentes e acompanhar o ciclo operacional (iniciar, concluir ou marcar como falha);
 - editar ou cancelar reservas, quando necessário.
+
+### Gestão (marcação)
+
+Não é um papel: a coordenação marca em **Usuários** um pesquisador que ajuda na gestão. Além do que o pesquisador faz, ele pode:
+- cadastrar e editar equipamentos, materiais e estoque;
+- ver, criar e editar todos os projetos, com membros, fomentos, pedidos de entrada e tarefas (não exclui projetos);
+- marcar como comprado e entregue os pedidos de compra já aprovados, e desfazer essas duas etapas;
+- convidar pesquisadores (e reenviar ou revogar esses convites);
+- cuidar do catálogo de habilidades e ajustar a agenda de qualquer pessoa;
+- ver as análises do laboratório e tratar as sugestões enviadas.
+
+Continuam só com a coordenação: papéis e marcações, configurações do laboratório, bolsas e contratos, aprovação de reservas e de compras. A manutenção segue a marcação própria (5.7).
 
 ### Pesquisador
 

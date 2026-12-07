@@ -11,6 +11,7 @@ import { PageHeader } from "../components/ui/PageHeader";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { ViewToggle, useViewMode } from "../components/ui/ViewToggle";
 import { useCurrentProfile } from "../lib/currentUser";
+import { canManage } from "../lib/domain";
 import type { PublicProfile, ProfileSkill, Skill } from "../lib/domain";
 import { getCatalogSuggestionErrorMessage, type CatalogSuggestion, type MyCatalogSuggestion } from "../lib/catalogSuggestions";
 import {
@@ -42,7 +43,7 @@ function profileTemHabilidade(
 
 export function Habilidades() {
   const { currentProfile } = useCurrentProfile();
-  const isCoordinator = currentProfile?.role === "coordinator";
+  const gerencia = canManage(currentProfile);
   const [profiles, setProfiles] = useState<PublicProfile[]>([]);
   const [skills, setSkills] = useState<Skill[]>([]);
   const [profileSkills, setProfileSkills] = useState<ProfileSkill[]>([]);
@@ -74,7 +75,7 @@ export function Habilidades() {
   async function carregarDados() {
     const [profilesData, skillsData, profileSkillsData] = await Promise.all([
       listProfiles(),
-      listSkills(isCoordinator),
+      listSkills(gerencia),
       listProfileSkills(),
     ]);
 
@@ -99,7 +100,7 @@ export function Habilidades() {
   }, []);
 
   useEffect(() => {
-    if (!isCoordinator) return undefined;
+    if (!gerencia) return undefined;
     let ativo = true;
     listPendingCatalogSuggestions("skill")
       .then((data) => ativo && setSugestoes(data))
@@ -107,7 +108,7 @@ export function Habilidades() {
     return () => {
       ativo = false;
     };
-  }, [isCoordinator]);
+  }, [gerencia]);
 
   function abrirCadastro() {
     setSkillEmEdicao(null);
@@ -302,7 +303,7 @@ export function Habilidades() {
       <PageHeader
         title={t("skills.title")}
         description={t("skills.subtitle")}
-        action={isCoordinator ? (
+        action={gerencia ? (
           <Button fullWidth onClick={abrirCadastro}>
             <Plus className="mr-2 h-5 w-5" aria-hidden="true" />
             {t("skills.new")}
@@ -317,7 +318,7 @@ export function Habilidades() {
 
       <MySuggestions title={t("suggest.mineSkills")} items={minhasSugestoes} />
 
-      {isCoordinator ? (
+      {gerencia ? (
         <PendingSuggestions
           title={t("suggest.pendingSkills", { count: sugestoes.length })}
           items={sugestoes}
@@ -357,7 +358,7 @@ export function Habilidades() {
 
             const acoes = (
               <div className="flex flex-wrap gap-2">
-                {isCoordinator ? (
+                {gerencia ? (
                   <Button
                     className="min-h-9 px-3 py-2 text-sm"
                     variant="secondary"
@@ -434,7 +435,7 @@ export function Habilidades() {
                     </span>
                   </div>
                   <div className="flex gap-2">
-                    {isCoordinator ? (
+                    {gerencia ? (
                       <Button
                         className="min-h-9 px-3 py-2 text-sm"
                         variant="secondary"
@@ -470,7 +471,7 @@ export function Habilidades() {
           <p className="text-lg font-semibold text-muted">
             {t("skills.none")}
           </p>
-          {isCoordinator ? (
+          {gerencia ? (
             <Button className="mt-4" onClick={abrirCadastro}>
               {t("skills.registerFirst")}
             </Button>
@@ -482,7 +483,7 @@ export function Habilidades() {
         </Card>
       )}
 
-      {gerenciamentoAberto && (isCoordinator || sugerindo) ? (
+      {gerenciamentoAberto && (gerencia || sugerindo) ? (
         <Modal
           sheet
           title={sugerindo ? t("suggest.skillTitle") : skillEmEdicao ? t("skills.edit") : t("skills.new")}

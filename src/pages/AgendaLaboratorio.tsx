@@ -7,6 +7,7 @@ import { Card } from "../components/ui/Card";
 import { Modal } from "../components/ui/Modal";
 import { PageHeader } from "../components/ui/PageHeader";
 import {
+  canManage,
   getClasseContador,
   getCorDia,
   getDiaAbreviado,
@@ -62,7 +63,7 @@ function getSemanaAtual(operatingWeekdays: number[]) {
 
 export function AgendaLaboratorio() {
   const { profile } = useAuth();
-  const isCoordinator = profile?.role === "coordinator";
+  const gerencia = canManage(profile);
   const { periodos, timeline, operatingWeekdays, workspaceCapacity: limitePorHorario, loadingSchedule } = useLabSchedule();
   const semanaAtual = useMemo(() => getSemanaAtual(operatingWeekdays), [operatingWeekdays]);
   const calendarioRef = useRef<HTMLElement | null>(null);
@@ -592,7 +593,7 @@ export function AgendaLaboratorio() {
                               {entry.pesquisador}
                             </span>
                           </span>
-                          {isCoordinator || entry.profileId === profile?.id ? (
+                          {gerencia || entry.profileId === profile?.id ? (
                           <button
                             type="button"
                             title={t("agenda.deleteSlot")}
@@ -634,7 +635,7 @@ export function AgendaLaboratorio() {
                             <span className="rounded-full border border-primary bg-primary-soft px-2.5 py-1 text-xs font-bold text-primary">
                               {t("agenda.remote")}
                             </span>
-                            {isCoordinator || entry.profileId === profile?.id ? (
+                            {gerencia || entry.profileId === profile?.id ? (
                             <button
                               type="button"
                               title={t("agenda.deleteSlot")}
@@ -673,7 +674,7 @@ export function AgendaLaboratorio() {
                             <span className="rounded-full border border-warning bg-warning-soft px-2.5 py-1 text-xs font-bold text-warning-dark">
                               {t("agenda.classTag")}
                             </span>
-                            {isCoordinator || entry.profileId === profile?.id ? (
+                            {gerencia || entry.profileId === profile?.id ? (
                             <button
                               type="button"
                               title={t("agenda.deleteSlot")}

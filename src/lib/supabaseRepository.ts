@@ -100,6 +100,7 @@ export const publicProfileSelect = [
   "is_active",
   "requires_booking_approval",
   "is_maintainer",
+  "is_manager",
   "avatar_url",
   "created_at",
   "updated_at",
@@ -572,6 +573,18 @@ export async function updateRequiresBookingApproval(profileId: string, value: bo
   return mapPublicProfile(data as unknown as Omit<PublicProfile, "first_name" | "last_name">);
 }
 
+export async function updateIsManager(profileId: string, value: boolean) {
+  const { data, error } = await client()
+    .from("profiles")
+    .update({ is_manager: value })
+    .eq("id", profileId)
+    .select(publicProfileSelect)
+    .single();
+
+  throwIfError(error);
+  return mapPublicProfile(data as unknown as Omit<PublicProfile, "first_name" | "last_name">);
+}
+
 export async function updateIsMaintainer(profileId: string, value: boolean) {
   const { data, error } = await client()
     .from("profiles")
@@ -961,7 +974,7 @@ export async function listBookings() {
       approved_by_profile:profiles!equipment_bookings_approved_by_fkey(full_name),
       rejected_by_profile:profiles!equipment_bookings_rejected_by_fkey(full_name),
       cancelled_by_profile:profiles!equipment_bookings_cancelled_by_fkey(full_name),
-      profile:profiles!equipment_bookings_profile_id_fkey(id, full_name, email, role, academic_affiliation, funding_grants:profile_funding_grants(agency, agency_other, grant_name, weekly_hours, monthly_value, project_id, start_date, end_date, process_number), weekly_workload_hours, lattes_url, nationality_country_code, phone, bio, is_active, requires_booking_approval, is_maintainer, avatar_url, created_at, updated_at)
+      profile:profiles!equipment_bookings_profile_id_fkey(id, full_name, email, role, academic_affiliation, funding_grants:profile_funding_grants(agency, agency_other, grant_name, weekly_hours, monthly_value, project_id, start_date, end_date, process_number), weekly_workload_hours, lattes_url, nationality_country_code, phone, bio, is_active, requires_booking_approval, is_maintainer, is_manager, avatar_url, created_at, updated_at)
     `)
     .order("starts_at");
   throwIfError(error);

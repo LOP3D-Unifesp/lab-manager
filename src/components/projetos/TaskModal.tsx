@@ -1,3 +1,4 @@
+import { canManage } from "../../lib/domain";
 import { getLocale, t } from "../../i18n";
 import { FormEvent, useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -128,7 +129,6 @@ export function TaskModal({
   const [aba, setAba] = useState<TaskModalTab>(initialTab);
   const [totalComentarios, setTotalComentarios] = useState(task?.comment_count ?? 0);
   const { profile: eu } = useAuth();
-  const isCoordinator = eu?.role === "coordinator";
   const [totalAnexos, setTotalAnexos] = useState(task?.attachment_count ?? 0);
   const [totalReservas, setTotalReservas] = useState<number | null>(null);
   const [totalCompras, setTotalCompras] = useState<number | null>(null);
@@ -525,7 +525,7 @@ export function TaskModal({
               taskId={task.id}
               projectId={task.project_id}
               profileId={eu?.id ?? ""}
-              canDeleteAny={isCoordinator || task.created_by === eu?.id}
+              canDeleteAny={canManage(eu) || task.created_by === eu?.id}
               onCountChange={setTotalAnexos}
             />
           </div>

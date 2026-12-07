@@ -25,7 +25,7 @@ import {
   type PeriodKey,
 } from "../lib/analytics";
 import { useCurrentProfile } from "../lib/currentUser";
-import { getBookingStatusLabel, getTimezonePadrao, type Equipment, type EquipmentBooking, type PublicProfile } from "../lib/domain";
+import { canManage, getBookingStatusLabel, getTimezonePadrao, type Equipment, type EquipmentBooking, type PublicProfile } from "../lib/domain";
 import { isSpoolLow } from "../lib/inventory";
 import type { MaintenanceEpisode } from "../lib/maintenance";
 import { getTaskStatusLabel, isTaskOverdue, formatCurrencyBRL, type ProjectTask, type TaskStatus } from "../lib/projects";
@@ -113,15 +113,15 @@ export function Analytics() {
   const t = useT();
   const { currentProfile } = useCurrentProfile();
   const [searchParams, setSearchParams] = useSearchParams();
-  const isCoordinator = currentProfile?.role === "coordinator";
-  const tab: Tab = searchParams.get("aba") === "lab" && isCoordinator ? "lab" : "mine";
+  const gerencia = canManage(currentProfile);
+  const tab: Tab = searchParams.get("aba") === "lab" && gerencia ? "lab" : "mine";
   const periodParam = searchParams.get("periodo");
   const period: PeriodKey = periodOptions.includes(periodParam as PeriodKey) ? (periodParam as PeriodKey) : "30d";
   const now = useMemo(() => new Date(), []);
   const profileId = currentProfile?.id;
   const [people, setPeople] = useState<PublicProfile[]>([]);
   // Só o coordenador escolhe de quem são os números; os demais veem sempre os próprios.
-  const requestedPerson = isCoordinator ? searchParams.get("pessoa") : null;
+  const requestedPerson = gerencia ? searchParams.get("pessoa") : null;
   const knownPerson = people.length === 0 || people.some((person) => person.id === requestedPerson);
   const selectedId = requestedPerson && knownPerson ? requestedPerson : profileId;
   const range = useMemo(() => getPeriodRange(period, now), [period, now]);
@@ -142,10 +142,10 @@ export function Analytics() {
     Promise.all([
       listBookings(),
       listPurchaseRequests(),
-      isCoordinator ? listVisibleTasks() : Promise.resolve([] as ProjectTask[]),
-      isCoordinator ? listEquipment() : Promise.resolve([] as Equipment[]),
-      isCoordinator ? listMaintenanceEpisodes() : Promise.resolve([] as MaintenanceEpisode[]),
-      isCoordinator ? listSpools() : Promise.resolve([] as MaterialSpool[]),
+      gerencia ? listVisibleTasks() : Promise.resolve([] as ProjectTask[]),
+      gerencia ? listEquipment() : Promise.resolve([] as Equipment[]),
+      gerencia ? listMaintenanceEpisodes() : Promise.resolve([] as MaintenanceEpisode[]),
+      gerencia ? listSpools() : Promise.resolve([] as MaterialSpool[]),
     ])
       .then(([bookingsData, purchasesData, labTasksData, equipmentData, episodesData, spoolsData]) => {
         if (!ativo) return;
@@ -164,10 +164,10 @@ export function Analytics() {
     return () => {
       ativo = false;
     };
-  }, [profileId, isCoordinator]);
+  }, [profileId, gerencia]);
 
   useEffect(() => {
-    if (!isCoordinator) return undefined;
+    if (!gerencia) return undefined;
     let ativo = true;
     listProfiles()
       .then((data) => ativo && setPeople(data))
@@ -175,7 +175,7 @@ export function Analytics() {
     return () => {
       ativo = false;
     };
-  }, [isCoordinator]);
+  }, [gerencia]);
 
   // Tarefas da pessoa escolhida; ao trocar, a lista anterior sai da tela enquanto a nova chega.
   useEffect(() => {
@@ -251,7 +251,7 @@ export function Analytics() {
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div role="tablist" aria-label={t("analytics.title")} className="flex gap-2">
-          {(["mine", ...(isCoordinator ? ["lab"] : [])] as Tab[]).map((item) => (
+          {(["mine", ...(gerencia ? ["lab"] : [])] as Tab[]).map((item) => (
             <button
               key={item}
               type="button"
@@ -263,7 +263,7 @@ export function Analytics() {
                 tab === item ? "border-primary bg-primary-soft text-primary-dark" : "border-border bg-surface text-text hover:border-primary",
               ].join(" ")}
             >
-              {t(item === "lab" ? "analytics.tabLab" : isCoordinator ? "analytics.tabPerson" : "analytics.tabMine")}
+              {t(item === "lab" ? "analytics.tabLab" : gerencia ? "analytics.tabPerson" : "analytics.tabMine")}
             </button>
           ))}
         </div>
@@ -287,7 +287,7 @@ export function Analytics() {
 
       {tab === "mine" ? (
         <>
-          {isCoordinator && people.length > 0 ? (
+          {gerencia && people.length > 0 ? (
             <label className="flex flex-wrap items-center gap-3 text-base font-semibold text-text">
               {t("analytics.person")}
               <select

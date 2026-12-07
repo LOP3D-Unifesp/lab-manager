@@ -25,6 +25,7 @@ import {
 import { useAuth } from "../lib/auth";
 import { countOpenRequests, isRequestActive, sortRequests, type MaintenanceRequest } from "../lib/maintenanceRequests";
 import {
+  canManage,
   canMaintain,
   equipmentUsesMaterial,
   getTimezonePadrao,
@@ -84,7 +85,7 @@ export function Equipamentos() {
   const t = useT();
   const { labSettings, profile } = useAuth();
   const timezone = labSettings?.timezone || getTimezonePadrao();
-  const isCoordinator = profile?.role === "coordinator";
+  const gerencia = canManage(profile);
   const podeManter = canMaintain(profile);
   const [searchParams, setSearchParams] = useSearchParams();
   const vista = searchParams.get("vista") === "chamados" ? "chamados" : "equipamentos";
@@ -185,7 +186,7 @@ export function Equipamentos() {
   }
 
   function abrirCadastro() {
-    if (!isCoordinator) return;
+    if (!gerencia) return;
     setErro("");
     setEmEdicao(null);
     setForm(formVazio());
@@ -275,7 +276,7 @@ export function Equipamentos() {
 
   async function salvarEquipamento(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!isCoordinator || !form) {
+    if (!gerencia || !form) {
       setErro(t("equipment.errCoordinatorOnly"));
       return;
     }
@@ -334,7 +335,7 @@ export function Equipamentos() {
               <Plus className="mr-2 h-5 w-5" aria-hidden="true" />
               {t("equipment.openRequest")}
             </Button>
-          ) : isCoordinator ? (
+          ) : gerencia ? (
             <Button fullWidth variant="primary" onClick={abrirCadastro}>
               <Plus className="mr-2 h-5 w-5" aria-hidden="true" />
               {t("equipment.register")}
@@ -460,7 +461,7 @@ export function Equipamentos() {
                           </Button>
                         )
                       ) : null}
-                      {isCoordinator ? (
+                      {gerencia ? (
                         <button
                           type="button"
                           title={t("equipment.edit")}
@@ -616,7 +617,7 @@ export function Equipamentos() {
                           </Button>
                         )
                       ) : null}
-                      {isCoordinator ? (
+                      {gerencia ? (
                         <button
                           type="button"
                           title={t("equipment.edit")}
@@ -652,7 +653,7 @@ export function Equipamentos() {
           equipment={iniciarEm}
           timezone={timezone}
           onClose={() => setIniciarEm(null)}
-          onScheduled={isCoordinator ? (bloco) => {
+          onScheduled={profile?.role === "coordinator" ? (bloco) => {
             setAvisoManutencao(t("start.scheduleSuccess", {
               name: iniciarEm.name,
               from: formatMaintenanceDateTime(bloco.starts_at, timezone),

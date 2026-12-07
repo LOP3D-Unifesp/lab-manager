@@ -12,8 +12,8 @@ import { useT } from "../../i18n";
 import { navLabelKey } from "../../i18n/navLabels";
 import { useAuth } from "../../lib/auth";
 
-function canShowMobileItem(item: NavigationItem, role?: string) {
-  return !item.mobileRole || item.mobileRole === role;
+function canShowMobileItem(item: NavigationItem, role?: string, isManager?: boolean) {
+  return !item.mobileRole || item.mobileRole === role || Boolean(item.allowManager && isManager);
 }
 
 function getRegularItemClass(isActive: boolean) {
@@ -31,14 +31,14 @@ export function MobileNavigation() {
   const [isOpen, setIsOpen] = useState(false);
   const secondaryNavigationId = "mobile-secondary-navigation";
   const primaryItems = mobilePrimaryNavigationItems.filter((item) =>
-    canShowMobileItem(item, profile?.role),
+    canShowMobileItem(item, profile?.role, profile?.is_manager),
   );
   const secondaryItems = mobileSecondaryNavigationItems.filter((item) =>
-    canShowMobileItem(item, profile?.role),
+    canShowMobileItem(item, profile?.role, profile?.is_manager),
   );
   const actionItem =
     mobileActionNavigationItem &&
-    canShowMobileItem(mobileActionNavigationItem, profile?.role)
+    canShowMobileItem(mobileActionNavigationItem, profile?.role, profile?.is_manager)
       ? mobileActionNavigationItem
       : null;
   const firstPrimaryItems = primaryItems.slice(0, 2);

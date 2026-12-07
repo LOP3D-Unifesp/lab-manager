@@ -1127,6 +1127,10 @@ Finalidade: qualquer pessoa do laboratorio envia uma sugestao ou um erro; a coor
 Finalidade: qualquer pessoa avisa que um equipamento tem problema; os responsaveis pela manutencao
 iniciam a manutencao e resolvem.
 
+- `profiles.is_manager` (boolean, padrao `false`, migration `20261207150000_manager_flag`): marcacao de gestao,
+  alterada so pelo coordenador. `private.can_manage()` (coordenador ou perfil ativo com a marcacao) vale para
+  equipamentos, inventario, projetos e tarefas, habilidades, agenda, sugestoes e leitura de convites; em compras, so
+  as transicoes entre `approved`, `purchased` e `delivered`. Nao vale para reservas, papeis nem configuracoes.
 - `profiles.is_maintainer` (boolean, padrao `false`): marca quem faz manutencao. So o coordenador altera
   (RLS de `profiles`). `private.can_maintain()` e verdadeira para perfil ativo que seja coordenador ou
   responsavel pela manutencao.

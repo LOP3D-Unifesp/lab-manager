@@ -266,7 +266,7 @@ export function Compras() {
       ) : (
         <ul className="grid gap-3">
           {visiveis.map((purchase) => {
-            const actions = getPurchaseActions(purchase, profileId, isCoordinator);
+            const actions = getPurchaseActions(purchase, profileId, isCoordinator, profile?.is_manager === true);
             const busy = ocupado === purchase.id;
             return (
               <li key={purchase.id}>

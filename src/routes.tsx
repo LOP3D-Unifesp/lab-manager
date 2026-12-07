@@ -35,6 +35,7 @@ import { AcceptInvitation } from "./pages/AcceptInvitation";
 import { Privacy } from "./pages/Privacy";
 import { UsuariosAtivos, UsuariosLayout } from "./pages/Usuarios";
 import { useAuth } from "./lib/auth";
+import { canManage } from "./lib/domain";
 
 // Analytics carrega o Recharts; fica em um pedaço à parte para não pesar o resto do app.
 const Analytics = lazy(() => import("./pages/Analytics").then((module) => ({ default: module.Analytics })));
@@ -102,13 +103,9 @@ function ProtectedApp() {
     return <Navigate to="/" replace />;
   }
 
-  if (
-    (location.pathname.startsWith("/administracao") ||
-      location.pathname.startsWith("/usuarios") ||
-      location.pathname.startsWith("/feedback") ||
-      location.pathname.startsWith("/reservas/historico")) &&
-    profile.role !== "coordinator"
-  ) {
+  const soCoordenacao = location.pathname.startsWith("/administracao") || location.pathname.startsWith("/reservas/historico");
+  const gestao = location.pathname.startsWith("/usuarios") || location.pathname.startsWith("/feedback");
+  if ((soCoordenacao && profile.role !== "coordinator") || (gestao && !canManage(profile))) {
     return <Navigate to="/" replace />;
   }
 

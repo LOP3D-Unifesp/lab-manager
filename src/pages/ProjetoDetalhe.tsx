@@ -19,6 +19,7 @@ import { Card } from "../components/ui/Card";
 import { PageHeader } from "../components/ui/PageHeader";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { useAuth } from "../lib/auth";
+import { canManage } from "../lib/domain";
 import type { PublicProfile } from "../lib/domain";
 import { formatAmount, type MaterialSpool, type MaterialUnit } from "../lib/inventory";
 import {
@@ -69,7 +70,7 @@ export function ProjetoDetalhe() {
   const t = useT();
   const { id = "" } = useParams();
   const { profile } = useAuth();
-  const isCoordinator = profile?.role === "coordinator";
+  const gerencia = canManage(profile);
   const [project, setProject] = useState<Project | null | undefined>(undefined);
   // Quem não participa do projeto vê só o resumo (e pode pedir para entrar).
   const [resumo, setResumo] = useState<ProjectDirectoryEntry | null>(null);
@@ -162,7 +163,7 @@ export function ProjetoDetalhe() {
   }, [aba, id, rolos]);
 
   useEffect(() => {
-    if (!isCoordinator) return;
+    if (!gerencia) return;
     let ativo = true;
     Promise.all([listProfiles(), listFundingAgencies()])
       .then(([people, agencyList]) => {
@@ -174,7 +175,7 @@ export function ProjetoDetalhe() {
     return () => {
       ativo = false;
     };
-  }, [isCoordinator]);
+  }, [gerencia]);
 
   async function salvarMembros() {
     try {
@@ -243,7 +244,7 @@ export function ProjetoDetalhe() {
         title={project.name}
         description={project.description ?? t("projects.noDescription")}
         action={
-          isCoordinator ? (
+          gerencia ? (
             <Button variant="secondary" onClick={() => setEditando(true)}>
               <Pencil className="mr-2 h-5 w-5" aria-hidden="true" />
               {t("projects.edit")}
@@ -340,7 +341,7 @@ export function ProjetoDetalhe() {
             sort={quadro.ordem}
             personalOrder={quadro.ordemPessoal}
             tasks={tarefasVisiveis}
-            canDelete={(task) => Boolean(isCoordinator) || task.created_by === profile?.id}
+            canDelete={(task) => Boolean(gerencia) || task.created_by === profile?.id}
             onArchive={quadro.arquivar}
             onDelete={quadro.apagar}
             onDragChange={quadro.arrastar}
@@ -389,7 +390,7 @@ export function ProjetoDetalhe() {
 
       {aba === "membros" ? (
         <Card>
-          {isCoordinator ? (
+          {gerencia ? (
             <div className="grid gap-4">
               <MembersEditor profiles={profiles} value={membrosForm} onChange={setMembrosForm} disabled={salvando} />
               <div className="flex justify-end">
@@ -415,7 +416,7 @@ export function ProjetoDetalhe() {
 
       {aba === "fomento" ? (
         <Card>
-          {isCoordinator ? (
+          {gerencia ? (
             <div className="grid gap-4">
               <FundingEditor
                 agencies={agencies}
@@ -478,7 +479,7 @@ export function ProjetoDetalhe() {
           task={tarefaAberta.task}
           members={project.members}
           defaultStatus={tarefaAberta.status}
-          canDelete={isCoordinator || tarefaAberta.task?.created_by === profile?.id}
+          canDelete={gerencia || tarefaAberta.task?.created_by === profile?.id}
           onClose={() => setTarefaAberta(null)}
           onSaved={async () => {
             setTarefaAberta(null);

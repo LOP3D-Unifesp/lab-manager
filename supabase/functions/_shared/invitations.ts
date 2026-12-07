@@ -44,30 +44,31 @@ export function getFunctionClients(request: Request) {
   } as const;
 }
 
-export async function requireCoordinator(
+// Coordenação, ou quem tem a marcação de gestão (que só pode lidar com convites de pesquisador).
+export async function requireInviter(
   accessToken: string,
   authClient: SupabaseClient,
   adminClient: SupabaseClient,
-): Promise<{ user?: User; error?: Response }> {
+): Promise<{ user?: User; isCoordinator?: boolean; error?: Response }> {
   const { data: authData, error: authError } = await authClient.auth.getUser(accessToken);
 
   if (authError || !authData.user) {
     return { error: jsonResponse({ error: "not_authenticated" }, 401) };
   }
 
-  const { data: coordinator } = await adminClient
+  const { data: inviter } = await adminClient
     .from("profiles")
-    .select("id")
+    .select("role, is_manager")
     .eq("id", authData.user.id)
-    .eq("role", "coordinator")
     .eq("is_active", true)
     .maybeSingle();
 
-  if (!coordinator) {
+  const isCoordinator = inviter?.role === "coordinator";
+  if (!isCoordinator && !inviter?.is_manager) {
     return { error: jsonResponse({ error: "coordinator_required" }, 403) };
   }
 
-  return { user: authData.user };
+  return { user: authData.user, isCoordinator };
 }
 
 export async function requireInstalledLab(adminClient: SupabaseClient) {

@@ -176,8 +176,11 @@ export function getPurchaseUndo(status: PurchaseStatus): PurchaseUndo | null {
   return null;
 }
 
-// O coordenador decide e acompanha até a entrega; quem pediu só edita e cancela enquanto ninguém decidiu.
-export function getPurchaseActions(purchase: PurchaseRequest, profileId: string | null, isCoordinator: boolean): PurchaseActions {
+// O coordenador decide e acompanha até a entrega; a gestão registra compra e entrega do que foi aprovado;
+// quem pediu só edita e cancela enquanto ninguém decidiu.
+export function getPurchaseActions(purchase: PurchaseRequest, profileId: string | null, isCoordinator: boolean, isManager = false): PurchaseActions {
+  const follows = isCoordinator || isManager;
+  const managerUndo = isManager && (purchase.status === "purchased" || purchase.status === "delivered");
   const isAuthor = purchase.requested_by !== null && purchase.requested_by === profileId;
   const waiting = purchase.status === "requested";
   return {
@@ -185,9 +188,9 @@ export function getPurchaseActions(purchase: PurchaseRequest, profileId: string 
     cancel: (waiting && (isAuthor || isCoordinator)) || (isCoordinator && purchase.status === "approved"),
     approve: isCoordinator && waiting,
     reject: isCoordinator && waiting,
-    purchase: isCoordinator && purchase.status === "approved",
-    deliver: isCoordinator && purchase.status === "purchased",
-    undo: isCoordinator ? getPurchaseUndo(purchase.status) : null,
+    purchase: follows && purchase.status === "approved",
+    deliver: follows && purchase.status === "purchased",
+    undo: isCoordinator || managerUndo ? getPurchaseUndo(purchase.status) : null,
   };
 }
 
