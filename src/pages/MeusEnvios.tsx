@@ -1,19 +1,12 @@
-import { MessageSquare } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { FEEDBACK_CHANGED_EVENT } from "../components/feedback/FeedbackProvider";
-import { Card } from "../components/ui/Card";
-import { StatusBadge } from "../components/ui/StatusBadge";
+import { FeedbackSummary } from "../components/feedback/FeedbackSummary";
+import { Alert } from "../components/ui/Alert";
+import { EmptyState } from "../components/ui/EmptyState";
 import { getLocale, useT } from "../i18n";
 import { useAuth } from "../lib/auth";
-import {
-  getFeedbackErrorMessage,
-  getFeedbackKindLabel,
-  getFeedbackKindVariant,
-  getFeedbackStatusLabel,
-  getFeedbackStatusVariant,
-  type MyFeedback,
-} from "../lib/feedback";
+import { getFeedbackErrorMessage, type MyFeedback } from "../lib/feedback";
 import { listMyFeedback } from "../lib/supabaseRepository";
 
 export function MeusEnvios() {
@@ -42,39 +35,19 @@ export function MeusEnvios() {
 
   return (
     <div>
-      {erro ? <p role="alert" className="mb-4 rounded-lg border border-danger bg-danger-soft p-3 text-base font-semibold text-danger">{erro}</p> : null}
+      {erro ? <Alert className="mb-4">{erro}</Alert> : null}
       {reports === null && !erro ? <p className="text-lg text-muted">{t("feedback.loading")}</p> : null}
-      {reports?.length === 0 ? (
-        <Card>
-          <div className="flex flex-col items-center gap-2 py-6 text-center">
-            <MessageSquare className="h-8 w-8 text-muted" aria-hidden="true" />
-            <p className="text-lg font-semibold">{t("myFeedback.none")}</p>
-          </div>
-        </Card>
-      ) : null}
-      <div className="grid max-w-3xl gap-4">
+      {reports?.length === 0 ? <EmptyState title={t("myFeedback.none")} /> : null}
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
         {reports?.map((report) => (
-          <Card key={report.id}>
-            <div className="grid gap-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <StatusBadge label={getFeedbackKindLabel(report.kind)} variant={getFeedbackKindVariant(report.kind)} />
-                  <StatusBadge
-                    label={report.status === "planned" && report.task_id ? t("feedback.approved") : getFeedbackStatusLabel(report.status)}
-                    variant={getFeedbackStatusVariant(report.status)}
-                  />
-                </div>
-                <p className="text-sm text-muted">{data(report.created_at)}</p>
+          <FeedbackSummary key={report.id} author={profile?.full_name ?? ""} meta={data(report.created_at)} report={report}>
+            {report.coordinator_note ? (
+              <div className="rounded-lg border border-border bg-background p-3">
+                <p className="text-sm font-semibold text-muted">{t("myFeedback.reply")}</p>
+                <p className="whitespace-pre-wrap break-words text-base text-text">{report.coordinator_note}</p>
               </div>
-              <p className="whitespace-pre-wrap break-words text-base text-text">{report.message}</p>
-              {report.coordinator_note ? (
-                <div className="rounded-lg border border-border bg-background p-3">
-                  <p className="text-sm font-semibold text-muted">{t("myFeedback.reply")}</p>
-                  <p className="whitespace-pre-wrap break-words text-base text-text">{report.coordinator_note}</p>
-                </div>
-              ) : null}
-            </div>
-          </Card>
+            ) : null}
+          </FeedbackSummary>
         ))}
       </div>
     </div>

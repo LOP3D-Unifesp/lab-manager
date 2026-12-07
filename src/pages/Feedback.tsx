@@ -1,13 +1,14 @@
 import { getLocale, t } from "../i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { MessageSquare } from "lucide-react";
 
 import { FEEDBACK_CHANGED_EVENT } from "../components/feedback/FeedbackProvider";
+import { FeedbackSummary } from "../components/feedback/FeedbackSummary";
+import { Alert } from "../components/ui/Alert";
 import { Button } from "../components/ui/Button";
-import { Card } from "../components/ui/Card";
-import { PhotoGallery } from "../components/ui/PhotoGallery";
-import { StatusBadge } from "../components/ui/StatusBadge";
+import { EmptyState } from "../components/ui/EmptyState";
+import { Field } from "../components/ui/Field";
+import { Input, Select, Textarea } from "../components/ui/Input";
 import {
   FEEDBACK_TASK_PROJECT_NAME,
   canApproveFeedback,
@@ -15,20 +16,13 @@ import {
   feedbackStatusOptions,
   filterFeedback,
   getFeedbackErrorMessage,
-  getFeedbackKindLabel,
-  getFeedbackKindVariant,
-  getFeedbackStatusLabel,
-  getFeedbackStatusVariant,
   sortFeedback,
   type FeedbackFilters,
   type FeedbackReport,
   type FeedbackStatus,
 } from "../lib/feedback";
 import { describeUserAgent } from "../lib/userAgent";
-import { approveFeedbackToTask, getFeedbackPhotoUrls, listFeedback, updateFeedback } from "../lib/supabaseRepository";
-
-const selectClassName =
-  "min-h-11 min-w-0 rounded-lg border border-border bg-surface px-4 text-base outline-none transition focus:border-primary";
+import { approveFeedbackToTask, listFeedback, updateFeedback } from "../lib/supabaseRepository";
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat(getLocale(), { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(
@@ -71,87 +65,62 @@ function FeedbackCard({ onSaved, report }: { onSaved: (aprovou: boolean) => Prom
   }
 
   return (
-    <Card className="min-w-0">
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge label={getFeedbackKindLabel(report.kind)} variant={getFeedbackKindVariant(report.kind)} />
-            <StatusBadge
-              label={report.status === "planned" && report.task_id ? t("feedback.approved") : getFeedbackStatusLabel(report.status)}
-              variant={getFeedbackStatusVariant(report.status)}
-            />
-          </div>
-          <p className="text-sm text-muted">
-            {report.author_name ?? t("feedback.removedPerson")} · {formatDate(report.created_at)}
-          </p>
-        </div>
-
-        <p className="whitespace-pre-wrap break-words text-base text-text">{report.message}</p>
-
-        <PhotoGallery
-          altFor={(n) => t("feedback.photoAlt", { n, name: report.author_name ?? t("feedback.removedPerson") })}
-          loadUrls={getFeedbackPhotoUrls}
-          paths={report.photo_paths ?? []}
-          zipName={`feedback-${report.author_name ?? "anonimo"}-${report.created_at.slice(0, 10)}`}
-        />
-
-        <p className="text-sm text-muted">
-          {report.page_path ? (
-            <>
-              Página:{" "}
-              <Link className="font-semibold text-primary underline" to={report.page_path}>
-                {report.page_path}
-              </Link>
-            </>
-          ) : null}
-          {report.user_agent ? <span className="block max-w-full truncate" title={report.user_agent}>{describeUserAgent(report.user_agent)}</span> : null}
-        </p>
-
-        {report.task && report.task_id ? (
-          <Link className="w-fit font-semibold text-primary underline" to={`/projetos/${report.task.project_id}?tarefa=${report.task_id}&aba=details`}>
-            {t("feedback.openTask")}
-          </Link>
+    <FeedbackSummary
+      author={report.author_name ?? t("feedback.removedPerson")}
+      meta={`${report.author_name ?? t("feedback.removedPerson")} · ${formatDate(report.created_at)}`}
+      report={report}
+    >
+      <p className="text-sm text-muted">
+        {report.page_path ? (
+          <>
+            Página:{" "}
+            <Link className="font-semibold text-primary underline" to={report.page_path}>
+              {report.page_path}
+            </Link>
+          </>
         ) : null}
-        <form className="grid items-start gap-3 border-t border-border pt-3 sm:grid-cols-[200px_1fr_auto]" onSubmit={(event) => { event.preventDefault(); void salvar(); }}>
-          <label className="grid gap-1 text-sm font-semibold text-text">
-            {t("feedback.status")}
-            <select className={selectClassName} disabled={salvando} value={status} onChange={(e) => setStatusEditado(e.target.value as FeedbackStatus)}>
-              {feedbackStatusOptions.map((option) => {
-                const aprovada = temAprovacao && option.value === "planned" && !(report.status === "planned" && report.task_id === null);
-                return (
-                  <option key={option.value} value={option.value} disabled={aprovada && !podeAprovar && report.task_id === null}>
-                    {aprovada ? t("feedback.approved") : option.label}
-                  </option>
-                );
-              })}
-            </select>
-          </label>
-          <label className="grid gap-1 text-sm font-semibold text-text">
-            {t("feedback.internalNote")}
-            <textarea
-              className="min-h-11 min-w-0 rounded-lg border border-border bg-background px-4 py-2.5 text-base font-normal text-text outline-none transition focus:border-primary"
-              rows={2}
-              disabled={salvando}
-              value={note}
-              onChange={(e) => setNoteEditada(e.target.value)}
-            />
-          </label>
-          {criarTarefa ? (
-            <label className="grid gap-1 text-sm font-semibold text-text sm:col-span-2 sm:row-start-2">
-              {t("feedback.taskTitle")}
-              <input className={selectClassName} disabled={salvando} required value={titulo} onChange={(event) => setTitulo(event.target.value)} />
-              <span className="font-normal text-muted">{t("feedback.taskDestination", { project: FEEDBACK_TASK_PROJECT_NAME })}</span>
-            </label>
-          ) : null}
-          <div className="sm:col-start-3 sm:row-start-1 sm:pt-6">
-            <Button disabled={!podeSalvar} type="submit">
-              {salvando ? t("common.saving") : criarTarefa ? t("feedback.createTask") : t("common.save")}
-            </Button>
-          </div>
-        </form>
-        {erro ? <p role="alert" className="text-sm font-semibold text-danger">{erro}</p> : null}
-      </div>
-    </Card>
+        {report.user_agent ? <span className="block max-w-full truncate" title={report.user_agent}>{describeUserAgent(report.user_agent)}</span> : null}
+      </p>
+
+      {report.task && report.task_id ? (
+        <Link className="w-fit font-semibold text-primary underline" to={`/projetos/${report.task.project_id}?tarefa=${report.task_id}&aba=details`}>
+          {t("feedback.openTask")}
+        </Link>
+      ) : null}
+      <form className="grid items-start gap-3 border-t border-border pt-3 sm:grid-cols-[200px_1fr_auto]" onSubmit={(event) => { event.preventDefault(); void salvar(); }}>
+        <Field label={t("feedback.status")}>
+          <Select disabled={salvando} value={status} onChange={(e) => setStatusEditado(e.target.value as FeedbackStatus)}>
+            {feedbackStatusOptions.map((option) => {
+              const aprovada = temAprovacao && option.value === "planned" && !(report.status === "planned" && report.task_id === null);
+              return (
+                <option key={option.value} value={option.value} disabled={aprovada && !podeAprovar && report.task_id === null}>
+                  {aprovada ? t("feedback.approved") : option.label}
+                </option>
+              );
+            })}
+          </Select>
+        </Field>
+        <Field label={t("feedback.internalNote")}>
+          <Textarea
+            rows={2}
+            disabled={salvando}
+            value={note}
+            onChange={(e) => setNoteEditada(e.target.value)}
+          />
+        </Field>
+        {criarTarefa ? (
+          <Field className="sm:col-span-2 sm:row-start-2" label={t("feedback.taskTitle")} hint={t("feedback.taskDestination", { project: FEEDBACK_TASK_PROJECT_NAME })}>
+            <Input disabled={salvando} required value={titulo} onChange={(event) => setTitulo(event.target.value)} />
+          </Field>
+        ) : null}
+        <div className="sm:col-start-3 sm:row-start-1 sm:pt-8">
+          <Button disabled={!podeSalvar} type="submit">
+            {salvando ? t("common.saving") : criarTarefa ? t("feedback.createTask") : t("common.save")}
+          </Button>
+        </div>
+      </form>
+      {erro ? <Alert>{erro}</Alert> : null}
+    </FeedbackSummary>
   );
 }
 
@@ -203,15 +172,13 @@ export function Feedback() {
   return (
     <>
       <div className="mb-5 grid gap-3 sm:grid-cols-[minmax(0,1fr)_180px_200px]">
-        <input
-          className={selectClassName}
+        <Input
           placeholder={t("feedback.searchPlaceholder")}
           value={filtros.search}
           onChange={(e) => setFiltros((current) => ({ ...current, search: e.target.value }))}
         />
-        <select
+        <Select
           aria-label={t("feedback.type")}
-          className={selectClassName}
           value={filtros.kind}
           onChange={(e) => setFiltros((current) => ({ ...current, kind: e.target.value as FeedbackFilters["kind"] }))}
         >
@@ -221,10 +188,9 @@ export function Feedback() {
               {option.label}
             </option>
           ))}
-        </select>
-        <select
+        </Select>
+        <Select
           aria-label={t("feedback.status")}
-          className={selectClassName}
           value={filtros.status}
           onChange={(e) => setFiltros((current) => ({ ...current, status: e.target.value as FeedbackFilters["status"] }))}
         >
@@ -235,29 +201,21 @@ export function Feedback() {
               {option.value === "planned" ? t("feedback.approvedOrPlanned") : option.label}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       {novas > 0 ? (
         <p className="mb-4 text-base font-semibold text-warning-dark">{t("feedback.newCount", { count: novas })}</p>
       ) : null}
 
-      {erro ? (
-        <p className="mb-4 rounded-lg border border-danger bg-danger-soft p-3 text-base font-semibold text-danger">{erro}</p>
-      ) : null}
+      {erro ? <Alert className="mb-4">{erro}</Alert> : null}
 
       {reports === null && !erro ? <p className="text-lg text-muted">{t("feedback.loading")}</p> : null}
 
       {reports !== null && visiveis.length === 0 ? (
-        <Card>
-          <div className="flex flex-col items-center gap-2 py-6 text-center">
-            <MessageSquare className="h-8 w-8 text-muted" aria-hidden="true" />
-            <p className="text-lg font-semibold">{reports.length === 0 ? t("feedback.none") : t("feedback.noneFiltered")}</p>
-            {reports.length === 0 ? (
-              <p className="text-muted">{t("feedback.noneHint")}</p>
-            ) : null}
-          </div>
-        </Card>
+        <EmptyState title={reports.length === 0 ? t("feedback.none") : t("feedback.noneFiltered")}>
+          {reports.length === 0 ? t("feedback.noneHint") : null}
+        </EmptyState>
       ) : null}
 
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
