@@ -65,7 +65,7 @@ function FeedbackModal({ onClose, pagePath }: { onClose: () => void; pagePath: s
           <CheckCircle2 className="h-10 w-10 text-success-dark" aria-hidden="true" />
           <p className="text-lg font-semibold text-text">{t("feedback.thanks")}</p>
           <p className="text-base text-muted">{t("feedback.thanksHint")}</p>
-          <Link className="font-semibold text-primary underline" to="/meus-envios" onClick={onClose}>{t("myFeedback.follow")}</Link>
+          <Link className="font-semibold text-primary underline" to="/feedback" onClick={onClose}>{t("myFeedback.follow")}</Link>
           <Button onClick={onClose}>{t("common.close")}</Button>
         </div>
       </Modal>

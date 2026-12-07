@@ -1,10 +1,8 @@
 import { MessageSquare } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { FEEDBACK_CHANGED_EVENT, useFeedback } from "../components/feedback/FeedbackProvider";
-import { Button } from "../components/ui/Button";
+import { FEEDBACK_CHANGED_EVENT } from "../components/feedback/FeedbackProvider";
 import { Card } from "../components/ui/Card";
-import { PageHeader } from "../components/ui/PageHeader";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { getLocale, useT } from "../i18n";
 import { useAuth } from "../lib/auth";
@@ -21,7 +19,6 @@ import { listMyFeedback } from "../lib/supabaseRepository";
 export function MeusEnvios() {
   const t = useT();
   const { profile } = useAuth();
-  const { openFeedback } = useFeedback();
   const [reports, setReports] = useState<MyFeedback[] | null>(null);
   const [erro, setErro] = useState("");
 
@@ -45,11 +42,6 @@ export function MeusEnvios() {
 
   return (
     <div>
-      <PageHeader
-        title={t("myFeedback.title")}
-        description={t("myFeedback.subtitle")}
-        action={<Button onClick={openFeedback}>{t("account.sendFeedback")}</Button>}
-      />
       {erro ? <p role="alert" className="mb-4 rounded-lg border border-danger bg-danger-soft p-3 text-base font-semibold text-danger">{erro}</p> : null}
       {reports === null && !erro ? <p className="text-lg text-muted">{t("feedback.loading")}</p> : null}
       {reports?.length === 0 ? (

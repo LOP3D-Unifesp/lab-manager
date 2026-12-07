@@ -1,61 +1,180 @@
-import { useT } from "../i18n";
-import { useEffect, useState } from "react";
-import { ArrowUpRight, Users } from "lucide-react";
-import { NavLink, Outlet } from "react-router-dom";
+import { ChevronRight } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { Outlet } from "react-router-dom";
 
+import { Alert } from "../components/ui/Alert";
+import { Avatar } from "../components/ui/Avatar";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
+import { EmptyState } from "../components/ui/EmptyState";
+import { Field } from "../components/ui/Field";
+import { Input, Select } from "../components/ui/Input";
+import { Modal } from "../components/ui/Modal";
+import { NavTabs } from "../components/ui/NavTabs";
 import { PageHeader } from "../components/ui/PageHeader";
-import { StatusBadge } from "../components/ui/StatusBadge";
+import { useT } from "../i18n";
 import { useAuth } from "../lib/auth";
 import type { ProfileRole, PublicProfile } from "../lib/domain";
-import { listProfiles, updateIsMaintainer, updateIsManager, updateProfileRole, updateRequiresBookingApproval } from "../lib/supabaseRepository";
+import { listProfiles, updateProfileAccess, type ProfileAccess } from "../lib/supabaseRepository";
 
 export function UsuariosLayout() {
   const t = useT();
-  return <div><PageHeader title={t("users.title")} description={t("users.subtitle")} />
-    <nav aria-label={t("users.sections")} className="mb-5 flex gap-2 border-b border-border pb-3">
-      <NavLink end className={({ isActive }) => `rounded-lg px-4 py-2 font-semibold ${isActive ? "bg-primary text-white" : "border border-border bg-surface text-primary"}`} to="/usuarios">{t("users.tabActive")}</NavLink>
-      <NavLink className={({ isActive }) => `rounded-lg px-4 py-2 font-semibold ${isActive ? "bg-primary text-white" : "border border-border bg-surface text-primary"}`} to="/usuarios/convites">{t("users.tabInvites")}</NavLink>
-    </nav><Outlet /></div>;
+  return (
+    <div>
+      <PageHeader title={t("users.title")} description={t("users.subtitle")} />
+      <NavTabs label={t("users.sections")} tabs={[{ to: "/usuarios", label: t("users.tabActive") }, { to: "/usuarios/convites", label: t("users.tabInvites") }]} />
+      <Outlet />
+    </div>
+  );
+}
+
+const semAcento = (texto: string) => texto.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+
+function Opcao({ checked, hint, label, onChange }: { checked: boolean; hint: string; label: string; onChange: (value: boolean) => void }) {
+  return (
+    <label className="flex cursor-pointer gap-3 border-t border-border py-3">
+      <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-primary" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+      <span>
+        <span className="block text-base font-semibold text-text">{label}</span>
+        <span className="block text-sm text-muted">{hint}</span>
+      </span>
+    </label>
+  );
+}
+
+function AcessoModal({ isSelf, onClose, onSaved, user }: { isSelf: boolean; onClose: () => void; onSaved: () => Promise<void>; user: PublicProfile }) {
+  const t = useT();
+  const [role, setRole] = useState<ProfileRole>(user.role);
+  const [manager, setManager] = useState(user.is_manager);
+  const [maintainer, setMaintainer] = useState(user.is_maintainer);
+  const [approval, setApproval] = useState(user.requires_booking_approval);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  // Só vai o que mudou.
+  const patch: ProfileAccess = {
+    ...(role !== user.role ? { role } : {}),
+    ...(manager !== user.is_manager ? { is_manager: manager } : {}),
+    ...(maintainer !== user.is_maintainer ? { is_maintainer: maintainer } : {}),
+    ...(approval !== user.requires_booking_approval ? { requires_booking_approval: approval } : {}),
+  };
+  const changed = Object.keys(patch).length > 0;
+
+  async function save(event?: FormEvent) {
+    event?.preventDefault();
+    if (!changed || saving) return;
+    try {
+      setSaving(true);
+      setError("");
+      await updateProfileAccess(user.id, patch);
+      await onSaved();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : t("users.errSave"));
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Modal narrow title={user.full_name} description={user.email} onClose={onClose} onSave={() => void save()} unsaved={changed} trackInputs={false}>
+      <form className="grid" onSubmit={save}>
+        <Field className="mb-4" label={t("users.role")}>
+          <Select disabled={isSelf} value={role} onChange={(event) => setRole(event.target.value as ProfileRole)}>
+            <option value="researcher">{t("role.researcher")}</option>
+            <option value="coordinator">{t("role.coordinator")}</option>
+          </Select>
+        </Field>
+        {role === "researcher" ? <Opcao label={t("users.management")} hint={t("users.managementHint")} checked={manager} onChange={setManager} /> : null}
+        <Opcao label={t("users.maintenance")} hint={t("users.maintenanceHint")} checked={maintainer} onChange={setMaintainer} />
+        {role === "researcher" ? <Opcao label={t("users.printApproval")} hint={t("users.printApprovalHint")} checked={approval} onChange={setApproval} /> : null}
+        {error ? <Alert className="mb-3">{error}</Alert> : null}
+        <div className="flex justify-end gap-3 border-t border-border pt-4">
+          <Button type="button" variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>
+          <Button type="submit" disabled={!changed || saving}>{saving ? t("common.saving") : t("common.save")}</Button>
+        </div>
+      </form>
+    </Modal>
+  );
 }
 
 export function UsuariosAtivos() {
   const t = useT();
   const { profile } = useAuth();
   const isCoordinator = profile?.role === "coordinator";
-  const [profiles, setProfiles] = useState<PublicProfile[]>([]);
-  const [message, setMessage] = useState(""); const [error, setError] = useState("");
-  const [savingId, setSavingId] = useState<string | null>(null);
-  async function reload() { setProfiles(await listProfiles()); }
-  useEffect(() => { reload().catch(() => setError(t("users.errLoad"))); }, []);
-  async function changeRole(id: string, role: ProfileRole) {
-    setSavingId(id); setError(""); setMessage("");
-    try { await updateProfileRole(id, role); await reload(); setMessage(t("users.roleUpdated")); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : t("users.errRole")); }
-    finally { setSavingId(null); }
+  const [profiles, setProfiles] = useState<PublicProfile[] | null>(null);
+  const [search, setSearch] = useState("");
+  const [editing, setEditing] = useState<PublicProfile | null>(null);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  async function reload() {
+    setProfiles(await listProfiles());
   }
-  async function toggleRequiresApproval(id: string, current: boolean) {
-    setSavingId(id); setError(""); setMessage("");
-    try { await updateRequiresBookingApproval(id, !current); await reload(); setMessage(t("users.approvalUpdated")); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : t("users.errApproval")); }
-    finally { setSavingId(null); }
+  useEffect(() => {
+    reload().catch(() => setError(t("users.errLoad")));
+  }, []);
+
+  const termo = semAcento(search.trim());
+  const visiveis = (profiles ?? []).filter((user) => semAcento(`${user.full_name} ${user.email}`).includes(termo));
+
+  async function saved() {
+    setEditing(null);
+    setMessage(t("users.accessUpdated"));
+    await reload();
   }
-  async function toggleMaintainer(id: string, current: boolean) {
-    setSavingId(id); setError(""); setMessage("");
-    try { await updateIsMaintainer(id, !current); await reload(); setMessage(current ? t("users.maintainerRemoved") : t("users.maintainerMarked")); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : t("users.errMaintainer")); }
-    finally { setSavingId(null); }
-  }
-  async function toggleManager(id: string, current: boolean) {
-    setSavingId(id); setError(""); setMessage("");
-    try { await updateIsManager(id, !current); await reload(); setMessage(current ? t("users.managerRemoved") : t("users.managerMarked")); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : t("users.errManager")); }
-    finally { setSavingId(null); }
-  }
-  return <Card><div className="mb-5 flex items-start gap-3"><div className="rounded-lg bg-primary-soft p-3 text-primary"><Users className="h-5 w-5" /></div><div><h2 className="text-2xl font-bold">{t("users.activeTitle")}</h2><p className="mt-1 text-muted">{t("users.activeHint")}</p></div></div>
-    {message ? <p className="mb-4 rounded-lg border border-success bg-success-soft p-3 font-semibold text-success-dark">{message}</p> : null}{error ? <p className="mb-4 rounded-lg border border-danger bg-danger-soft p-3 font-semibold text-danger">{error}</p> : null}
-    <div className="grid gap-3">{profiles.map((user) => <div className="rounded-lg border border-border bg-background p-4" key={user.id}><div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-lg font-bold">{user.full_name}</p><p className="text-sm text-muted">{user.email}</p></div><div className="flex flex-wrap gap-2"><StatusBadge label={t(user.role === "coordinator" ? "role.coordinator" : "role.researcher")} variant={user.role === "coordinator" ? "success" : "neutral"} />{user.is_maintainer ? <StatusBadge label={t("users.maintenance")} variant="info" /> : null}{user.is_manager && user.role === "researcher" ? <StatusBadge label={t("users.management")} variant="info" /> : null}{user.role === "researcher" ? <StatusBadge label={t(user.requires_booking_approval ? "users.needsApproval" : "users.autoApproval")} variant={user.requires_booking_approval ? "warning" : "neutral"} /> : null}</div></div>
-      {isCoordinator ? <div className="mt-4 flex flex-wrap gap-2">{user.role === "researcher" ? <Button className="min-h-9 px-3 py-2 text-sm" disabled={savingId === user.id} onClick={() => changeRole(user.id, "coordinator")}><ArrowUpRight className="mr-2 h-4 w-4" />{t("users.promote")}</Button> : user.id !== profile?.id ? <Button className="min-h-9 px-3 py-2 text-sm" variant="secondary" disabled={savingId === user.id} onClick={() => changeRole(user.id, "researcher")}><ArrowUpRight className="mr-2 h-4 w-4 rotate-180" />{t("users.demote")}</Button> : null}{user.role === "researcher" ? <Button className="min-h-9 px-3 py-2 text-sm" variant="secondary" disabled={savingId === user.id} onClick={() => toggleRequiresApproval(user.id, user.requires_booking_approval)}>{user.requires_booking_approval ? t("users.makeAuto") : t("users.requireApproval")}</Button> : null}<Button className="min-h-9 px-3 py-2 text-sm" variant="secondary" disabled={savingId === user.id} onClick={() => toggleMaintainer(user.id, user.is_maintainer)}>{user.is_maintainer ? t("users.removeMaintainer") : t("users.markMaintainer")}</Button>{user.role === "researcher" ? <Button className="min-h-9 px-3 py-2 text-sm" variant="secondary" disabled={savingId === user.id} onClick={() => toggleManager(user.id, user.is_manager)}>{user.is_manager ? t("users.removeManager") : t("users.markManager")}</Button> : null}</div> : null}</div>)}</div>
-  </Card>;
+
+  return (
+    <div className="grid gap-3">
+      <Input
+        type="search"
+        aria-label={t("users.search")}
+        placeholder={t("users.search")}
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+      />
+      {message ? <Alert variant="success">{message}</Alert> : null}
+      {error ? <Alert>{error}</Alert> : null}
+      {profiles !== null && visiveis.length === 0 ? <EmptyState title={t("users.noneFound")} /> : null}
+      {visiveis.length > 0 ? (
+        <Card className="overflow-hidden !p-0">
+          <ul className="divide-y divide-border">
+            {visiveis.map((user) => {
+              const marcas = [
+                t(user.role === "coordinator" ? "role.coordinator" : "role.researcher"),
+                user.is_manager && user.role === "researcher" ? t("users.management") : null,
+                user.is_maintainer ? t("users.maintenance") : null,
+              ].filter(Boolean).join(" · ");
+              const linha = (
+                <>
+                  <Avatar avatarUrl={user.avatar_url} name={user.full_name} className="h-9 w-9" />
+                  <span className="grid min-w-0 flex-1 gap-x-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                    <span className="min-w-0">
+                      <span className="block truncate text-base font-semibold text-text">{user.full_name}</span>
+                      <span className="block truncate text-sm text-muted">{user.email}</span>
+                    </span>
+                    <span className="text-sm text-text sm:text-right">
+                      <span className="block">{marcas}</span>
+                      {user.requires_booking_approval && user.role === "researcher" ? <span className="block text-warning-dark">{t("users.needsApproval")}</span> : null}
+                    </span>
+                  </span>
+                </>
+              );
+              return (
+                <li key={user.id}>
+                  {isCoordinator ? (
+                    <button type="button" className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-background" onClick={() => { setMessage(""); setEditing(user); }}>
+                      {linha}
+                      <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+                    </button>
+                  ) : (
+                    <div className="flex items-center gap-3 px-4 py-3">{linha}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      ) : null}
+      {editing ? <AcessoModal user={editing} isSelf={editing.id === profile?.id} onClose={() => setEditing(null)} onSaved={saved} /> : null}
+    </div>
+  );
 }

@@ -6,7 +6,6 @@ import { MessageSquare } from "lucide-react";
 import { FEEDBACK_CHANGED_EVENT } from "../components/feedback/FeedbackProvider";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
-import { PageHeader } from "../components/ui/PageHeader";
 import { PhotoGallery } from "../components/ui/PhotoGallery";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import {
@@ -203,11 +202,6 @@ export function Feedback() {
 
   return (
     <>
-      <PageHeader
-        title={t("feedback.title")}
-        description={t("feedback.subtitle")}
-      />
-
       <div className="mb-5 grid gap-3 sm:grid-cols-[minmax(0,1fr)_180px_200px]">
         <input
           className={selectClassName}
