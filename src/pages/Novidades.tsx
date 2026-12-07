@@ -9,7 +9,7 @@ export function Novidades() {
   return (
     <div>
       <PageHeader title={t("whatsNew.pageTitle")} description={t("whatsNew.pageHint")} />
-      <Card className="max-w-3xl">
+      <Card>
         <NovidadesLista novidades={NOVIDADES} />
       </Card>
     </div>
