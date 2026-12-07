@@ -460,7 +460,7 @@ export function MeuPerfil() {
             </div>
 
             <div className="mb-5 flex items-center gap-4">
-              <Avatar avatarUrl={avatarPreview ?? profile?.avatar_url} name={profile?.full_name} className="h-16 w-16 text-lg" />
+              <Avatar avatarUrl={avatarPreview ?? profile?.avatar_url} name={profile?.full_name} className="h-28 w-28 text-3xl" />
               <div className="grid gap-1">
                 <label className="inline-flex w-fit cursor-pointer items-center rounded-lg border border-primary bg-surface px-4 py-2 text-sm font-bold text-primary transition hover:bg-primary-soft">
                   {t("profile.changePhoto")}

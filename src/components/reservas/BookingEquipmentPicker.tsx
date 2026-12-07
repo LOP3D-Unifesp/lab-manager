@@ -16,6 +16,8 @@ const stateClassName: Record<StatusVariant, string> = {
   warning: "text-warning-dark",
   danger: "text-danger-dark",
   info: "text-primary-dark",
+  primary: "text-primary-dark",
+  accent: "text-accent-dark",
 };
 
 type Props = {

@@ -107,6 +107,12 @@ export const admin = {
   "users.printApprovalHint": { pt: "A coordenação aprova cada reserva de impressora.", en: "A coordinator approves each printer booking.", es: "La coordinación aprueba cada reserva de impresora." },
   "users.accessUpdated": { pt: "Acesso atualizado.", en: "Access updated.", es: "Acceso actualizado." },
   "users.errSave": { pt: "Não foi possível salvar o acesso.", en: "Could not save access.", es: "No se pudo guardar el acceso." },
+  "users.show": { pt: "Mostrar", en: "Show", es: "Mostrar" },
+  "users.editAccess": { pt: "Editar o acesso de {name}", en: "Edit access for {name}", es: "Editar el acceso de {name}" },
+  "users.colPerson": { pt: "Pessoa", en: "Person", es: "Persona" },
+  "users.colMarks": { pt: "Marcações", en: "Marks", es: "Marcas" },
+  "users.autoApproval": { pt: "Impressões automáticas", en: "Prints approved automatically", es: "Impresiones automáticas" },
+  "users.colPrints": { pt: "Impressões", en: "Prints", es: "Impresiones" },
   "users.errLoad": { pt: "Não foi possível carregar os usuários.", en: "Could not load users.", es: "No se pudieron cargar los usuarios." },
 
   "invites.stageSent": { pt: "Enviado", en: "Sent", es: "Enviada" },

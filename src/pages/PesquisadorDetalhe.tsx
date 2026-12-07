@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 
 import { ContractViewer } from "../components/profile/ContractViewer";
 import { ReadOnlyWeeklySchedule } from "../components/profile/ReadOnlyWeeklySchedule";
+import { PessoaSelos } from "../components/pessoas/PessoaSelos";
 import { Avatar } from "../components/ui/Avatar";
 import { Card } from "../components/ui/Card";
 import { PageHeader } from "../components/ui/PageHeader";
@@ -177,10 +178,13 @@ export function PesquisadorDetalhe() {
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Card className="min-w-0 p-4 sm:p-5">
-          <div className="flex items-center gap-4">
-            <Avatar avatarUrl={profile.avatar_url} name={profile.full_name} className="h-20 w-20 shrink-0 text-2xl" />
+          <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
+            <Avatar avatarUrl={profile.avatar_url} name={profile.full_name} className="h-32 w-32 text-4xl sm:h-40 sm:w-40" />
             <div className="min-w-0">
               <p className="text-xl font-bold text-text">{profile.full_name}</p>
+              <div className="mt-2 flex justify-center empty:hidden sm:justify-start">
+                <PessoaSelos pessoa={profile} />
+              </div>
               {presenca ? (
                 <div className="mt-2">
                   <StatusBadge label={getPresencaLabel(presenca)} variant={getPresencaVariant(presenca)} />

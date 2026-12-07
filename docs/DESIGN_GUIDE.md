@@ -220,6 +220,12 @@ Antes de escrever marcação nova, procure em `src/components/ui`. Telas que mos
 | Situação, métrica, pessoa | `StatusBadge`, `StatCard`, `Avatar` |
 | Fotos: anexar, mostrar, ampliar, recortar | `PhotoAttachments`, `PhotoGallery`, `PhotoViewer`, `ImageEditor` |
 | Alternar lista e cartões | `ViewToggle` |
+| Filtro ou ordenação compacta | `FilterSelect` |
+| Lista de pessoas (cartões ou tabela) | `components/pessoas/PessoaCartao` e `PessoasTabela` |
+| Busca e filtros acima de uma lista de pessoas | `components/pessoas/PessoasBarra` |
+| Marcações de uma pessoa (gestão, manutenção) | `components/pessoas/PessoaSelos` |
+
+Dentro da área logada, os cartões e listas ocupam a mesma largura do `PageHeader`: a largura máxima já é dada pelo `AppLayout`, então não use `max-w-*` em um bloco de página.
 
 Cores vêm só dos nomes do tema (`primary`, `muted`, `border`, `warning` etc.), nunca de valores fixos. Componentes de um assunto ficam na pasta dele, como `components/feedback/FeedbackSummary.tsx`. Ao criar um componente em `ui`, acrescente-o a esta tabela.
 

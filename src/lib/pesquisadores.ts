@@ -27,6 +27,7 @@ export type Pesquisador = {
   cargaHorariaSemanal: number | null;
   lattesUrl: string;
   habilidades: string[];
+  marcas: Pick<PublicProfile, "role" | "is_manager" | "is_maintainer">;
 };
 
 export function getVinculoLabel(value: string | null) {
@@ -100,6 +101,7 @@ function montarPesquisador(profile: PublicProfile, availability: AvailabilitySlo
     cargaHorariaSemanal: profile.weekly_workload_hours,
     lattesUrl: profile.lattes_url ?? "",
     habilidades: [],
+    marcas: { role: profile.role, is_manager: profile.is_manager, is_maintainer: profile.is_maintainer },
   };
 }
 
