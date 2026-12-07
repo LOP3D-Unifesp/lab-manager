@@ -6,7 +6,7 @@ import { supabase } from "./supabaseClient";
 import type { BookingFileInfo } from "./gcode3mf";
 import type { MyTimerEntry } from "./timerCheck";
 import type { AppNotification, NotificationGroup } from "./notifications";
-import type { FeedbackKind, FeedbackReport, FeedbackStatus } from "./feedback";
+import type { FeedbackKind, FeedbackReport, MyFeedback, FeedbackStatus } from "./feedback";
 import type { MaintenanceRequest, MaintenanceRequestStatus, MaintenanceUrgency } from "./maintenanceRequests";
 import type { MaintenancePurchase, PurchaseRequest, PurchaseStatus, PurchaseUrgency } from "./purchases";
 import type {
@@ -1821,6 +1821,17 @@ export async function listFeedback() {
     author_name: author?.full_name ?? null,
     author_email: author?.email ?? null,
   })) as FeedbackReport[];
+}
+
+// O que a própria pessoa enviou (quem trata as sugestões também enxerga as dos outros, daí o filtro).
+export async function listMyFeedback(profileId: string) {
+  const { data, error } = await client()
+    .from("feedback_reports")
+    .select("id, kind, message, status, task_id, coordinator_note, created_at")
+    .eq("created_by", profileId)
+    .order("created_at", { ascending: false });
+  throwIfError(error);
+  return (data ?? []) as MyFeedback[];
 }
 
 export async function updateFeedback(id: string, params: { status: FeedbackStatus; coordinator_note: string | null }) {

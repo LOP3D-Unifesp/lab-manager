@@ -56,6 +56,8 @@ export type FeedbackReport = {
   author_email: string | null;
 };
 
+export type MyFeedback = Pick<FeedbackReport, "id" | "kind" | "message" | "status" | "task_id" | "coordinator_note" | "created_at">;
+
 export const FEEDBACK_MIN_LENGTH = 3;
 export const FEEDBACK_MAX_LENGTH = 4000;
 export const FEEDBACK_TASK_PROJECT_NAME = "Lab Manager";

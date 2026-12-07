@@ -65,6 +65,10 @@ export function AuthUserMenu({ collapsed = false }: { collapsed?: boolean }) {
         </Link>
         {signOutButton}
       </div>
+
+      <Link to="/meus-envios" className="w-fit text-sm font-semibold text-muted transition hover:text-primary hover:underline">
+        {t("myFeedback.title")}
+      </Link>
     </div>
   );
 }

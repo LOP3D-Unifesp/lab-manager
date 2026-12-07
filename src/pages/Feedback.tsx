@@ -25,6 +25,7 @@ import {
   type FeedbackReport,
   type FeedbackStatus,
 } from "../lib/feedback";
+import { describeUserAgent } from "../lib/userAgent";
 import { approveFeedbackToTask, getFeedbackPhotoUrls, listFeedback, updateFeedback } from "../lib/supabaseRepository";
 
 const selectClassName =
@@ -104,7 +105,7 @@ function FeedbackCard({ onSaved, report }: { onSaved: (aprovou: boolean) => Prom
               </Link>
             </>
           ) : null}
-          {report.user_agent ? <span className="block max-w-full truncate" title={report.user_agent}>{report.user_agent}</span> : null}
+          {report.user_agent ? <span className="block max-w-full truncate" title={report.user_agent}>{describeUserAgent(report.user_agent)}</span> : null}
         </p>
 
         {report.task && report.task_id ? (
@@ -117,7 +118,7 @@ function FeedbackCard({ onSaved, report }: { onSaved: (aprovou: boolean) => Prom
             {t("feedback.status")}
             <select className={selectClassName} disabled={salvando} value={status} onChange={(e) => setStatusEditado(e.target.value as FeedbackStatus)}>
               {feedbackStatusOptions.map((option) => {
-                const aprovada = temAprovacao && option.value === "planned";
+                const aprovada = temAprovacao && option.value === "planned" && !(report.status === "planned" && report.task_id === null);
                 return (
                   <option key={option.value} value={option.value} disabled={aprovada && !podeAprovar && report.task_id === null}>
                     {aprovada ? t("feedback.approved") : option.label}
@@ -145,7 +146,7 @@ function FeedbackCard({ onSaved, report }: { onSaved: (aprovou: boolean) => Prom
           ) : null}
           <div className="sm:col-start-3 sm:row-start-1 sm:pt-6">
             <Button disabled={!podeSalvar} type="submit">
-              {salvando ? t("common.saving") : t("common.save")}
+              {salvando ? t("common.saving") : criarTarefa ? t("feedback.createTask") : t("common.save")}
             </Button>
           </div>
         </form>

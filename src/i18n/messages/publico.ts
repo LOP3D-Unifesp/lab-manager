@@ -2,10 +2,16 @@ import type { Entry } from "../catalog";
 
 export const publico = {
   "feedback.title": { pt: "Sugestões", en: "Suggestions", es: "Sugerencias" },
-  "feedback.subtitle": { pt: "Sugestões, erros e dúvidas enviados pelas pessoas do laboratório. Mude a situação e deixe uma nota interna.", en: "Suggestions and bugs sent by lab members. Change the status and leave an internal note.", es: "Sugerencias y errores enviados por las personas del laboratorio. Cambia el estado y deja una nota interna." },
+  "feedback.subtitle": { pt: "Sugestões, erros e dúvidas enviados pelas pessoas do laboratório. Mude a situação e responda a quem enviou.", en: "Suggestions and bugs sent by lab members. Change the status and reply to the sender.", es: "Sugerencias y errores enviados por las personas del laboratorio. Cambia el estado y responde a quien envió." },
   "feedback.removedPerson": { pt: "Pessoa removida", en: "Removed person", es: "Persona eliminada" },
   "feedback.status": { pt: "Situação", en: "Status", es: "Estado" },
-  "feedback.internalNote": { pt: "Nota interna (só a coordenação vê)", en: "Internal note (only coordination sees it)", es: "Nota interna (solo la coordinación la ve)" },
+  "feedback.internalNote": { pt: "Resposta (quem enviou vê)", en: "Reply (visible to the sender)", es: "Respuesta (la ve quien envió)" },
+  "feedback.createTask": { pt: "Criar tarefa", en: "Create task", es: "Crear tarea" },
+  "myFeedback.title": { pt: "Meus envios", en: "My submissions", es: "Mis envíos" },
+  "myFeedback.subtitle": { pt: "Sugestões e erros que você enviou, com a situação de cada um.", en: "Suggestions and bugs you sent, with their status.", es: "Sugerencias y errores que enviaste, con su estado." },
+  "myFeedback.none": { pt: "Você ainda não enviou nada.", en: "You have not sent anything yet.", es: "Aún no has enviado nada." },
+  "myFeedback.reply": { pt: "Resposta", en: "Reply", es: "Respuesta" },
+  "myFeedback.follow": { pt: "Acompanhar em Meus envios", en: "Follow in My submissions", es: "Seguir en Mis envíos" },
   "feedback.approved": { pt: "Aprovada", en: "Approved", es: "Aprobada" },
   "feedback.approvedOrPlanned": { pt: "Aprovadas ou planejadas", en: "Approved or planned", es: "Aprobadas o planificadas" },
   "feedback.taskTitle": { pt: "Título da tarefa", en: "Task title", es: "Título de la tarea" },
