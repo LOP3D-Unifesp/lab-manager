@@ -104,7 +104,7 @@ Funcionalidades:
 - informar material, duração estimada e projeto (escolhido na lista de projetos; o pesquisador só vê os projetos em aberto de que participa, o coordenador vê todos);
 - anexar arquivo .gcode ou .3mf em fase futura;
 - acompanhar status da reserva;
-- aprovação opcional pelo coordenador, com alerta em tempo real de reservas pendentes.
+- aprovação pelo coordenador quando a regra pede (seção 6), com alerta em tempo real de reservas pendentes.
 
 ### 5.4 Módulo de projetos
 
@@ -183,9 +183,11 @@ Funcionalidades:
 - Cancelada
 - Falhou
 
-Política de aprovação: cada pesquisador tem a configuração "exige aprovação" (ligada por padrão, o
-coordenador altera em **Usuários**). Reservas de pesquisadores com a configuração ligada nascem
-**Pendentes**; as de coordenadores ou de pesquisadores sem a configuração nascem **Aprovadas**.
+Política de aprovação: nas impressoras, cada pesquisador tem a configuração "exige aprovação" (ligada por padrão),
+independentemente da duração. Nos demais equipamentos, a reserva é aprovada na hora até 24h e aguarda aprovação acima
+disso. Reservas do coordenador são sempre aprovadas direto, e só ele aprova. Se o pesquisador mudar equipamento, início ou
+duração para algo que pede aprovação, a reserva volta a Pendente; estender além desse limite é só com o coordenador.
+
 Reservas pendentes, aprovadas e em andamento bloqueiam o horário. "Em andamento", "Concluída" e
 "Falhou" só podem ser registradas a partir de 1 hora antes do horário da reserva.
 

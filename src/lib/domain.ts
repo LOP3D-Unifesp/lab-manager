@@ -752,6 +752,16 @@ export function calcularTempoOcupado(tempo: TempoOcupado) {
   return total <= OCUPACAO_MAXIMA_IMPRESSORA_MINUTOS ? total : null;
 }
 
+// Espelha private.booking_needs_approval: impressora segue o botão por pessoa; nos demais, só acima de 24h.
+export function reservaExigeAprovacao(
+  perfil: { role: ProfileRole; requires_booking_approval: boolean } | null | undefined,
+  imprime: boolean,
+  minutos: number,
+) {
+  if (perfil?.role !== "researcher") return false;
+  return imprime ? perfil.requires_booking_approval : minutos > 24 * 60;
+}
+
 // Empréstimo de vários dias: da retirada à devolução, para cima em meias horas, até 30 dias.
 export function calcularDuracaoEmprestimo(inicio: Date, devolucao: Date) {
   const minutos = Math.ceil((devolucao.getTime() - inicio.getTime()) / 60000 / 30) * 30;

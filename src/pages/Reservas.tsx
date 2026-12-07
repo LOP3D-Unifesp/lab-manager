@@ -56,6 +56,7 @@ import { countOpenRequests, type MaintenanceRequest } from "../lib/maintenanceRe
 import { isProjectOpen, type Project } from "../lib/projects";
 import { matchesPrinterModel, matchMaterialByType, toBookingFileInfo, type Project3mf } from "../lib/gcode3mf";
 import {
+  reservaExigeAprovacao,
   calcularDuracaoEmprestimo,
   calcularDuracaoMinutos,
   calcularTempoOcupado,
@@ -959,8 +960,11 @@ export function Reservas() {
     horarioSelecionadoValido();
 
   const podeConduzir = (reserva: EquipmentBooking) => isCoordinator || currentProfile?.id === reserva.profile_id;
-  // Quem depende de aprovação para reservar também depende da coordenação para ocupar mais tempo.
-  const podeEstender = (reserva: EquipmentBooking) => isCoordinator || (podeConduzir(reserva) && !currentProfile?.requires_booking_approval);
+  // Se a reserva estendida (ao menos 30 min) pediria aprovação, só a coordenação estende.
+  const podeEstender = (reserva: EquipmentBooking) => {
+    const imprime = Boolean(equipmentList.find((item) => item.id === reserva.equipment_id)?.type?.uses_material);
+    return isCoordinator || (podeConduzir(reserva) && !reservaExigeAprovacao(currentProfile, imprime, reserva.estimated_duration_minutes + 30));
+  };
   const reservasRefeitas = new Set(bookings.filter((reserva) => reserva.retry_of && reservaApareceNaAgenda(reserva)).map((reserva) => reserva.retry_of!));
 
   const agora = new Date();
@@ -1547,6 +1551,9 @@ export function Reservas() {
                   {t("bookings.timeRange", { from: formatarDataHora(inicioSelecionado.toISOString(), timezone), to: formatarDataHora(fimSelecionado.toISOString(), timezone) })}
                   {horarioSelecionadoValido() ? "" : t("bookings.windowPast")}
                 </p>
+              ) : null}
+              {duracaoMinutos && reservaExigeAprovacao(currentProfile, modoImpressao, duracaoMinutos) ? (
+                <p className="text-sm font-semibold text-warning-dark">{t("bookings.needsApproval")}</p>
               ) : null}
 
               {modoImpressao ? (

@@ -11,6 +11,14 @@ export const NOVIDADE_VISTA_KEY = "lab-manager:novidade-vista";
 // e as chaves correspondentes em `src/i18n/messages/sistema.ts`.
 export const NOVIDADES: Novidade[] = [
   {
+    id: "2026-12-07T16:00",
+    versao: "0.11.0",
+    itens: [
+      { titulo: "whatsNew.d20261207c.approval.title", texto: "whatsNew.d20261207c.approval" },
+      { titulo: "whatsNew.d20261207c.edit.title", texto: "whatsNew.d20261207c.edit" },
+    ],
+  },
+  {
     id: "2026-12-07T15:40",
     versao: "0.10.0",
     itens: [

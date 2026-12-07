@@ -176,6 +176,7 @@ export const reservas = {
   "bookings.durationHours": { pt: "Tempo (h)", en: "Duration (h)", es: "Duración (h)" },
   "bookings.notes": { pt: "Observações", en: "Notes", es: "Observaciones" },
   "bookings.notesPlaceholder": { pt: "Informações opcionais sobre o uso", en: "Optional information about the use", es: "Información opcional sobre el uso" },
+  "bookings.needsApproval": { pt: "Esta reserva vai aguardar a aprovação da coordenação.", en: "This booking will wait for the coordinator’s approval.", es: "Esta reserva esperará la aprobación de la coordinación." },
   "bookings.window": { pt: "Janela solicitada:", en: "Requested window:", es: "Ventana solicitada:" },
   "bookings.windowPast": { pt: " - horário já passou", en: " - time has already passed", es: " - el horario ya pasó" },
   "bookings.materialIncompatible": { pt: "Não aceita {material}", en: "Does not take {material}", es: "No admite {material}" },

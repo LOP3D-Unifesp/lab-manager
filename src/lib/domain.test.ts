@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  reservaExigeAprovacao,
   calcularDuracaoMinutos,
   buildLabScheduleTimeline,
   criarDataLocalSegura,
@@ -580,5 +581,25 @@ describe("reservar agora e equipamento ocupado", () => {
     const agora = new Date("2030-01-02T14:00:00Z");
     expect(getAwaitingSpan(booking("in_progress"), dia, agora)).toBeNull();
     expect(getAwaitingSpan(booking("completed"), dia, new Date("2030-01-01T14:00:00Z"))).toBeNull();
+  });
+});
+
+describe("aprovação de reservas", () => {
+  const pesquisador = { role: "researcher" as const, requires_booking_approval: false };
+  const iniciante = { role: "researcher" as const, requires_booking_approval: true };
+  const coordenacao = { role: "coordinator" as const, requires_booking_approval: true };
+
+  it("fora das impressoras, só acima de 24h", () => {
+    expect(reservaExigeAprovacao(iniciante, false, 24 * 60)).toBe(false);
+    expect(reservaExigeAprovacao(pesquisador, false, 24 * 60 + 30)).toBe(true);
+  });
+
+  it("nas impressoras, segue o botão por pessoa", () => {
+    expect(reservaExigeAprovacao(pesquisador, true, 48 * 60)).toBe(false);
+    expect(reservaExigeAprovacao(iniciante, true, 30)).toBe(true);
+  });
+
+  it("a coordenação nunca espera aprovação", () => {
+    expect(reservaExigeAprovacao(coordenacao, false, 72 * 60)).toBe(false);
   });
 });
