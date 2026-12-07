@@ -9,6 +9,10 @@ Consulte o [CONTRIBUTING.md](CONTRIBUTING.md) para fluxo Git e verificações, [
 - Use as verificações pertinentes à mudança e mantenha a saída dos comandos curta. Repita uma verificação quando o código mudar, o resultado for inconclusivo ou for necessário investigar uma falha.
 - Informe o resultado, as verificações e os bloqueios em poucas linhas. Durante tarefas longas, avise quando houver progresso relevante ou decisão pendente.
 
+## Interface
+
+- Antes de criar ou mudar uma tela, consulte a tabela de componentes em [docs/DESIGN_GUIDE.md](docs/DESIGN_GUIDE.md) (seção 10) e reutilize o que existe. O mesmo dado em telas diferentes usa o mesmo componente.
+
 ## Branches e commits
 
 - Crie uma branch curta e descritiva a partir da `main` atualizada. Use o prefixo correspondente à mudança, como `feat/`, `fix/`, `docs/` ou `chore/`. Para este projeto, evite `codex/`.
