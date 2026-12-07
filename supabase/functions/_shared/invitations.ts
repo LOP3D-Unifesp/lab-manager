@@ -44,7 +44,7 @@ export function getFunctionClients(request: Request) {
   } as const;
 }
 
-// Coordenação, ou quem tem a marcação de gestão (que só pode lidar com convites de pesquisador).
+// Coordenação ou quem tem a marcação de gestão. Nos convites, a gestão só lida com os de pesquisador.
 export async function requireInviter(
   accessToken: string,
   authClient: SupabaseClient,

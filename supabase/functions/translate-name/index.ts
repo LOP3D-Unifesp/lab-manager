@@ -1,6 +1,6 @@
-import { corsHeaders, getFunctionClients, jsonResponse, requireCoordinator } from "../_shared/invitations.ts";
+import { corsHeaders, getFunctionClients, jsonResponse, requireInviter } from "../_shared/invitations.ts";
 
-// Traduz o nome de uma habilidade do português para inglês e espanhol (DeepL). Só a coordenação chama, e só
+// Traduz o nome de uma habilidade do português para inglês e espanhol (DeepL). Coordenação e gestão chamam, e só
 // o texto do nome sai do sistema. Sem tradução disponível, devolve vazio e a tela usa o nome em português.
 const MAX_LENGTH = 200;
 
@@ -27,7 +27,7 @@ Deno.serve(async (request) => {
 
   const clients = getFunctionClients(request);
   if ("error" in clients) return clients.error;
-  const authorization = await requireCoordinator(clients.accessToken, clients.authClient, clients.adminClient);
+  const authorization = await requireInviter(clients.accessToken, clients.authClient, clients.adminClient);
   if (authorization.error || !authorization.user) return authorization.error!;
 
   let payload: { text?: unknown };
