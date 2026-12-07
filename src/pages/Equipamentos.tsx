@@ -460,16 +460,17 @@ export function Equipamentos() {
                           </Button>
                         )
                       ) : null}
-                      <button
-                        type="button"
-                        title={t("equipment.edit")}
-                        aria-label={t("equipment.editNamed", { name: item.name })}
-                        disabled={!isCoordinator}
-                        onClick={() => abrirEdicao(item)}
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted transition hover:bg-primary-soft hover:text-primary"
-                      >
-                        <Pencil className="h-4 w-4" aria-hidden="true" />
-                      </button>
+                      {isCoordinator ? (
+                        <button
+                          type="button"
+                          title={t("equipment.edit")}
+                          aria-label={t("equipment.editNamed", { name: item.name })}
+                          onClick={() => abrirEdicao(item)}
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted transition hover:bg-primary-soft hover:text-primary"
+                        >
+                          <Pencil className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      ) : null}
                     </div>
                   </div>
                 );
@@ -615,16 +616,17 @@ export function Equipamentos() {
                           </Button>
                         )
                       ) : null}
-                      <button
-                        type="button"
-                        title={t("equipment.edit")}
-                        aria-label={t("equipment.editNamed", { name: item.name })}
-                        disabled={!isCoordinator}
-                        onClick={() => abrirEdicao(item)}
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted transition hover:bg-primary-soft hover:text-primary"
-                      >
-                        <Pencil className="h-4 w-4" aria-hidden="true" />
-                      </button>
+                      {isCoordinator ? (
+                        <button
+                          type="button"
+                          title={t("equipment.edit")}
+                          aria-label={t("equipment.editNamed", { name: item.name })}
+                          onClick={() => abrirEdicao(item)}
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted transition hover:bg-primary-soft hover:text-primary"
+                        >
+                          <Pencil className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      ) : null}
                     </div>
                   </div>
                 </Card>

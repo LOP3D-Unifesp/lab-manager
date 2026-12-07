@@ -4,6 +4,8 @@ export const sistema = {
   "whatsNew.title": { pt: "Atualizamos o Lab Manager", en: "Lab Manager was updated", es: "Actualizamos Lab Manager" },
   "whatsNew.subtitle": { pt: "Veja o que há de novo.", en: "See what is new.", es: "Mira las novedades." },
   "whatsNew.ok": { pt: "Entendi", en: "Got it", es: "Entendido" },
+  "whatsNew.d20261207a.pencil.title": { pt: "Equipamentos", en: "Equipment", es: "Equipos" },
+  "whatsNew.d20261207a.pencil": { pt: "O botão de editar aparece só para quem pode editar.", en: "The edit button now shows only to people who can edit.", es: "El botón de editar aparece solo para quien puede editar." },
   "whatsNew.d20261205.projects.title": { pt: "Projetos", en: "Projects", es: "Proyectos" },
   "whatsNew.d20261205.projects": { pt: "Agora têm tipo (pesquisa, ensino ou extensão), mostram só os ativos por padrão e podem ser vistos em cards ou lista.", en: "Now with a type (research, teaching or extension), showing only active ones by default, in cards or list view.", es: "Ahora con tipo (investigación, enseñanza o extensión), solo los activos por defecto y en tarjetas o lista." },
   "whatsNew.d20261205.suggestions.title": { pt: "Sugestões", en: "Suggestions", es: "Sugerencias" },
