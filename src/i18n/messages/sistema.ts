@@ -3,6 +3,7 @@ import type { Entry } from "../catalog";
 export const sistema = {
   "whatsNew.title": { pt: "Atualizamos o Lab Manager", en: "Lab Manager was updated", es: "Actualizamos Lab Manager" },
   "whatsNew.subtitle": { pt: "Veja o que há de novo.", en: "See what is new.", es: "Mira las novedades." },
+  "whatsNew.version": { pt: "Versão {version}", en: "Version {version}", es: "Versión {version}" },
   "whatsNew.ok": { pt: "Entendi", en: "Got it", es: "Entendido" },
   "whatsNew.d20261207b.management.title": { pt: "Perfil de gestão", en: "Management role", es: "Perfil de gestión" },
   "whatsNew.d20261207b.management": { pt: "A coordenação pode marcar em Usuários quem ajuda na gestão do lab.", en: "Coordinators can mark, under Users, who helps run the lab.", es: "La coordinación puede marcar en Usuarios quién ayuda a gestionar el lab." },

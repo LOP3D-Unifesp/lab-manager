@@ -28,19 +28,27 @@ export function WhatsNewModal() {
 
   return (
     <Modal title={t("whatsNew.title")} description={t("whatsNew.subtitle")} onClose={fechar} trackInputs={false}>
-      <ul className="grid gap-4">
-        {pendentes.flatMap((novidade) => novidade.itens).map((item) => (
-          <li key={item.titulo} className="flex gap-3">
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-dark">
-              <Sparkles className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <p className="text-lg font-bold leading-snug text-text">{t(item.titulo)}</p>
-              <p className="text-base leading-7 text-muted">{t(item.texto)}</p>
-            </div>
-          </li>
+      {/* Uma seção por versão ainda não vista, da mais nova para a mais antiga. */}
+      <div className="grid gap-6">
+        {pendentes.map((novidade) => (
+          <section key={novidade.id}>
+            <h3 className="mb-3 border-b border-border pb-1 text-sm font-bold text-muted">{t("whatsNew.version", { version: novidade.versao })}</h3>
+            <ul className="grid gap-4">
+              {novidade.itens.map((item) => (
+                <li key={item.titulo} className="flex gap-3">
+                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-dark">
+                    <Sparkles className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-lg font-bold leading-snug text-text">{t(item.titulo)}</p>
+                    <p className="text-base leading-7 text-muted">{t(item.texto)}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
         ))}
-      </ul>
+      </div>
       <div className="mt-6 flex justify-end">
         <Button onClick={fechar}>{t("whatsNew.ok")}</Button>
       </div>
