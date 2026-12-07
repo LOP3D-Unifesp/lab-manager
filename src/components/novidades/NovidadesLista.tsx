@@ -10,21 +10,21 @@ export function NovidadesLista({ novidades }: { novidades: Novidade[] }) {
   const data = (id: string) => new Intl.DateTimeFormat(getLocale(), { dateStyle: "long" }).format(new Date(`${id}Z`));
 
   return (
-    <div className="grid gap-6">
+    <div className="grid gap-5 sm:gap-6">
       {novidades.map((novidade) => (
         <section key={novidade.id}>
           <h3 className="mb-3 border-b border-border pb-1 text-sm font-bold text-muted">
             {t("whatsNew.version", { version: novidade.versao })} · {data(novidade.id)}
           </h3>
-          <ul className="grid gap-4">
+          <ul className="grid gap-3 sm:gap-4">
             {novidade.itens.map((item) => (
               <li key={item.titulo} className="flex gap-3">
-                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-dark">
+                <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-dark sm:inline-flex">
                   <Sparkles className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-lg font-bold leading-snug text-text">{t(item.titulo)}</p>
-                  <p className="text-base leading-7 text-muted">{t(item.texto)}</p>
+                  <p className="text-base font-bold leading-snug text-text sm:text-lg">{t(item.titulo)}</p>
+                  <p className="text-sm leading-6 text-muted sm:text-base sm:leading-7">{t(item.texto)}</p>
                 </div>
               </li>
             ))}
