@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { currentDedication, dedicationsOnDay, formatDay } from "./dedications";
 
-const item = (id: string, starts_on: string, ends_on: string) => ({ id, equipment_id: "h2s", project_id: "p", project_name: "Embrapii", starts_on, ends_on });
+const item = (id: string, starts_on: string, ends_on: string) => ({ id, equipment_id: "h2s", project_id: "p", project_name: "Embrapii", starts_on, ends_on, created_by: "u" });
 const lista = [item("depois", "2027-02-01", "2027-02-10"), item("agora", "2026-12-01", "2026-12-20"), item("antes", "2026-11-01", "2026-11-05")];
 
 describe("equipamento reservado para um projeto", () => {

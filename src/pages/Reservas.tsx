@@ -1,7 +1,10 @@
+import { DedicationModal } from "../components/equipamentos/DedicationModal";
 import { dedicationsOnDay, formatDay, type EquipmentDedication } from "../lib/dedications";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import {
   CalendarCheck,
+  CalendarDays,
+  CalendarRange,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -12,9 +15,12 @@ import {
 } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
+import { EditMaintenanceBlockModal } from "../components/equipamentos/EditMaintenanceBlockModal";
+import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { ReportProblemModal } from "../components/equipamentos/ReportProblemModal";
 import { BookingEquipmentPicker, type EquipmentOption } from "../components/reservas/BookingEquipmentPicker";
 import { DayBookingsList } from "../components/reservas/DayBookingsList";
+import { WeekTimeline } from "../components/reservas/WeekTimeline";
 import { DayTimeline } from "../components/reservas/DayTimeline";
 import { DelayModal } from "../components/reservas/DelayModal";
 import { ExtendBookingModal } from "../components/reservas/ExtendBookingModal";
@@ -55,7 +61,7 @@ import {
 } from "../lib/inventory";
 import { countOpenRequests, type MaintenanceRequest } from "../lib/maintenanceRequests";
 import { isProjectOpen, type Project } from "../lib/projects";
-import { matchesPrinterModel, matchMaterialByType, toBookingFileInfo, type Project3mf } from "../lib/gcode3mf";
+import { matchesPrinterModel, matchMaterialByType, suggestPrintTitle, toBookingFileInfo, type Project3mf } from "../lib/gcode3mf";
 import {
   reservaExigeAprovacao,
   calcularDuracaoEmprestimo,
@@ -81,6 +87,7 @@ import {
   getTimezonePadrao,
   intervalosSeCruzam,
   equipmentAcceptsMaterial,
+  canManage,
   equipmentUsesMaterial,
   reservaApareceNaAgenda,
   reservaBloqueiaHorario,
@@ -104,7 +111,9 @@ import {
   listBookings,
   listMaintenanceRequests,
   listLabSchedulePeriods,
+  deleteMaintenanceBlock,
   listMaintenanceBlocks,
+  deleteDedication,
   listDedications,
   listMaterials,
   listEquipmentMaterials,
@@ -116,6 +125,7 @@ import {
   rejectBooking,
   releaseMachine,
   setBookingFileInfo,
+  setBookingPrintTitle,
   setBookingTask,
   setBookingStatus,
   updateBooking,
@@ -169,6 +179,9 @@ type FormularioReserva = {
   starts_at: string;
   equipment_id: string;
   notes: string;
+  /** Título da impressão; `tituloAuto` é verdadeiro enquanto veio do arquivo fatiado e a pessoa não mexeu. */
+  titulo: string;
+  tituloAuto: boolean;
 };
 
 const reservaVazia: FormularioReserva = {
@@ -189,6 +202,8 @@ const reservaVazia: FormularioReserva = {
   starts_at: "",
   equipment_id: "",
   notes: "",
+  titulo: "",
+  tituloAuto: false,
 };
 
 // Preenche a duração do formulário a partir de uma reserva (editar ou refazer). Reserva antiga de impressora, sem o
@@ -234,6 +249,12 @@ export function Reservas() {
   const [bookings, setBookings] = useState<EquipmentBooking[]>([]);
   const [maintenanceBlocks, setMaintenanceBlocks] = useState<MaintenanceBlock[]>([]);
   const [dedications, setDedications] = useState<EquipmentDedication[]>([]);
+  const [dedicarAberto, setDedicarAberto] = useState(false);
+  const [dedicarEm, setDedicarEm] = useState("");
+  const [manutencaoEmEdicao, setManutencaoEmEdicao] = useState<MaintenanceBlock | null>(null);
+  const [manutencaoParaRemover, setManutencaoParaRemover] = useState<MaintenanceBlock | null>(null);
+  const [dedicacaoParaRemover, setDedicacaoParaRemover] = useState<EquipmentDedication | null>(null);
+  const [vistaLinha, setVistaLinha] = useState<"dia" | "semana">("dia");
   const [equipmentList, setEquipmentList] = useState<Equipment[]>([]);
   const [profiles, setProfiles] = useState<PublicProfile[]>([]);
   const [materials, setMaterials] = useState<Material[]>([]);
@@ -585,6 +606,7 @@ export function Reservas() {
       starts_at: getHorarioNoFuso(new Date(reserva.starts_at), timezone),
       equipment_id: reserva.equipment_id,
       notes: reserva.notes ?? "",
+      titulo: reserva.print_title ?? "",
     });
     setErro("");
     setModalAberto(true);
@@ -653,6 +675,7 @@ export function Reservas() {
       preparo: null,
       folga: null,
       resfriamento: null,
+      ...(reserva.titulo && !reserva.tituloAuto ? {} : { titulo: suggestPrintTitle(projeto, plate) ?? "", tituloAuto: true }),
       ...(material && material.id !== reserva.material_id ? { material_id: material.id, spool_id: "", resfriamento: null } : {}),
     }));
   }
@@ -705,6 +728,17 @@ export function Reservas() {
     const fim = fimSelecionado ?? new Date(inicioSelecionado.getTime() + 30 * 60 * 1000);
     const manutencao = findConflictingMaintenanceBlock(manutencoesPorImpressora[equipment.id] ?? [], inicioSelecionado, fim);
     if (manutencao) return indisponivel(t("bookings.blockedUntil", { time: formatarDataHora(manutencao.ends_at, timezone) }));
+    // Impressora reservada para um projeto nesses dias: só o projeto dela pode reservar.
+    const primeiroDia = getDataNoFuso(inicioSelecionado, timezone);
+    const ultimoDia = getDataNoFuso(new Date(fim.getTime() - 1), timezone);
+    const dedicada = dedications.find((item) => item.equipment_id === equipment.id && item.starts_on <= ultimoDia && item.ends_on >= primeiroDia);
+    if (dedicada && novaReserva.project_id && dedicada.project_id !== novaReserva.project_id) {
+      return indisponivel(t("dedication.blockedFor", { project: dedicada.project_name, to: formatDay(dedicada.ends_on) }));
+    }
+    // Sem projeto escolhido ainda: avisa, e o bloqueio vem assim que o projeto for escolhido.
+    if (dedicada && !novaReserva.project_id) {
+      return { equipment, selectable: true, state: { label: t("dedication.blockedFor", { project: dedicada.project_name, to: formatDay(dedicada.ends_on) }), variant: "warning" } };
+    }
     const conflito = findConflictingBooking(reservasPorImpressora[equipment.id] ?? [], inicioSelecionado, fim, reservaEmEdicao?.id);
     if (conflito) return indisponivel(t("bookings.busyUntil", { time: formatarDataHora(conflito.ends_at, timezone) }));
     // Pode reservar, mas com o aviso de que ninguém confirmou que a impressão anterior saiu da mesa.
@@ -771,6 +805,7 @@ export function Reservas() {
       let semLigacao = false;
       if (reservaEmEdicao) {
         await updateBooking(reservaEmEdicao.id, bookingParams);
+        if (novaReserva.titulo.trim() !== (reservaEmEdicao.print_title ?? "")) await setBookingPrintTitle(reservaEmEdicao.id, novaReserva.titulo.trim() || null);
       } else if (arquivo && todasAsMesas && arquivo.plates.length > 1) {
         // Uma reserva por mesa, uma depois da outra na mesma máquina. Confere tudo antes de criar a primeira.
         const planos = arquivo.plates.map((plate) => {
@@ -797,6 +832,8 @@ export function Reservas() {
               semLigacao = true;
             });
             await setBookingFileInfo(criada.id, toBookingFileInfo(arquivo, plano.plate)).catch(() => undefined);
+            const tituloMesa = novaReserva.titulo.trim() && !novaReserva.tituloAuto ? novaReserva.titulo.trim() : suggestPrintTitle(arquivo, plano.plate);
+            if (tituloMesa) await setBookingPrintTitle(criada.id, tituloMesa).catch(() => undefined);
             comeco = criada.ends_at;
           }
         } catch (error) {
@@ -808,6 +845,7 @@ export function Reservas() {
         }
       } else {
         const criada = await createBooking(bookingParams);
+        if (novaReserva.titulo.trim()) await setBookingPrintTitle(criada.id, novaReserva.titulo.trim()).catch(() => undefined);
         if (tarefaLigada) {
           await setBookingTask(criada.id, tarefaLigada.taskId).catch(() => {
             semLigacao = true;
@@ -915,6 +953,7 @@ export function Reservas() {
     try {
       setSalvando(true);
       await cancelBooking(reservaId);
+      setBookings((atuais) => atuais.map((item) => (item.id === reservaId ? { ...item, status: "cancelled" } : item)));
       await carregarDados();
       setReservaParaCancelar(null);
     } catch (error) {
@@ -999,17 +1038,35 @@ export function Reservas() {
   const fimDia = inicioDia ? new Date(inicioDia.getTime() + 24 * 60 * 60 * 1000) : null;
   const caiNoDia = (item: { starts_at: string; ends_at: string }) =>
     Boolean(inicioDia && fimDia) && intervalosSeCruzam(inicioDia!, fimDia!, new Date(item.starts_at), new Date(item.ends_at));
+  const segundaDaSemana = somarDias(dataAgenda, -((new Date(`${dataAgenda}T12:00:00Z`).getUTCDay() + 6) % 7));
+  const diasDaSemana = Array.from({ length: 7 }, (_, indice) => {
+    const date = somarDias(segundaDaSemana, indice);
+    return { date, dayStart: criarDataNoFuso(date, "00:00", timezone) };
+  }).filter((dia): dia is { date: string; dayStart: Date } => dia.dayStart !== null);
+  const naSemana = vistaLinha === "semana" && diasDaSemana.length > 0;
+  const inicioSemana = diasDaSemana[0]?.dayStart ?? null;
+  const fimSemana = diasDaSemana.length > 0 ? new Date(diasDaSemana[diasDaSemana.length - 1].dayStart.getTime() + 24 * 60 * 60 * 1000) : null;
+  // A lista de baixo acompanha a visão: o dia escolhido ou a semana inteira.
+  const caiNoPeriodo = (item: { starts_at: string; ends_at: string }) =>
+    naSemana && inicioSemana && fimSemana ? intervalosSeCruzam(inicioSemana, fimSemana, new Date(item.starts_at), new Date(item.ends_at)) : caiNoDia(item);
   const reservasDoDia = bookings.filter((reserva) => reservaApareceNaAgenda(reserva) && caiNoDia(reserva));
   const manutencoesDoDia = maintenanceBlocks.filter(caiNoDia);
+  const reservasDoPeriodo = bookings.filter((reserva) => reservaApareceNaAgenda(reserva) && caiNoPeriodo(reserva));
+  const manutencoesDoPeriodo = maintenanceBlocks.filter(caiNoPeriodo);
+  const dedicacoesDoPeriodo = naSemana
+    ? dedications.filter((item) => item.starts_on <= (diasDaSemana[diasDaSemana.length - 1]?.date ?? "") && item.ends_on >= (diasDaSemana[0]?.date ?? ""))
+    : inicioDia
+      ? dedicationsOnDay(dedications, getDataNoFuso(inicioDia, timezone))
+      : [];
 
   // Filtros: tipo e equipamento escondem linhas; o projeto destaca na linha do tempo e filtra as listas.
   const filtros = sanitizeBookingFilters(readBookingFilters(searchParams), equipmentList, projects.map((projeto) => projeto.id));
   const equipamentosVisiveis = filterEquipment(equipmentList, filtros);
   const idsVisiveis = new Set(equipamentosVisiveis.map((item) => item.id));
   const passaNosFiltros = (reserva: EquipmentBooking) => bookingMatchesFilters(reserva, idsVisiveis, filtros);
-  const reservasDoDiaFiltradas = reservasDoDia.filter(passaNosFiltros);
+  const reservasDoDiaFiltradas = reservasDoPeriodo.filter(passaNosFiltros);
   // Manutenção não é de projeto: com um projeto escolhido ela sai da lista (a linha do tempo continua mostrando).
-  const manutencoesDaLista = filtros.projectId ? [] : manutencoesDoDia.filter((bloco) => idsVisiveis.has(bloco.equipment_id));
+  const manutencoesDaLista = filtros.projectId ? [] : manutencoesDoPeriodo.filter((bloco) => idsVisiveis.has(bloco.equipment_id));
   const opcoesFiltroTipo = [...new Map(equipmentList.filter((item) => item.type).map((item) => [item.type_id, { id: item.type_id, label: localizedName(item.type!) }])).values()].sort((a, b) =>
     a.label.localeCompare(b.label, getLocale()),
   );
@@ -1023,9 +1080,12 @@ export function Reservas() {
   }
   // Só o horário quando começa e termina na data mostrada; senão, com o dia junto.
   const formatarIntervalo = (item: { starts_at: string; ends_at: string }) => {
-    const formatar = (valor: string) =>
-      getDataNoFuso(new Date(valor), timezone) === dataAgenda ? formatarHorario(valor, timezone) : formatarDataHora(valor, timezone);
-    return t("bookings.timeRange", { from: formatar(item.starts_at), to: formatar(item.ends_at) });
+    // No dia, o horário vem sem data quando é do próprio dia; na semana sempre com a data, menos o fim no mesmo dia do início.
+    const diaDeReferencia = (valor: string) => (vistaLinha === "semana" ? getDataNoFuso(new Date(item.starts_at), timezone) : dataAgenda);
+    const formatar = (valor: string, referencia: string) =>
+      getDataNoFuso(new Date(valor), timezone) === referencia ? formatarHorario(valor, timezone) : formatarDataHora(valor, timezone);
+    const inicio = vistaLinha === "semana" ? formatarDataHora(item.starts_at, timezone) : formatar(item.starts_at, dataAgenda);
+    return t("bookings.timeRange", { from: inicio, to: formatar(item.ends_at, diaDeReferencia(item.ends_at)) });
   };
 
   return (
@@ -1049,6 +1109,12 @@ export function Reservas() {
                 </Button>
               </Link>
             ) : null}
+            {canManage(currentProfile) ? (
+              <Button fullWidth variant="secondary" onClick={() => { setDedicarEm(""); setDedicarAberto(true); }}>
+                <CalendarRange className="mr-2 h-5 w-5" aria-hidden="true" />
+                {t("dedication.action")}
+              </Button>
+            ) : null}
             <Button fullWidth onClick={abrirModal}>
               <Plus className="mr-2 h-5 w-5" aria-hidden="true" />
               {t("bookings.create")}
@@ -1061,14 +1127,6 @@ export function Reservas() {
         <p className="mb-5 rounded-lg border border-danger bg-danger-soft p-3 text-base font-semibold text-danger">
           {erro}
         </p>
-      ) : null}
-
-      {inicioDia && dedicationsOnDay(dedications, getDataNoFuso(inicioDia, timezone)).length > 0 ? (
-        <ul className="mb-4 grid gap-1 rounded-lg border border-border bg-surface p-3 text-sm font-semibold text-text">
-          {dedicationsOnDay(dedications, getDataNoFuso(inicioDia, timezone)).map((item) => (
-            <li key={item.id}>{getNomeImpressora(item.equipment_id)}: {t("dedication.badge", { project: item.project_name, from: formatDay(item.starts_on), to: formatDay(item.ends_on) })}</li>
-          ))}
-        </ul>
       ) : null}
 
       <BookingFiltersBar types={opcoesFiltroTipo} equipment={opcoesFiltroEquipamento} projects={opcoesFiltroProjeto} value={filtros} onChange={mudarFiltros} />
@@ -1164,8 +1222,29 @@ export function Reservas() {
           <Card className="min-w-0 p-4 sm:p-5">
             <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <h3 className="text-xl font-bold text-text">{t("bookings.timeline")}</h3>
-                <p className="mt-1 text-base text-muted">{t("bookings.timelineHint")}</p>
+                <h3 className="text-xl font-bold text-text">{t(vistaLinha === "dia" ? "bookings.timeline" : "bookings.timelineWeek")}</h3>
+                <p className="mt-1 text-base text-muted">{t(vistaLinha === "dia" ? "bookings.timelineHint" : "bookings.timelineWeekHint")}</p>
+                <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                  <Button
+                    className="md:min-h-10 md:px-4 md:py-2 md:text-base"
+                    variant={vistaLinha === "dia" ? "primary" : "secondary"}
+                    onClick={() => {
+                      mostrarData(getHojeNoFuso(timezone));
+                      setVistaLinha("dia");
+                    }}
+                  >
+                    <CalendarDays aria-hidden="true" className="mr-2 h-5 w-5" />
+                    {t("agenda.viewToday")}
+                  </Button>
+                  <Button
+                    className="md:min-h-10 md:px-4 md:py-2 md:text-base"
+                    variant={vistaLinha === "semana" ? "primary" : "secondary"}
+                    onClick={() => setVistaLinha("semana")}
+                  >
+                    <CalendarDays aria-hidden="true" className="mr-2 h-5 w-5" />
+                    {t("agenda.viewWeek")}
+                  </Button>
+                </div>
               </div>
               <div className="min-w-0">
                 <label className="sr-only" htmlFor="data-agenda">
@@ -1178,7 +1257,8 @@ export function Reservas() {
                       {t("bookings.today")}
                     </button>
                   ) : null}
-                  <button type="button" className={setaDataClassName} aria-label={t("bookings.previousDay")} title={t("bookings.previousDay")} onClick={() => mostrarData(somarDias(dataAgenda, -1))}>
+                  {/* Na visão da semana as setas andam uma semana. */}
+                  <button type="button" className={setaDataClassName} aria-label={t("bookings.previousDay")} title={t("bookings.previousDay")} onClick={() => mostrarData(somarDias(dataAgenda, vistaLinha === "semana" ? -7 : -1))}>
                     <ChevronLeft className="h-5 w-5" aria-hidden="true" />
                   </button>
                   <input
@@ -1189,14 +1269,35 @@ export function Reservas() {
                     // Campo apagado: mantém a data atual, senão a tela ficaria sem o que mostrar.
                     onChange={(event) => event.target.value && mostrarData(event.target.value)}
                   />
-                  <button type="button" className={setaDataClassName} aria-label={t("bookings.nextDay")} title={t("bookings.nextDay")} onClick={() => mostrarData(somarDias(dataAgenda, 1))}>
+                  <button type="button" className={setaDataClassName} aria-label={t("bookings.nextDay")} title={t("bookings.nextDay")} onClick={() => mostrarData(somarDias(dataAgenda, vistaLinha === "semana" ? 7 : 1))}>
                     <ChevronRight className="h-5 w-5" aria-hidden="true" />
                   </button>
                 </div>
               </div>
             </div>
+            {vistaLinha === "semana" ? (
+              <WeekTimeline
+                days={diasDaSemana}
+                today={getHojeNoFuso(timezone)}
+                equipment={equipamentosVisiveis}
+                focusProjectId={filtros.projectId || undefined}
+                bookings={bookings}
+                maintenance={maintenanceBlocks}
+                dedications={dedications}
+                selectedId={reservaSelecionadaId ?? reservaDestacadaId}
+                personName={getNomeResponsavel}
+                formatRange={formatarIntervalo}
+                onSelectBooking={selecionarReserva}
+                onSelectDay={(date) => {
+                  mostrarData(date);
+                  setVistaLinha("dia");
+                }}
+              />
+            ) : (
             <DayTimeline
               dayStart={inicioDia}
+              day={getDataNoFuso(inicioDia, timezone)}
+              dedications={dedications}
               now={agora}
               equipment={equipamentosVisiveis}
               focusProjectId={filtros.projectId || undefined}
@@ -1210,11 +1311,18 @@ export function Reservas() {
               onSelectBooking={selecionarReserva}
               onSelectFree={reservarNoHorario}
             />
+            )}
           </Card>
 
           <DayBookingsList
             bookings={reservasDoDiaFiltradas}
             maintenance={manutencoesDaLista}
+            onRemoveDedication={setDedicacaoParaRemover}
+            onEditMaintenance={isCoordinator ? setManutencaoEmEdicao : undefined}
+            onRemoveMaintenance={isCoordinator ? setManutencaoParaRemover : undefined}
+            onManageDedication={canManage(currentProfile) ? (equipmentId) => { setDedicarEm(equipmentId); setDedicarAberto(true); } : undefined}
+            dedications={filtros.projectId ? [] : dedicacoesDoPeriodo.filter((item) => idsVisiveis.has(item.equipment_id))}
+            weekly={naSemana}
             now={agora}
             currentProfileId={currentProfile?.id}
             isCoordinator={isCoordinator}
@@ -1242,6 +1350,78 @@ export function Reservas() {
           </div>
         </Card>
       )}
+
+      {manutencaoEmEdicao ? (
+        <EditMaintenanceBlockModal
+          block={manutencaoEmEdicao}
+          equipmentName={getNomeImpressora(manutencaoEmEdicao.equipment_id)}
+          timezone={timezone}
+          onClose={() => setManutencaoEmEdicao(null)}
+          onSaved={async () => {
+            await carregarDados();
+            setManutencaoEmEdicao(null);
+          }}
+        />
+      ) : null}
+
+      {manutencaoParaRemover ? (
+        <ConfirmDialog
+          title={t("maintenanceBlock.removeTitle")}
+          confirmLabel={t("maintenanceBlock.remove")}
+          busy={salvando}
+          onCancel={() => setManutencaoParaRemover(null)}
+          onConfirm={async () => {
+            setSalvando(true);
+            try {
+              await deleteMaintenanceBlock(manutencaoParaRemover.id);
+              await carregarDados();
+              setManutencaoParaRemover(null);
+            } catch (error) {
+              setErro(getMensagemErroReserva(error));
+              setManutencaoParaRemover(null);
+            } finally {
+              setSalvando(false);
+            }
+          }}
+        >
+          {t("maintenanceBlock.removeText", { reason: manutencaoParaRemover.reason, equipment: getNomeImpressora(manutencaoParaRemover.equipment_id) })}
+        </ConfirmDialog>
+      ) : null}
+
+      {dedicacaoParaRemover ? (
+        <ConfirmDialog
+          title={t("dedication.removeTitle")}
+          confirmLabel={t("dedication.remove")}
+          busy={salvando}
+          onCancel={() => setDedicacaoParaRemover(null)}
+          onConfirm={async () => {
+            setSalvando(true);
+            try {
+              await deleteDedication(dedicacaoParaRemover.id);
+              setDedications(await listDedications());
+              setDedicacaoParaRemover(null);
+            } catch {
+              setErro(t("dedication.error"));
+            } finally {
+              setSalvando(false);
+            }
+          }}
+        >
+          {t("dedication.removeText", { project: dedicacaoParaRemover.project_name, equipment: getNomeImpressora(dedicacaoParaRemover.equipment_id) })}
+        </ConfirmDialog>
+      ) : null}
+
+      {dedicarAberto ? (
+        <DedicationModal
+          equipmentId={dedicarEm || undefined}
+          equipmentName={equipmentList.find((item) => item.id === dedicarEm)?.name}
+          choices={equipmentList.filter((item) => item.type?.uses_material).map((item) => ({ id: item.id, name: item.name }))}
+          dedications={dedications}
+          today={hoje}
+          onChanged={async () => setDedications(await listDedications())}
+          onClose={() => setDedicarAberto(false)}
+        />
+      ) : null}
 
       {modalAberto ? (
         <Modal sheet title={reservaEmEdicao ? t("bookings.edit") : t("bookings.create")} onClose={fecharModal}>
@@ -1271,6 +1451,17 @@ export function Reservas() {
                 ) : null}
               </label>
             </div>
+
+            {usaMaterial || !modoDefinido || modoImpressao || novaReserva.titulo ? (
+              <Field label={t("bookings.printTitle")} hint={t("bookings.printTitleHint")}>
+                <Input
+                  maxLength={120}
+                  value={novaReserva.titulo}
+                  placeholder={t("bookings.printTitlePlaceholder")}
+                  onChange={(event) => setNovaReserva((reserva) => ({ ...reserva, titulo: event.target.value, tituloAuto: false }))}
+                />
+              </Field>
+            ) : null}
 
             {!reservaEmEdicao && (!modoDefinido || modoImpressao) ? (
               <SlicedFilePicker

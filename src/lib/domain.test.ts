@@ -17,6 +17,9 @@ import {
   getDayTimelineRange,
   getInicioAgora,
   getDiaSemanaNoFuso,
+  comFimReal,
+  getTituloReserva,
+  getPeriodoProgramadoEReal,
   getMinutesInDay,
   isAwaitingCompletion,
   groupBookingsByEquipmentAndDay,
@@ -85,6 +88,8 @@ function booking(status: EquipmentBooking["status"], overrides: Partial<Equipmen
     release_kind: null,
     released_by: null,
     released_at: null,
+    updated_at: "2030-01-01T00:00:00Z",
+    print_title: null,
     result_confirmed_at: null,
     expected_free_at: null,
     cancel_reason: null,
@@ -284,10 +289,15 @@ describe("regras de dominio", () => {
     (status) => expect(reservaApareceNaAgenda(booking(status))).toBe(false),
   );
 
-  it("permite cancelar somente reservas pendentes ou aprovadas", () => {
+  it("cancelada depois de começar continua na agenda até o cancelamento", () => {
+    const iniciada = { ...booking("cancelled"), starts_at: "2030-01-01T10:00:00Z", cancelled_at: "2030-01-01T10:30:00Z" };
+    expect(reservaApareceNaAgenda(iniciada)).toBe(true);
+  });
+
+  it("permite cancelar reservas pendentes, aprovadas ou em andamento", () => {
     expect(reservaPodeSerCancelada(booking("pending"))).toBe(true);
     expect(reservaPodeSerCancelada(booking("approved"))).toBe(true);
-    expect(reservaPodeSerCancelada(booking("in_progress"))).toBe(false);
+    expect(reservaPodeSerCancelada(booking("in_progress"))).toBe(true);
     expect(reservaPodeSerCancelada(booking("completed"))).toBe(false);
   });
 
@@ -301,7 +311,7 @@ describe("regras de dominio", () => {
   it("define as transicoes operacionais sem reabrir estados terminais", () => {
     expect(getProximosStatusReserva("pending")).toEqual(["approved", "rejected", "cancelled"]);
     expect(getProximosStatusReserva("approved")).toEqual(["in_progress", "cancelled"]);
-    expect(getProximosStatusReserva("in_progress")).toEqual(["completed", "failed"]);
+    expect(getProximosStatusReserva("in_progress")).toEqual(["completed", "failed", "cancelled"]);
     expect(getProximosStatusReserva("rejected")).toEqual([]);
     expect(getProximosStatusReserva("completed")).toEqual([]);
   });
@@ -601,5 +611,39 @@ describe("aprovação de reservas", () => {
 
   it("a coordenação nunca espera aprovação", () => {
     expect(reservaExigeAprovacao(coordenacao, false, 72 * 60)).toBe(false);
+  });
+});
+
+describe("comFimReal", () => {
+  const base = { starts_at: "2030-01-01T14:55:00Z", ends_at: "2030-01-01T16:55:00Z", updated_at: "2030-01-01T14:57:00Z", released_at: null };
+  it("encurta a reserva concluída antes da hora até o momento em que terminou", () => {
+    expect(comFimReal({ ...base, status: "completed" as const }).ends_at).toBe("2030-01-01T14:57:00.000Z");
+  });
+  it("mantém o horário planejado nas demais reservas", () => {
+    expect(comFimReal({ ...base, status: "approved" as const }).ends_at).toBe(base.ends_at);
+  });
+});
+
+describe("getPeriodoProgramadoEReal", () => {
+  it("mostra o programado e o tempo usado de uma reserva cancelada depois de começar", () => {
+    const r = getPeriodoProgramadoEReal({
+      status: "cancelled", starts_at: "2030-01-01T14:55:00Z", ends_at: "2030-01-01T14:57:00Z", updated_at: "2030-01-01T14:57:00Z",
+      released_at: null, cancelled_at: "2030-01-01T14:57:00Z", estimated_duration_minutes: 120,
+    });
+    expect(r?.programado.ends_at).toBe("2030-01-01T16:55:00.000Z");
+    expect(r?.minutosReais).toBe(2);
+  });
+  it("devolve null quando durou o previsto", () => {
+    expect(getPeriodoProgramadoEReal({
+      status: "completed", starts_at: "2030-01-01T14:55:00Z", ends_at: "2030-01-01T16:55:00Z", updated_at: "2030-01-01T16:55:00Z",
+      released_at: null, cancelled_at: null, estimated_duration_minutes: 120,
+    })).toBeNull();
+  });
+});
+
+describe("getTituloReserva", () => {
+  it("usa o título da impressão e cai no nome do projeto", () => {
+    expect(getTituloReserva({ print_title: " Suporte do sensor ", project_name: "Projeto Demo" })).toBe("Suporte do sensor");
+    expect(getTituloReserva({ print_title: null, project_name: "Projeto Demo" })).toBe("Projeto Demo");
   });
 });

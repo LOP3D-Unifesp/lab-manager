@@ -447,6 +447,9 @@ export type EquipmentBooking = {
   release_kind: ReleaseKind | null;
   released_by: string | null;
   released_at: string | null;
+  updated_at: string;
+  /** Nome da peça impressa (do arquivo fatiado ou digitado); null quando não foi informado. */
+  print_title: string | null;
   /** Quando o dono completou o resultado de uma reserva liberada por outra pessoa. */
   result_confirmed_at: string | null;
   /** Nova previsão de quando a máquina fica livre, informada por quem a está usando. */
@@ -788,8 +791,10 @@ export function reservaBloqueiaHorario(reserva: EquipmentBooking) {
 
 // Reservas que "não aconteceram" (canceladas/rejeitadas) não devem ocupar a
 // agenda do dia; concluídas e falhas permanecem como registro operacional.
-export function reservaApareceNaAgenda(reserva: EquipmentBooking) {
-  return !["cancelled", "rejected"].includes(reserva.status);
+// Cancelada ou recusada some da agenda, a não ser que já tivesse começado: aí fica como "Cancelada" até o momento do cancelamento.
+export function reservaApareceNaAgenda(reserva: Pick<EquipmentBooking, "status" | "starts_at" | "cancelled_at">) {
+  if (reserva.status === "cancelled") return reserva.cancelled_at !== null && new Date(reserva.cancelled_at) > new Date(reserva.starts_at);
+  return reserva.status !== "rejected";
 }
 
 export function intervalosSeCruzam(
@@ -861,6 +866,48 @@ export function getAwaitingSpan(reserva: Pick<EquipmentBooking, "status" | "ends
 }
 
 // Trecho de um intervalo dentro do dia, em minutos desde a meia-noite; null se não passa por ele.
+/**
+ * Reserva concluída ou que falhou antes da hora ocupa o equipamento só até o momento em que terminou;
+ * o horário planejado continua guardado, mas a linha do tempo mostra o fim de verdade.
+ */
+export function comFimReal<T extends Pick<EquipmentBooking, "status" | "starts_at" | "ends_at" | "updated_at" | "released_at">>(reserva: T): T {
+  if (reserva.status !== "completed" && reserva.status !== "failed") return reserva;
+  const fim = new Date(reserva.released_at ?? reserva.updated_at).getTime();
+  if (Number.isNaN(fim) || fim >= new Date(reserva.ends_at).getTime() || fim <= new Date(reserva.starts_at).getTime()) return reserva;
+  return { ...reserva, ends_at: new Date(fim).toISOString() };
+}
+
+/**
+ * Programado x real de uma reserva que terminou antes da hora (concluída, com problema ou cancelada depois de começar).
+ * Devolve null quando ela durou o que estava previsto.
+ */
+export function getPeriodoProgramadoEReal(reserva: Pick<EquipmentBooking, "status" | "starts_at" | "ends_at" | "updated_at" | "released_at" | "cancelled_at" | "estimated_duration_minutes">) {
+  const inicio = new Date(reserva.starts_at).getTime();
+  let fimProgramado = new Date(reserva.ends_at).getTime();
+  let fimReal: number;
+  if (reserva.status === "cancelled") {
+    if (!reserva.cancelled_at || new Date(reserva.cancelled_at).getTime() <= inicio) return null;
+    // O banco encurta o fim ao cancelar; o tempo previsto continua em `estimated_duration_minutes`.
+    fimProgramado = Math.max(fimProgramado, inicio + reserva.estimated_duration_minutes * 60000);
+    fimReal = new Date(reserva.cancelled_at).getTime();
+  } else if (reserva.status === "completed" || reserva.status === "failed") {
+    fimReal = new Date(reserva.released_at ?? reserva.updated_at).getTime();
+  } else {
+    return null;
+  }
+  if (Number.isNaN(fimReal) || fimReal <= inicio || fimReal >= fimProgramado) return null;
+  return {
+    programado: { starts_at: reserva.starts_at, ends_at: new Date(fimProgramado).toISOString() },
+    real: { starts_at: reserva.starts_at, ends_at: new Date(fimReal).toISOString() },
+    minutosReais: Math.max(1, Math.round((fimReal - inicio) / 60000)),
+  };
+}
+
+/** O que identifica a reserva nos cartões e listas: o título da impressão, ou o nome do projeto quando não há. */
+export function getTituloReserva(reserva: Pick<EquipmentBooking, "print_title" | "project_name">) {
+  return reserva.print_title?.trim() || reserva.project_name;
+}
+
 export function getMinutesInDay(interval: { starts_at: string; ends_at: string }, dayStart: Date) {
   const from = Math.max(0, (new Date(interval.starts_at).getTime() - dayStart.getTime()) / 60000);
   const to = Math.min(24 * 60, (new Date(interval.ends_at).getTime() - dayStart.getTime()) / 60000);
@@ -916,7 +963,7 @@ export function findConflictingMaintenanceBlock(
 }
 
 export function reservaPodeSerCancelada(reserva: EquipmentBooking) {
-  return ["pending", "approved"].includes(reserva.status);
+  return ["pending", "approved", "in_progress"].includes(reserva.status);
 }
 
 export function reservaPodeSerEditada(reserva: EquipmentBooking) {
@@ -970,7 +1017,7 @@ export function getProximosStatusReserva(status: BookingStatus): BookingStatus[]
   const transitions: Record<BookingStatus, BookingStatus[]> = {
     pending: ["approved", "rejected", "cancelled"],
     approved: ["in_progress", "cancelled"],
-    in_progress: ["completed", "failed"],
+    in_progress: ["completed", "failed", "cancelled"],
     completed: [],
     cancelled: [],
     rejected: [],
@@ -980,11 +1027,11 @@ export function getProximosStatusReserva(status: BookingStatus): BookingStatus[]
   return transitions[status];
 }
 
-// Rótulo do botão que registra o resultado: o que não imprime é devolvido ou "deu problema".
-export function getRotuloDaAcao(status: BookingStatus, imprime: boolean) {
-  if (!imprime && status === "completed") return t("bookings.action.returned");
-  if (!imprime && status === "failed") return t("bookings.action.problem");
-  return t(`bookings.action.${status as "approved" | "rejected" | "in_progress" | "completed" | "failed"}`);
+// Rótulo do botão que registra o resultado: igual para qualquer equipamento ("Finalizar" e "Deu problema").
+export function getRotuloDaAcao(status: BookingStatus, _imprime: boolean) {
+  if (status === "completed") return t("bookings.action.returned");
+  if (status === "failed") return t("bookings.action.problem");
+  return t(`bookings.action.${status as "approved" | "rejected" | "in_progress"}`);
 }
 
 export function getFailureReasonLabel(reason: FailureReason) {

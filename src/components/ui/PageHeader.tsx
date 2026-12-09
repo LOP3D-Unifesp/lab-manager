@@ -8,8 +8,9 @@ type PageHeaderProps = {
 
 export function PageHeader({ action, description, title }: PageHeaderProps) {
   return (
-    <div className="mb-6 flex flex-col gap-4 border-b border-border pb-5 md:flex-row md:items-end md:justify-between">
-      <div>
+    // Os botões ficam ao lado do texto enquanto couberem; quando faltar espaço descem para a linha de baixo, sem espremer a descrição.
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
+      <div className="min-w-0 flex-1 basis-[30rem]">
         <h2 className="text-[30px] font-bold leading-tight text-text md:text-[32px]">
           {title}
         </h2>
@@ -18,7 +19,7 @@ export function PageHeader({ action, description, title }: PageHeaderProps) {
           {description}
         </p>
       </div>
-      {action ? <div className="w-full md:w-auto md:shrink-0">{action}</div> : null}
+      {action ? <div className="w-full md:w-auto">{action}</div> : null}
     </div>
   );
 }
