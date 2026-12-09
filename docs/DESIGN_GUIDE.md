@@ -224,6 +224,8 @@ Antes de escrever marcação nova, procure em `src/components/ui`. Telas que mos
 | Lista de pessoas (cartões ou tabela) | `components/pessoas/PessoaCartao` e `PessoasTabela` |
 | Busca e filtros acima de uma lista de pessoas | `components/pessoas/PessoasBarra` |
 | Marcações de uma pessoa (gestão, manutenção) | `components/pessoas/PessoaSelos` |
+| Linha de reserva, de reserva para projeto ou de manutenção na lista do dia | `Linha`, em `components/reservas/DayBookingsList` (horário, título, apoio, selo e seta que abre os detalhes) |
+| Reservas no tempo: dia ou semana | `DayTimeline`, `WeekTimeline` em `components/reservas`; cores: azul reserva, verde reserva para projeto, cinza manutenção |
 
 Dentro da área logada, os cartões e listas ocupam a mesma largura do `PageHeader`: a largura máxima já é dada pelo `AppLayout`, então não use `max-w-*` em um bloco de página.
 

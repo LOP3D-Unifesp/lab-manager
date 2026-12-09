@@ -935,7 +935,7 @@ export async function listBookings() {
       estimated_duration_minutes, status, notes, cancelled_at, cancelled_by,
       rejected_reason, rejected_at, rejected_by, approved_at, approved_by, failure_reason, failure_notes, retry_of,
       print_minutes, setup_minutes, buffer_minutes, cooldown_minutes, pickup_location,
-      release_kind, released_by, released_at, result_confirmed_at, expected_free_at, cancel_reason,
+      release_kind, released_by, released_at, updated_at, print_title, result_confirmed_at, expected_free_at, cancel_reason,
       equipment:equipment!equipment_bookings_equipment_id_fkey(id, name, model, location, status, notes, type_id, asset_tag, created_at, updated_at, type:equipment_types(id, name, name_en, name_es, uses_material, is_active)),
       material:materials!equipment_bookings_material_id_fkey(id, name, description, is_active, cooldown_minutes),
       approved_by_profile:profiles!equipment_bookings_approved_by_fkey(full_name),
@@ -954,7 +954,7 @@ export async function listBookings() {
 export async function listDedications() {
   const { data, error } = await client()
     .from("equipment_dedications")
-    .select("id, equipment_id, project_id, project_name, starts_on, ends_on")
+    .select("id, equipment_id, project_id, project_name, starts_on, ends_on, created_by")
     .order("starts_on");
   throwIfError(error);
   return (data ?? []) as EquipmentDedication[];
@@ -979,6 +979,23 @@ export async function listMaintenanceBlocks() {
     .order("starts_at");
   throwIfError(error);
   return (data ?? []) as MaintenanceBlock[];
+}
+
+export async function updateMaintenanceBlock(params: { blockId: string; startsAt: string; endsAt: string; reason: string; notes: string }) {
+  const { data, error } = await client().rpc("update_maintenance_block", {
+    p_block_id: params.blockId,
+    p_starts_at: params.startsAt,
+    p_ends_at: params.endsAt,
+    p_reason: params.reason.trim(),
+    p_notes: params.notes.trim() || undefined,
+  });
+  throwIfError(error);
+  return data as MaintenanceBlock;
+}
+
+export async function deleteMaintenanceBlock(blockId: string) {
+  const { error } = await client().rpc("delete_maintenance_block", { p_block_id: blockId });
+  throwIfError(error);
 }
 
 export async function createMaintenanceBlock(params: { equipmentId: string; startsAt: string; endsAt: string; reason: string; notes: string }) {
@@ -1084,6 +1101,11 @@ export async function extendBooking(bookingId: string, extraMinutes: number) {
 }
 
 // Guarda só os campos lidos do arquivo fatiado; falhar aqui não impede a reserva.
+export async function setBookingPrintTitle(bookingId: string, title: string | null) {
+  const { error } = await client().rpc("set_booking_print_title", { p_booking_id: bookingId, p_title: title ?? "" });
+  throwIfError(error);
+}
+
 export async function setBookingFileInfo(bookingId: string, info: BookingFileInfo) {
   const { error } = await client().rpc("set_booking_file_info", { p_booking_id: bookingId, p_file_info: info });
   throwIfError(error);

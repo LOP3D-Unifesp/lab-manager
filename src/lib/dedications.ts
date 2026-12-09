@@ -8,6 +8,8 @@ export type EquipmentDedication = {
   /** Dias inteiros, AAAA-MM-DD, no fuso do laboratório. */
   starts_on: string;
   ends_on: string;
+  /** Quem reservou a impressora para o projeto. */
+  created_by: string;
 };
 
 /** A que está valendo ou a próxima de um equipamento, a partir de `hoje` (AAAA-MM-DD). */

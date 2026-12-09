@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { matchesPrinterModel, matchMaterialByType, parseProjectSettings, parseSliceInfo, read3mf, Read3mfError, toBookingFileInfo } from "./gcode3mf";
+import { groupObjectNames, matchesPrinterModel, matchMaterialByType, parseProjectSettings, parseSliceInfo, read3mf, Read3mfError, suggestPrintTitle, toBookingFileInfo } from "./gcode3mf";
 import { crc32, createZip } from "./zip";
 
 const text = (value: string) => new TextEncoder().encode(value);
@@ -123,7 +123,7 @@ describe("read3mf", () => {
 });
 
 describe("dados que vão para a reserva", () => {
-  const project = { plates: [], printerModel: "Bambu Lab X1 Carbon", nozzleDiameter: 0.4, layerHeight: 0.2, bedType: "Cool Plate" };
+  const project = { plates: [], printerModel: "Bambu Lab X1 Carbon", nozzleDiameter: 0.4, layerHeight: 0.2, bedType: "Cool Plate", title: null };
 
   it("guarda só os campos, sem miniatura nem nome de arquivo", () => {
     const [plate] = parseSliceInfo(sliceInfo);
@@ -155,5 +155,20 @@ describe("dados que vão para a reserva", () => {
     expect(matchesPrinterModel({ name: "Bambuzona", model: "X1 Carbon" }, "Bambu Lab X1 Carbon")).toBe(true);
     expect(matchesPrinterModel({ name: "Ender", model: "Creality Ender 3" }, "Bambu Lab X1 Carbon")).toBe(false);
     expect(matchesPrinterModel({ name: "Bambuzona", model: null }, null)).toBe(false);
+  });
+});
+
+describe("título da impressão", () => {
+  it("agrupa objetos repetidos", () => {
+    expect(groupObjectNames(["cap", "cap", "cap", "base"])).toBe("cap ×3, base");
+  });
+  it("usa o nome do projeto, com a mesa quando há várias", () => {
+    const plate = { index: 2, objects: ["cap"] };
+    expect(suggestPrintTitle({ title: "Suporte", plates: [plate] as never }, plate)).toBe("Suporte");
+    expect(suggestPrintTitle({ title: "Suporte", plates: [plate, plate, plate] as never }, plate)).toBe("Suporte (2/3)");
+  });
+  it("na falta do nome usa os objetos sem repetir", () => {
+    const plate = { index: 1, objects: ["cap.stl", "cap.stl"] };
+    expect(suggestPrintTitle({ title: null, plates: [plate] as never }, plate)).toBe("cap ×2");
   });
 });

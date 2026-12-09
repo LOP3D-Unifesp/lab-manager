@@ -23,3 +23,10 @@ export function getBookingBadge(
   if (booking.status === "cancelled" && booking.cancel_reason === "not_approved") return { label: t("bookings.expiredNotApproved"), variant: "danger" as StatusVariant };
   return { label: getBookingStatusLabel(booking.status), variant: bookingStatusVariants[booking.status] };
 }
+
+// Reserva para projeto e manutenção agendada usam os mesmos rótulos e cores das reservas:
+// ainda não começou (Aprovada), em curso (Em andamento) ou já passou (Concluída).
+export function getPeriodBadge(startsAt: Date, endsAt: Date, now: Date) {
+  const status: BookingStatus = now < startsAt ? "approved" : now < endsAt ? "in_progress" : "completed";
+  return { label: getBookingStatusLabel(status), variant: bookingStatusVariants[status] };
+}

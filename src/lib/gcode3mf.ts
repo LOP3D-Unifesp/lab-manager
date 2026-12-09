@@ -21,6 +21,8 @@ export type Project3mf = {
   nozzleDiameter: number | null;
   layerHeight: number | null;
   bedType: string | null;
+  /** Nome do projeto no fatiador (metadado "Title") ou, na falta dele, o nome do arquivo sem a extensão. */
+  title: string | null;
 };
 
 export type Read3mfErrorCode = "not_zip" | "not_sliced" | "too_large" | "unsupported";
@@ -107,7 +109,7 @@ export function parseProjectSettings(json: string) {
   };
 }
 
-export async function read3mf(buffer: ArrayBuffer): Promise<Project3mf> {
+export async function read3mf(buffer: ArrayBuffer, fileName?: string): Promise<Project3mf> {
   if (buffer.byteLength > MAX_FILE_BYTES) throw new Read3mfError("too_large");
   const bytes = new Uint8Array(buffer);
   try {
@@ -128,7 +130,9 @@ export async function read3mf(buffer: ArrayBuffer): Promise<Project3mf> {
         return { ...plate, thumbnail: entry ? await readZipEntry(bytes, entry, 2 * 1024 * 1024).catch(() => null) : null };
       }),
     );
-    return { plates: withThumbnails, ...settings };
+    const modelEntry = find("3D/3dmodel.model");
+    const modelTitle = modelEntry ? readModelTitle(new TextDecoder().decode(await readZipEntry(bytes, modelEntry, 256 * 1024).catch(() => new Uint8Array()))) : null;
+    return { plates: withThumbnails, ...settings, title: modelTitle ?? titleFromFileName(fileName) };
   } catch (error) {
     if (error instanceof Read3mfError) throw error;
     if (error instanceof ZipReadError) throw new Read3mfError(error.code);
@@ -171,4 +175,34 @@ export function matchesPrinterModel(equipment: { name: string; model: string | n
     const candidate = value ? normalize(value) : "";
     return candidate.length >= 3 && (wanted.includes(candidate) || candidate.includes(wanted));
   });
+}
+
+function readModelTitle(xml: string) {
+  const match = xml.match(/<metadata[^>]*name="Title"[^>]*>([^<]*)<\/metadata>/);
+  const value = match ? decodeXml(match[1]).trim() : "";
+  return value || null;
+}
+
+function titleFromFileName(fileName: string | undefined) {
+  const value = (fileName ?? "").replace(/\.gcode\.3mf$/i, "").replace(/\.3mf$/i, "").trim();
+  return value || null;
+}
+
+/** Nomes dos objetos sem repetir: peças iguais viram "nome ×20". */
+export function groupObjectNames(objects: string[]) {
+  const counts = new Map<string, number>();
+  for (const name of objects) counts.set(name, (counts.get(name) ?? 0) + 1);
+  return Array.from(counts, ([name, count]) => (count > 1 ? `${name} ×${count}` : name)).join(", ");
+}
+
+/** Título sugerido para a impressão: o nome do projeto no fatiador (com a mesa, se houver várias) ou os nomes dos objetos; no máximo 120 caracteres. */
+export function suggestPrintTitle(project: Pick<Project3mf, "title" | "plates">, plate: Pick<PlateInfo, "index" | "objects">) {
+  let title: string;
+  if (project.title) {
+    title = project.plates.length > 1 ? `${project.title} (${plate.index}/${project.plates.length})` : project.title;
+  } else {
+    const names = plate.objects.map((name) => name.replace(/\.(stl|3mf|obj|step|stp)$/i, "").trim()).filter(Boolean);
+    title = groupObjectNames(names);
+  }
+  return title ? title.slice(0, 120) : null;
 }
