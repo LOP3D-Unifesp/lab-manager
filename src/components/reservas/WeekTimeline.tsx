@@ -1,7 +1,7 @@
-import { CalendarRange, Wrench } from "lucide-react";
+import { Wrench } from "lucide-react";
 
 import { useT } from "../../i18n";
-import { dedicationsOnDay, formatDay, type EquipmentDedication } from "../../lib/dedications";
+import { dedicationsOnDay, type EquipmentDedication } from "../../lib/dedications";
 import {
   getMinutesInDay,
   comFimReal,
@@ -13,7 +13,8 @@ import {
   type MaintenanceBlock,
 } from "../../lib/domain";
 import { getProjectColor } from "../../lib/projects";
-import { dedicationClassName, getBlockClassName, unavailableClassName } from "./DayTimeline";
+import { getBlockClassName, unavailableClassName } from "./DayTimeline";
+import { DedicationBand } from "./DedicationBand";
 
 type Day = { date: string; dayStart: Date };
 
@@ -83,22 +84,14 @@ export function WeekTimeline({ bookings, dedications, days, equipment, focusProj
               return (
                 <div className="relative col-span-7 grid grid-cols-7 border-t border-border" style={{ gridColumn: `2 / span ${days.length}`, gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}>
                   {faixas.map(({ ate, de, entry }) => (
-                    <button
+                    <DedicationBand
                       key={entry.id}
-                      type="button"
-                      aria-label={`${item.name}: ${t("dedication.timeline", { project: entry.project_name, to: formatDay(entry.ends_on) })}`}
-                      title={t("dedication.badge", { project: entry.project_name, from: formatDay(entry.starts_on), to: formatDay(entry.ends_on) })}
-                      className={`absolute inset-y-1 z-0 overflow-hidden rounded-md border px-1.5 py-1 text-left text-sm leading-tight ${dedicationClassName} ${selectedId === `dedication-${entry.id}` ? "ring-2 ring-primary" : ""}`}
+                      dedication={entry}
+                      equipmentName={item.name}
+                      selected={selectedId === `dedication-${entry.id}`}
                       style={{ left: `calc(${(de / days.length) * 100}% + 2px)`, width: `calc(${((ate - de + 1) / days.length) * 100}% - 4px)` }}
                       onClick={() => onSelectBooking(`dedication-${entry.id}`, days[de]?.date ?? primeiro)}
-                    >
-                      <span className="flex items-start gap-1 font-bold">
-                        <span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: getProjectColor(entry.project_id) }} />
-                        <CalendarRange className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                        <span className="break-words">{entry.project_name}</span>
-                        <span className="font-semibold opacity-80">· {t("dedication.until", { to: formatDay(entry.ends_on) })}</span>
-                      </span>
-                    </button>
+                    />
                   ))}
                   {days.map((day) => {
               const doDia = visible
@@ -106,13 +99,13 @@ export function WeekTimeline({ bookings, dedications, days, equipment, focusProj
                 .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
               const bloqueios = maintenance.filter((block) => block.equipment_id === item.id && getMinutesInDay(block, day.dayStart));
               return (
-                <div key={day.date} className={`pointer-events-none relative z-10 grid min-h-20 content-start gap-1 border-l border-border p-1 ${temFaixa ? "pt-11" : ""} ${day.date === today ? "bg-primary-soft/30" : ""}`}>
+                <div key={day.date} className={`pointer-events-none grid min-h-20 content-start gap-1 border-l border-border p-1 ${temFaixa ? "pt-11" : ""} ${day.date === today ? "bg-primary-soft/30" : ""}`}>
                   {bloqueios.map((block) => (
                     <button
                       key={block.id}
                       type="button"
                       title={`${item.name}: ${block.reason}, ${formatRange(block)}`}
-                      className={`pointer-events-auto flex items-start gap-1 rounded-md px-1.5 py-1 text-left text-sm font-bold leading-tight ${unavailableClassName} ${selectedId === `maintenance-${block.id}` ? "ring-2 ring-primary" : ""}`}
+                      className={`pointer-events-auto relative z-30 flex items-start gap-1 rounded-md px-1.5 py-1 text-left text-sm font-bold leading-tight ${unavailableClassName} ${selectedId === `maintenance-${block.id}` ? "ring-2 ring-primary" : ""}`}
                       onClick={() => onSelectBooking(`maintenance-${block.id}`, day.date)}
                     >
                       <Wrench className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -125,7 +118,7 @@ export function WeekTimeline({ bookings, dedications, days, equipment, focusProj
                       type="button"
                       title={`${item.name}: ${getTituloReserva(booking)}, ${personName(booking.profile_id)}, ${formatRange(booking)}`}
                       className={[
-                        "pointer-events-auto grid gap-0.5 rounded-md border px-1.5 py-1 text-left text-sm leading-tight",
+                        "pointer-events-auto relative z-30 grid gap-0.5 rounded-md border px-1.5 py-1 text-left text-sm leading-tight",
                         getBlockClassName(booking, false),
                         selectedId === booking.id ? "ring-2 ring-primary" : "",
                         focusProjectId && booking.project_id !== focusProjectId ? "opacity-40" : "",

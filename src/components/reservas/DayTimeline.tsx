@@ -1,8 +1,10 @@
 import { useEffect, useRef } from "react";
-import { CalendarRange, Check, Clock, Wrench, X } from "lucide-react";
+
+import { DedicationBand, dedicationClassName } from "./DedicationBand";
+import { Check, Clock, Wrench, X } from "lucide-react";
 
 import { useT } from "../../i18n";
-import { dedicationsOnDay, formatDay, type EquipmentDedication } from "../../lib/dedications";
+import { dedicationsOnDay, type EquipmentDedication } from "../../lib/dedications";
 import { getProjectColor } from "../../lib/projects";
 import {
   getAwaitingSpan,
@@ -49,8 +51,7 @@ const SLOT = 30;
 export const unavailableClassName =
   "border border-border bg-column bg-[repeating-linear-gradient(135deg,transparent_0_6px,rgb(var(--c-border)/0.6)_6px_12px)] text-muted";
 
-// Reserva para projeto: verde, para não confundir com as reservas (azul), a manutenção (cinza) nem os avisos (amarelo e vermelho).
-export const dedicationClassName = "border-success bg-success-soft text-success-dark";
+export { dedicationClassName };
 
 // Azul é reserva de pé; amarelo tracejado ainda espera alguém; cinza já terminou; vermelho claro falhou.
 export function getBlockClassName(booking: EquipmentBooking, waiting: boolean) {
@@ -162,23 +163,13 @@ export function DayTimeline({ awaiting, bookings, day, dayStart, dedications = [
                 })}
 
                 {dedicated ? (
-                  <button
-                    type="button"
-                    aria-label={`${item.name}: ${t("dedication.timeline", { project: dedicated.project_name, to: formatDay(dedicated.ends_on) })}`}
-                    title={t("dedication.badge", { project: dedicated.project_name, from: formatDay(dedicated.starts_on), to: formatDay(dedicated.ends_on) })}
-                    className={`absolute inset-y-1 left-0 right-0 z-[5] flex flex-col justify-center rounded-md border px-1.5 text-left ${dedicationClassName} ${selectedId === `dedication-${dedicated.id}` ? "ring-2 ring-primary" : ""}`}
+                  <DedicationBand
+                    dedication={dedicated}
+                    equipmentName={item.name}
+                    selected={selectedId === `dedication-${dedicated.id}`}
+                    stickyLabel
                     onClick={() => onSelectBooking(`dedication-${dedicated.id}`)}
-                  >
-                    {/* O texto acompanha a rolagem, ao lado do nome do equipamento. */}
-                    <span className="sticky left-[8.5rem] grid w-fit max-w-full sm:left-[11.5rem]">
-                      <span className="flex min-w-0 items-start gap-1 text-sm font-bold leading-tight">
-                        <span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: getProjectColor(dedicated.project_id) }} />
-                        <CalendarRange className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                        <span className="break-words">{dedicated.project_name}</span>
-                      </span>
-                      <span className="text-sm font-semibold opacity-80">{t("dedication.until", { to: formatDay(dedicated.ends_on) })}</span>
-                    </span>
-                  </button>
+                  />
                 ) : null}
 
                 {unavailable ? (

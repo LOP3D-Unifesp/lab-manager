@@ -16,6 +16,8 @@ export const sistema = {
   "whatsNew.pageTitle": { pt: "Novidades", en: "What’s new", es: "Novedades" },
   "whatsNew.pageHint": { pt: "O que mudou no Lab Manager, versão por versão.", en: "What changed in Lab Manager, version by version.", es: "Lo que cambió en Lab Manager, versión por versión." },
   "whatsNew.ok": { pt: "Entendi", en: "Got it", es: "Entendido" },
+  "whatsNew.d20261209c.band.title": { pt: "Reserva para projeto na semana", en: "Project reservation in the week view", es: "Reserva para proyecto en la semana" },
+  "whatsNew.d20261209c.band": { pt: "A faixa do projeto na visão da semana ficou igual à do dia, com o texto legível.", en: "The project band in the week view now matches the day view, with readable text.", es: "La franja del proyecto en la vista de semana quedó igual a la del día, con texto legible." },
   "whatsNew.d20261209b.week.title": { pt: "Linha do tempo da semana", en: "Week timeline", es: "Línea de tiempo de la semana" },
   "whatsNew.d20261209b.week": { pt: "Em Reservas dá para ver o dia ou a semana, com fontes maiores e nomes completos. A lista de baixo acompanha o período.", en: "In Bookings you can see the day or the week, with larger fonts and full names. The list below follows the period.", es: "En Reservas puedes ver el día o la semana, con fuentes mayores y nombres completos. La lista de abajo sigue el período." },
   "whatsNew.d20261209b.dedication.title": { pt: "Impressora por projeto em Reservas", en: "Printer per project in Bookings", es: "Impresora por proyecto en Reservas" },
